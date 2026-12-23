@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="430" viewBox="0 0 720 430" role="img" aria-labelledby="t d">
+<title id="t">High availability: each agent connects to every proxy server</title>
+<desc id="d">Three control plane nodes each run kube-apiserver and a proxy server joined by a Unix socket. Agents dial one load balancer address and keep dialing until they hold a connection to each of the three server IDs.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="430"/>
+<rect class="core" x="16" y="14" width="688" height="176" rx="8"/>
+<text x="32" y="36" class="b">Control plane network</text>
+<text x="688" y="36" class="m xs mu" text-anchor="end">--server-count=3</text>
+<rect class="box" x="32" y="48" width="204" height="128" rx="6"/>
+<text x="134" y="68" class="s mu" text-anchor="middle">control plane node 1</text>
+<rect class="core" x="44" y="78" width="180" height="30" rx="6"/>
+<text x="134" y="98" class="m" text-anchor="middle">kube-apiserver</text>
+<line class="ln" x1="134" y1="110" x2="134" y2="126" marker-end="url(#a)"/>
+<text x="142" y="122" class="xs mu">UDS</text>
+<rect class="cp" x="44" y="128" width="180" height="36" rx="6"/>
+<text x="134" y="144" class="m" text-anchor="middle">proxy-server</text>
+<text x="134" y="158" class="m xs mu" text-anchor="middle">serverID a</text>
+<rect class="box" x="258" y="48" width="204" height="128" rx="6"/>
+<text x="360" y="68" class="s mu" text-anchor="middle">control plane node 2</text>
+<rect class="core" x="270" y="78" width="180" height="30" rx="6"/>
+<text x="360" y="98" class="m" text-anchor="middle">kube-apiserver</text>
+<line class="ln" x1="360" y1="110" x2="360" y2="126" marker-end="url(#a)"/>
+<text x="368" y="122" class="xs mu">UDS</text>
+<rect class="cp" x="270" y="128" width="180" height="36" rx="6"/>
+<text x="360" y="144" class="m" text-anchor="middle">proxy-server</text>
+<text x="360" y="158" class="m xs mu" text-anchor="middle">serverID b</text>
+<rect class="box" x="484" y="48" width="204" height="128" rx="6"/>
+<text x="586" y="68" class="s mu" text-anchor="middle">control plane node 3</text>
+<rect class="core" x="496" y="78" width="180" height="30" rx="6"/>
+<text x="586" y="98" class="m" text-anchor="middle">kube-apiserver</text>
+<line class="ln" x1="586" y1="110" x2="586" y2="126" marker-end="url(#a)"/>
+<text x="594" y="122" class="xs mu">UDS</text>
+<rect class="cp" x="496" y="128" width="180" height="36" rx="6"/>
+<text x="586" y="144" class="m" text-anchor="middle">proxy-server</text>
+<text x="586" y="158" class="m xs mu" text-anchor="middle">serverID c</text>
+<rect class="box" x="230" y="214" width="260" height="38" rx="19"/>
+<text x="360" y="238" class="s" text-anchor="middle">load balancer, agent port</text>
+<line class="ln" x1="300" y1="212" x2="134" y2="180" marker-end="url(#a)"/>
+<line class="ln" x1="360" y1="212" x2="360" y2="180" marker-end="url(#a)"/>
+<line class="ln" x1="420" y1="212" x2="586" y2="180" marker-end="url(#a)"/>
+<rect class="core" x="16" y="280" width="688" height="132" rx="8"/>
+<text x="32" y="302" class="b">Node network</text>
+<rect class="cp" x="60" y="316" width="270" height="82" rx="6"/>
+<text x="195" y="338" class="m" text-anchor="middle">proxy-agent</text>
+<text x="195" y="358" class="s mu" text-anchor="middle">dials the same address until it holds</text>
+<text x="195" y="375" class="s mu" text-anchor="middle">one stream per serverID: a, b, c</text>
+<line class="ln" x1="179" y1="314" x2="318" y2="256" marker-end="url(#a)"/>
+<line class="ln" x1="195" y1="314" x2="330" y2="256" marker-end="url(#a)"/>
+<line class="ln" x1="211" y1="314" x2="342" y2="256" marker-end="url(#a)"/>
+<rect class="cp" x="390" y="316" width="270" height="82" rx="6"/>
+<text x="525" y="338" class="m" text-anchor="middle">proxy-agent</text>
+<text x="525" y="358" class="s mu" text-anchor="middle">dials the same address until it holds</text>
+<text x="525" y="375" class="s mu" text-anchor="middle">one stream per serverID: a, b, c</text>
+<line class="ln" x1="509" y1="314" x2="378" y2="256" marker-end="url(#a)"/>
+<line class="ln" x1="525" y1="314" x2="390" y2="256" marker-end="url(#a)"/>
+<line class="ln" x1="541" y1="314" x2="402" y2="256" marker-end="url(#a)"/>
+</svg>

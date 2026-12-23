@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="560" viewBox="0 0 720 560" role="img" aria-labelledby="t d">
+<title id="t">Packets exchanged for one proxied connection</title>
+<desc id="d">kube-apiserver sends DIAL_REQ to the proxy server, the server forwards it to an agent, the agent opens a TCP connection to the kubelet and answers DIAL_RSP with a connection ID. DATA packets carry the bytes both ways until CLOSE_REQ and CLOSE_RSP end the connection.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="560"/>
+<line class="life" x1="92" y1="62" x2="92" y2="540"/>
+<rect class="core" x="10.0" y="14" width="164" height="48" rx="8"/>
+<text x="92" y="34" class="b" text-anchor="middle">kube-apiserver</text>
+<text x="92" y="51" class="m xs mu" text-anchor="middle">konnectivity-client</text>
+<line class="life" x1="272" y1="62" x2="272" y2="540"/>
+<rect class="cp" x="190.0" y="14" width="164" height="48" rx="8"/>
+<text x="272" y="34" class="b" text-anchor="middle">proxy-server</text>
+<text x="272" y="51" class="m xs mu" text-anchor="middle">control plane network</text>
+<line class="life" x1="452" y1="62" x2="452" y2="540"/>
+<rect class="cp" x="370.0" y="14" width="164" height="48" rx="8"/>
+<text x="452" y="34" class="b" text-anchor="middle">proxy-agent</text>
+<text x="452" y="51" class="m xs mu" text-anchor="middle">node network</text>
+<line class="life" x1="628" y1="62" x2="628" y2="540"/>
+<rect class="core" x="546.0" y="14" width="164" height="48" rx="8"/>
+<text x="628" y="34" class="b" text-anchor="middle">kubelet</text>
+<text x="628" y="51" class="m xs mu" text-anchor="middle">10.0.1.7:10250</text>
+<line class="ln" x1="94" y1="112" x2="269" y2="112" marker-end="url(#a)"/>
+<circle class="num" cx="108" cy="88.5" r="9"/>
+<text x="108" y="92.5" class="numt" text-anchor="middle">1</text>
+<text x="124" y="89" class="m">DIAL_REQ</text>
+<text x="124" y="104" class="m">address, random</text>
+<rect class="warn" x="207.0" y="130" width="130" height="30" rx="6"/>
+<circle class="num" cx="207.0" cy="130" r="9"/>
+<text x="207.0" y="134" class="numt" text-anchor="middle">2</text>
+<text x="272" y="148" class="s" text-anchor="middle">pick an agent</text>
+<line class="ln" x1="274" y1="190" x2="449" y2="190" marker-end="url(#a)"/>
+<circle class="num" cx="288" cy="174.0" r="9"/>
+<text x="288" y="178.0" class="numt" text-anchor="middle">3</text>
+<text x="304" y="182" class="m">DIAL_REQ</text>
+<line class="ln" x1="454" y1="226" x2="625" y2="226" marker-end="url(#a)"/>
+<circle class="num" cx="468" cy="210.0" r="9"/>
+<text x="468" y="214.0" class="numt" text-anchor="middle">4</text>
+<text x="484" y="218" class="s">TCP connect</text>
+<line class="ln dash" x1="450" y1="262" x2="275" y2="262" marker-end="url(#a)"/>
+<circle class="num" cx="288" cy="238.5" r="9"/>
+<text x="288" y="242.5" class="numt" text-anchor="middle">5</text>
+<text x="304" y="239" class="m">DIAL_RSP</text>
+<text x="304" y="254" class="m">connectID, random</text>
+<line class="ln dash" x1="270" y1="298" x2="95" y2="298" marker-end="url(#a)"/>
+<circle class="num" cx="108" cy="282.0" r="9"/>
+<text x="108" y="286.0" class="numt" text-anchor="middle">6</text>
+<text x="124" y="290" class="m">DIAL_RSP</text>
+<text x="360" y="324" class="s mu" text-anchor="middle">the tunnel is open: TLS to the kubelet runs end to end inside it</text>
+<line class="life" x1="24" y1="330" x2="696" y2="330"/>
+<line class="ln" x1="94" y1="364" x2="269" y2="364" marker-end="url(#a)"/>
+<circle class="num" cx="108" cy="348.0" r="9"/>
+<text x="108" y="352.0" class="numt" text-anchor="middle">7</text>
+<text x="124" y="356" class="m">DATA connectID</text>
+<line class="ln" x1="274" y1="364" x2="449" y2="364" marker-end="url(#a)"/>
+<circle class="num" cx="288" cy="348.0" r="9"/>
+<text x="288" y="352.0" class="numt" text-anchor="middle">7</text>
+<text x="304" y="356" class="m">DATA connectID</text>
+<line class="ln" x1="454" y1="364" x2="625" y2="364" marker-end="url(#a)"/>
+<circle class="num" cx="468" cy="348.0" r="9"/>
+<text x="468" y="352.0" class="numt" text-anchor="middle">7</text>
+<text x="484" y="356" class="s">bytes</text>
+<line class="ln dash" x1="626" y1="400" x2="455" y2="400" marker-end="url(#a)"/>
+<circle class="num" cx="468" cy="384.0" r="9"/>
+<text x="468" y="388.0" class="numt" text-anchor="middle">8</text>
+<text x="484" y="392" class="s">bytes</text>
+<line class="ln dash" x1="450" y1="400" x2="275" y2="400" marker-end="url(#a)"/>
+<circle class="num" cx="288" cy="384.0" r="9"/>
+<text x="288" y="388.0" class="numt" text-anchor="middle">8</text>
+<text x="304" y="392" class="m">DATA connectID</text>
+<line class="ln dash" x1="270" y1="400" x2="95" y2="400" marker-end="url(#a)"/>
+<circle class="num" cx="108" cy="384.0" r="9"/>
+<text x="108" y="388.0" class="numt" text-anchor="middle">8</text>
+<text x="124" y="392" class="m">DATA connectID</text>
+<text x="360" y="426" class="s mu" text-anchor="middle">kube-apiserver closes the connection</text>
+<line class="life" x1="24" y1="432" x2="696" y2="432"/>
+<line class="ln" x1="94" y1="466" x2="269" y2="466" marker-end="url(#a)"/>
+<circle class="num" cx="108" cy="450.0" r="9"/>
+<text x="108" y="454.0" class="numt" text-anchor="middle">9</text>
+<text x="124" y="458" class="m">CLOSE_REQ</text>
+<line class="ln" x1="274" y1="466" x2="449" y2="466" marker-end="url(#a)"/>
+<circle class="num" cx="288" cy="450.0" r="9"/>
+<text x="288" y="454.0" class="numt" text-anchor="middle">9</text>
+<text x="304" y="458" class="m">CLOSE_REQ</text>
+<line class="ln dash" x1="450" y1="502" x2="275" y2="502" marker-end="url(#a)"/>
+<circle class="num" cx="288" cy="486.0" r="9"/>
+<text x="288" y="490.0" class="numt" text-anchor="middle">10</text>
+<text x="304" y="494" class="m">CLOSE_RSP</text>
+<line class="ln dash" x1="270" y1="502" x2="95" y2="502" marker-end="url(#a)"/>
+<circle class="num" cx="108" cy="486.0" r="9"/>
+<text x="108" y="490.0" class="numt" text-anchor="middle">10</text>
+<text x="124" y="494" class="m">CLOSE_RSP</text>
+</svg>
