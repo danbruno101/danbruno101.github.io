@@ -213,6 +213,8 @@ SIG Cloud Provider owns four of the seven components: the CCM library and the pe
 
 ## Where each reader starts
 
+The eight jobs are the same for all three groups named at the top of this post. The first step differs. A platform team installs components that already exist. A neocloud writes the per-cloud half of them. A hyperscaler engineer already runs all of them and needs to find the upstream code under each one.
+
 - **Platform teams.** Go through the eight jobs for each target cloud and write down the component next to each one. Jobs 1, 4 and 8 are choices. Jobs 2, 3, 6 and 7 have one answer per cloud. Job 5 applies only where the control plane cannot reach the node network.
 - **Neoclouds.** The code to write is a CCM (one interface), a CSI driver, a Cluster API infrastructure provider, and either a Cluster Autoscaler provider or a Karpenter provider. The network proxy, the CSI sidecars and both autoscaler cores are reused as they are.
 - **Hyperscaler engineers.** The managed service's node identity, load balancers, disks and image pulls each map to one upstream repo in the SIG map above. Start with [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) for how the other providers implement the same interface.

@@ -261,6 +261,8 @@ The metric names carry a prefix per binary: `konnectivity_network_proxy_server_`
 
 ## Where each reader goes next
 
+The proxy is the same pair of binaries on every cloud, so there is no provider to choose or write. What differs per reader is where the control plane sits relative to the nodes.
+
 - **Platform teams.** A `kubeadm` cluster whose control plane nodes share a network with its workers does not need this. Add it when the control plane moves to a network the nodes can reach but that cannot reach the nodes.
 - **Neoclouds.** A hosted control plane outside the customer's network needs it from the first cluster. Plan the agent address, `--server-count` and the agent's token audience together, and exclude the agents from customer webhooks.
 - **Hyperscaler engineers.** AKS [lists](https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts) `konnectivity-agent` among the pods in `kube-system`. A `kubectl logs` failure with healthy pods on such a cluster starts with the agents, then the server's `ready_backend_connections`.

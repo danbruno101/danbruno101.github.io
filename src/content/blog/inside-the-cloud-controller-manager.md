@@ -280,6 +280,8 @@ node_controller_initial_node_sync_delay_seconds
 
 ## Where each reader goes next
 
+The four controllers are the same code in every CCM. What to do with that depends on whether the reader runs a CCM someone else wrote, is writing a provider, or maintains one of the existing providers.
+
 - **Platform teams.** Set `--cluster-name` per cluster, decide per cloud whether `node-route-controller` stays on, and keep a list of the Service annotations each cloud needs.
 - **Neoclouds.** Copy `sample/basic_main.go`, implement `InstancesV2`, and return an error from `InstanceExists` whenever the answer is unknown. Add `LoadBalancer` when customers expect `type: LoadBalancer` to work.
 - **Hyperscaler engineers.** The four controllers run under every provider, so a change in `k8s.io/cloud-provider` or `k8s.io/controller-manager` (KEP-6361 is one) lands in each CCM at its next dependency bump.
