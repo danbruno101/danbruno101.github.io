@@ -57,6 +57,8 @@ func main() {
 
 ## The interface
 
+Everything a controller needs from the cloud goes through one Go interface in `k8s.io/cloud-provider`, `cloudprovider.Interface`. It is a set of getters, one per job:
+
 ```go
 type Interface interface {
 	Initialize(clientBuilder ControllerClientBuilder, stop <-chan struct{})
@@ -105,6 +107,8 @@ type Routes interface {
 
 ## `cloud-node-controller`: initializing a Node
 
+This controller fixes the first symptom of a cluster without a CCM: Nodes with no `spec.providerID` and no zone labels. It is a handshake. The kubelet marks the Node as waiting, and the CCM fills it in and releases it.
+
 ![Sequence diagram. The kubelet registers a Node with the uninitialized taint. The CCM's node controller sees the tainted Node, calls InstanceMetadata on the cloud API, gets back the provider ID, instance type, zone, region and addresses, writes them to the Node and removes the taint.](./images/ccm-node-initialization.svg)
 
 *The handshake between the kubelet and the CCM for one new Node.*
@@ -151,6 +155,8 @@ An error from either call is logged and the Node is left alone until the next ti
 Without this controller `kube-controller-manager` still marks the Node `NotReady` and its pods are evicted, but the Node object for a VM that no longer exists stays until someone deletes it.
 
 ## `service-lb-controller`: load balancers
+
+This controller turns a Service of `type: LoadBalancer` into a load balancer in the cloud and keeps its backends in step with the cluster's Nodes. The provider does the cloud work. The controller decides when to call it and which Nodes to pass.
 
 ![Sequence diagram of a Service of type LoadBalancer. The service controller adds the load-balancer-cleanup finalizer, calls EnsureLoadBalancer with the Service and the Nodes, and writes the returned address to status.loadBalancer.ingress. When a Node joins or leaves it calls UpdateLoadBalancer. On delete it calls EnsureLoadBalancerDeleted and then removes the finalizer.](./images/ccm-service-lifecycle.svg)
 
@@ -272,6 +278,8 @@ node_controller_initial_node_sync_delay_seconds
 
 ## Where the CCM is going
 
+Three pieces of upstream work affect how a CCM runs and how it is tested. They are at different stages: an alpha feature, a goal, and a draft KEP.
+
 **Leader election recovery.** [KEP-6361](https://github.com/kubernetes/enhancements/tree/master/keps/sig-api-machinery/6361-leader-election-recovery) is alpha in v1.38, behind the `LeaderElectionRecovery` gate (off by default). With the gate on, a `kube-controller-manager` that fails to renew its Lease keeps running with its writes blocked, and resumes when it gets the Lease back. The CCM still exits. The gate covers writes to the Kubernetes API, and a CCM's calls to the cloud's API are not gated ([kubernetes/kubernetes#143766](https://github.com/kubernetes/kubernetes/pull/143766)).
 
 **Unifying the CCM with `kube-controller-manager`.** Both binaries build on `k8s.io/controller-manager`, yet under KEP-6361 they behave differently on Lease loss. That is the kind of gap this work is meant to close.
@@ -279,6 +287,8 @@ node_controller_initial_node_sync_delay_seconds
 **Running the official tests against any CCM and cloud.** elmiko's draft KEP is [Modular Cloud Controller Manager Testing](https://hackmd.io/@elmiko/ByfaBO4JJe) (no KEP number as of 2026-12-23). It proposes one interface for the infrastructure-specific steps, so the e2e tests in `k8s.io/kubernetes` can run on any provider. Those tests cover Node deletion and a Service of `type: LoadBalancer`. Until it lands, `k8s.io/cloud-provider/fake` is the in-tree stand-in for a cloud in unit tests.
 
 ## Where each reader goes next
+
+The four controllers are the same code in every CCM. What to do with that depends on whether the reader runs a CCM someone else wrote, is writing a provider, or maintains one of the existing providers.
 
 - **Platform teams.** Set `--cluster-name` per cluster, decide per cloud whether `node-route-controller` stays on, and keep a list of the Service annotations each cloud needs.
 - **Neoclouds.** Copy `sample/basic_main.go`, implement `InstancesV2`, and return an error from `InstanceExists` whenever the answer is unknown. Add `LoadBalancer` when customers expect `type: LoadBalancer` to work.
