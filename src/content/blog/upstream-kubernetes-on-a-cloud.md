@@ -25,6 +25,8 @@ Three groups end up needing this map:
 
 ## Eight jobs
 
+A managed service does eight jobs for a cluster that upstream Kubernetes leaves to someone else. The grid below names each job with the component that does it on a cluster a team builds itself. The color is the SIG that owns the component.
+
 ![Grid of eight jobs and the component that does each one. Machines: Cluster API and kubeadm. Node identity and cleanup: cloud controller manager. Load balancers: cloud controller manager. Pod network: a CNI plugin or the CCM's routes. Control plane to nodes: API server network proxy. Volumes: CSI driver and sidecars. Image pulls: kubelet credential provider. Capacity: Cluster Autoscaler or Karpenter.](./images/k8s-cloud-pieces.svg)
 
 *Each job, the component that does it, and the SIG that owns the component.*
@@ -198,13 +200,15 @@ The CCM is the tight spot. It has to run on Nodes that are still tainted `uninit
 
 ## Who owns what
 
+Six of the seven components come from the Kubernetes project, and the owner decides where a bug report or a design question goes. SIG Cloud Provider owns four of them: the CCM library and the per-cloud CCM repos, the network proxy, the credential providers and the per-cloud CSI drivers. A question about any of those goes to `#sig-cloud-provider`. Machines go to SIG Cluster Lifecycle and capacity to SIG Autoscaling. The seventh, the CNI plugin, comes from outside the Kubernetes SIGs and is not on the map. The map below groups the other six by SIG and adds what each one touches in the cloud.
+
 ![Map of the components a builder adds, grouped by owning SIG. SIG Cloud Provider: cloud controller manager, API server network proxy, kubelet credential providers and CSI drivers. SIG Cluster Lifecycle: provisioning with kubeadm and Cluster API. SIG Autoscaling: Cluster Autoscaler and Karpenter. Upstream Kubernetes is the same on every cloud.](./images/ccm-sig-map.svg)
 
 *Ownership as listed in [`sigs.yaml`](https://github.com/kubernetes/community/blob/master/sigs.yaml) in `kubernetes/community`.*
 
-SIG Cloud Provider owns four of the seven components: the CCM library and the per-cloud CCM repos, the network proxy, the credential providers and the per-cloud CSI drivers. A question about any of those goes to `#sig-cloud-provider`. Machines go to SIG Cluster Lifecycle and capacity to SIG Autoscaling.
-
 ## What this map leaves out
+
+The eight jobs get a cluster to the point where pods schedule, pull images, mount disks and receive traffic. A production cluster needs four more things that this post does not cover:
 
 - **Credentials for the components themselves.** The CCM, the CSI controller and the autoscaler each call the cloud's API and need an identity there. How they get one is per cloud.
 - **Ingress and Gateway API controllers.** A Service of `type: LoadBalancer` is the only load balancer the CCM handles. Layer 7 is a separate controller per cloud. `aws-load-balancer-controller` is one, in SIG Cloud Provider's AWS subproject.

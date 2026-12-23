@@ -22,6 +22,8 @@ There is one implementation for every cloud. Nothing in it calls a cloud API.
 
 ## Three parts
 
+The proxy is a client library, a server and an agent. The server and the agent sit on opposite sides of the network boundary, and only the agent opens a connection across it.
+
 ![Diagram of the API server network proxy. The Konnectivity agent in the node network dials the Konnectivity server in the control plane network and keeps the connection open. kube-apiserver sends each connection for the cluster to the server, the server forwards it down the agent's connection, and the agent dials the kubelet, pod or Service.](./images/apiserver-network-proxy.svg)
 
 *No connection is opened from the control plane network into the node network.*
@@ -254,6 +256,8 @@ kubectl get --raw /metrics | grep apiserver_egress_dialer_dial_failure_count
 The metric names carry a prefix per binary: `konnectivity_network_proxy_server_` on the server (`ready_backend_connections`, `dial_failure_count`, `pending_backend_dials`, `established_connections`) and `konnectivity_network_proxy_agent_` on the agent (`open_server_connections`, `known_server_count`, `endpoint_dial_failure_total`).
 
 ## What it does not carry
+
+The tunnel carries one thing: connections that `kube-apiserver` opens toward the cluster. The rest of the cluster's networking stays where it was:
 
 - **Node to control plane traffic.** The kubelet, `kube-proxy` and every pod still reach `kube-apiserver` directly. The API endpoint has to be reachable from the node network with or without the proxy.
 - **Pod to pod traffic.** That is the CNI plugin's job.
