@@ -70,6 +70,20 @@ const dateFormat: Intl.DateTimeFormatOptions = {
     margin-inline: auto;
   }
 
+  /* Diagrams (SVG) keep a readable size on narrow screens: they scroll
+     sideways inside their paragraph instead of shrinking with the column. */
+  @media (max-width: 720px) {
+    .content :global(p:has(> img[src$='.svg'])) {
+      overflow-x: auto;
+    }
+
+    .content :global(img[src$='.svg']) {
+      min-width: 620px;
+      max-width: none;
+      max-height: none;
+    }
+  }
+
   .content :global(p:has(> img) + p) {
     margin-top: 0;
     color: var(--color-muted);
