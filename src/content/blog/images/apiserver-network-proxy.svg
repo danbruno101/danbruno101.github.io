@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="400" viewBox="0 0 720 400" role="img" aria-labelledby="t d">
+<title id="t">How the API server network proxy carries a connection</title>
+<desc id="d">The Konnectivity agent in the node network dials the Konnectivity server in the control plane network. kube-apiserver sends connections for the cluster to the server, which forwards them down the agent&#x27;s connection to the kubelet, pod or Service.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="400"/>
+<rect class="core" x="12" y="14" width="322" height="270" rx="10"/>
+<text x="28" y="38" class="b mu">Control plane network</text>
+<rect class="core" x="386" y="14" width="322" height="270" rx="10"/>
+<text x="402" y="38" class="b mu">Node network</text>
+<rect class="box" x="28" y="52" width="290" height="72" rx="8"/>
+<text x="173" y="82" class="b" text-anchor="middle">kube-apiserver</text>
+<text x="173" y="102" class="m mu" text-anchor="middle">--egress-selector-config-file</text>
+<rect class="box" x="402" y="52" width="141" height="72" rx="8"/>
+<text x="472.5" y="74" class="b" text-anchor="middle">kubelet</text>
+<text x="472.5" y="92" class="s mu" text-anchor="middle">logs, attach,</text>
+<text x="472.5" y="108" class="s mu" text-anchor="middle">port-forward</text>
+<rect class="box" x="551" y="52" width="141" height="72" rx="8"/>
+<text x="621.5" y="74" class="b" text-anchor="middle">Pods and Services</text>
+<text x="621.5" y="92" class="s mu" text-anchor="middle">proxy, webhooks,</text>
+<text x="621.5" y="108" class="s mu" text-anchor="middle">aggregated APIs</text>
+<rect class="cp" x="28" y="196" width="290" height="72" rx="8"/>
+<text x="173" y="226" class="b" text-anchor="middle">Konnectivity server</text>
+<text x="173" y="246" class="m mu" text-anchor="middle">proxy-server</text>
+<rect class="cp" x="402" y="196" width="290" height="72" rx="8"/>
+<text x="547" y="226" class="b" text-anchor="middle">Konnectivity agent</text>
+<text x="547" y="246" class="m mu" text-anchor="middle">proxy-agent</text>
+<line class="ln" x1="173" y1="126" x2="173" y2="193" marker-end="url(#a)"/>
+<circle class="num" cx="152" cy="160" r="9"/>
+<text x="152" y="164" class="numt" text-anchor="middle">2</text>
+<text x="186" y="156" class="s">egress selection: cluster</text>
+<text x="186" y="172" class="s mu">GRPC or HTTPConnect</text>
+<line class="ln" x1="400" y1="218" x2="321" y2="218" marker-end="url(#a)"/>
+<circle class="num" cx="360" cy="200" r="9"/>
+<text x="360" y="204" class="numt" text-anchor="middle">1</text>
+<line class="ln dash" x1="320" y1="246" x2="399" y2="246" marker-end="url(#a)"/>
+<circle class="num" cx="360" cy="264" r="9"/>
+<text x="360" y="268" class="numt" text-anchor="middle">3</text>
+<line class="ln" x1="472" y1="194" x2="472" y2="127" marker-end="url(#a)"/>
+<line class="ln" x1="621" y1="194" x2="621" y2="127" marker-end="url(#a)"/>
+<circle class="num" cx="547" cy="160" r="9"/>
+<text x="547" y="164" class="numt" text-anchor="middle">4</text>
+<circle class="num" cx="30" cy="310" r="9"/>
+<text x="30" y="314" class="numt" text-anchor="middle">1</text>
+<text x="48" y="314" class="s">The agent dials the server and keeps the connection open.</text>
+<circle class="num" cx="30" cy="334" r="9"/>
+<text x="30" y="338" class="numt" text-anchor="middle">2</text>
+<text x="48" y="338" class="s">kube-apiserver sends each connection for the cluster to the server.</text>
+<circle class="num" cx="30" cy="358" r="9"/>
+<text x="30" y="362" class="numt" text-anchor="middle">3</text>
+<text x="48" y="362" class="s">The server forwards it down the agent&#x27;s connection.</text>
+<circle class="num" cx="30" cy="382" r="9"/>
+<text x="30" y="386" class="numt" text-anchor="middle">4</text>
+<text x="48" y="386" class="s">The agent dials the kubelet, pod or Service.</text>
+</svg>
