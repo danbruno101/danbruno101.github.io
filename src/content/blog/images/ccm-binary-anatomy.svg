@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="470" viewBox="0 0 720 470" role="img" aria-labelledby="t d">
+<title id="t">What a provider writes and what the shared libraries supply in a cloud controller manager</title>
+<desc id="d">A cloud controller manager binary is a provider package and a main function on top of k8s.io/cloud-provider and k8s.io/controller-manager.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="470"/>
+<text x="16" y="28" class="b">One CCM binary</text>
+<text x="704" y="28" class="xs mu" text-anchor="end">blue: written per cloud.  grey: shared.</text>
+<rect class="cp" x="16" y="40" width="688" height="92" rx="8"/>
+<text x="32" y="63" class="b cpt">Provider package</text>
+<text x="32" y="84" class="m">implements cloudprovider.Interface: InstancesV2, LoadBalancer, Routes</text>
+<text x="32" y="104" class="m">init() calls cloudprovider.RegisterCloudProvider(&quot;mycloud&quot;, factory)</text>
+<text x="32" y="122" class="s mu">Talks to the cloud&#x27;s API with the cloud&#x27;s SDK.</text>
+<line class="ln" x1="360" y1="134" x2="360" y2="150" marker-start="url(#a)"/>
+<rect class="cp" x="16" y="152" width="688" height="62" rx="8"/>
+<text x="32" y="175" class="b cpt">main.go</text>
+<text x="32" y="196" class="m">app.NewCloudControllerManagerCommand(opts, cloudInitializer, controllers, ...)</text>
+<line class="ln" x1="360" y1="216" x2="360" y2="232" marker-end="url(#a)"/>
+<rect class="core" x="16" y="234" width="688" height="128" rx="8"/>
+<text x="32" y="257" class="b">k8s.io/cloud-provider</text>
+<text x="688" y="257" class="s mu" text-anchor="end">four controllers under controllers/</text>
+<rect class="box" x="32" y="270" width="324" height="34" rx="6"/>
+<text x="44" y="292" class="m">cloud-node-controller</text>
+<rect class="box" x="364" y="270" width="324" height="34" rx="6"/>
+<text x="376" y="292" class="m">cloud-node-lifecycle-controller</text>
+<rect class="box" x="32" y="312" width="324" height="34" rx="6"/>
+<text x="44" y="334" class="m">service-lb-controller</text>
+<rect class="box" x="364" y="312" width="324" height="34" rx="6"/>
+<text x="376" y="334" class="m">node-route-controller</text>
+<line class="ln" x1="360" y1="364" x2="360" y2="380" marker-end="url(#a)"/>
+<rect class="core" x="16" y="382" width="688" height="70" rx="8"/>
+<text x="32" y="405" class="b">k8s.io/controller-manager</text>
+<text x="32" y="426" class="s">leader election on Lease kube-system/cloud-controller-manager,</text>
+<text x="32" y="443" class="s">healthz, metrics, the --controllers flag</text>
+</svg>
