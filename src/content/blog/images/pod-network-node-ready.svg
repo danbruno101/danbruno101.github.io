@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="600" viewBox="0 0 720 600" role="img" aria-labelledby="t d">
+<title id="t">A new Node going from NotReady to Ready</title>
+<desc id="d">Sequence between the container runtime, the kubelet, the Node object and the controllers. The kubelet registers the Node as not ready, node IPAM assigns a pod CIDR, the cloud controller manager creates a route and clears NetworkUnavailable, a CNI config file appears, the runtime reports NetworkReady and the kubelet posts Ready.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="600"/>
+<line class="life" x1="92" y1="62" x2="92" y2="580"/>
+<rect class="core" x="10.0" y="14" width="164" height="48" rx="8"/>
+<text x="92" y="34" class="b" text-anchor="middle">containerd</text>
+<text x="92" y="51" class="m xs mu" text-anchor="middle">CRI plugin, CNI</text>
+<line class="life" x1="272" y1="62" x2="272" y2="580"/>
+<rect class="core" x="190.0" y="14" width="164" height="48" rx="8"/>
+<text x="272" y="34" class="b" text-anchor="middle">kubelet</text>
+<text x="272" y="51" class="m xs mu" text-anchor="middle">on the new Node</text>
+<line class="life" x1="452" y1="62" x2="452" y2="580"/>
+<rect class="core" x="370.0" y="14" width="164" height="48" rx="8"/>
+<text x="452" y="34" class="b" text-anchor="middle">Node object</text>
+<text x="452" y="51" class="m xs mu" text-anchor="middle">kube-apiserver</text>
+<line class="life" x1="628" y1="62" x2="628" y2="580"/>
+<rect class="box" x="546.0" y="14" width="164" height="48" rx="8"/>
+<text x="628" y="34" class="b" text-anchor="middle">controllers</text>
+<text x="628" y="51" class="m xs mu" text-anchor="middle">KCM, CCM</text>
+<rect class="warn" x="6.0" y="76" width="172" height="46" rx="6"/>
+<text x="92" y="94" class="s" text-anchor="middle">NetworkReady=false</text>
+<text x="92" y="110" class="s" text-anchor="middle">cni plugin not initialized</text>
+<line class="ln" x1="274" y1="150" x2="449" y2="150" marker-end="url(#a)"/>
+<circle class="num" cx="288" cy="126.5" r="9"/>
+<text x="288" y="130.5" class="numt" text-anchor="middle">1</text>
+<text x="304" y="127" class="s">register the Node,</text>
+<text x="304" y="142" class="s">Ready=False</text>
+<line class="ln" x1="626" y1="198" x2="455" y2="198" marker-end="url(#a)"/>
+<circle class="num" cx="468" cy="174.5" r="9"/>
+<text x="468" y="178.5" class="numt" text-anchor="middle">2</text>
+<text x="484" y="175" class="s">KCM node IPAM sets</text>
+<text x="484" y="190" class="s">spec.podCIDRs</text>
+<rect class="cp" x="542.0" y="214" width="172" height="46" rx="6"/>
+<circle class="num" cx="542.0" cy="214" r="9"/>
+<text x="542.0" y="218" class="numt" text-anchor="middle">3</text>
+<text x="628" y="232" class="s" text-anchor="middle">CCM: CreateRoute</text>
+<text x="628" y="248" class="s" text-anchor="middle">10.244.1.0/24 → instance</text>
+<line class="ln" x1="626" y1="300" x2="455" y2="300" marker-end="url(#a)"/>
+<circle class="num" cx="468" cy="276.5" r="9"/>
+<text x="468" y="280.5" class="numt" text-anchor="middle">4</text>
+<text x="484" y="277" class="s">NetworkUnavailable</text>
+<text x="484" y="292" class="s">=False, RouteCreated</text>
+<line class="ln dash" x1="450" y1="336" x2="275" y2="336" marker-end="url(#a)"/>
+<circle class="num" cx="288" cy="320.0" r="9"/>
+<text x="288" y="324.0" class="numt" text-anchor="middle">5</text>
+<text x="304" y="328" class="s">sees spec.podCIDRs</text>
+<line class="ln" x1="270" y1="384" x2="95" y2="384" marker-end="url(#a)"/>
+<circle class="num" cx="108" cy="360.5" r="9"/>
+<text x="108" y="364.5" class="numt" text-anchor="middle">6</text>
+<text x="124" y="361" class="m">UpdateRuntimeConfig</text>
+<text x="124" y="376" class="m">(PodCidr)</text>
+<rect class="ok" x="17.0" y="400" width="150" height="46" rx="6"/>
+<circle class="num" cx="17.0" cy="400" r="9"/>
+<text x="17.0" y="404" class="numt" text-anchor="middle">7</text>
+<text x="92" y="418" class="s" text-anchor="middle">a conflist appears in</text>
+<text x="92" y="434" class="s" text-anchor="middle">/etc/cni/net.d</text>
+<line class="ln" x1="270" y1="482" x2="95" y2="482" marker-end="url(#a)"/>
+<circle class="num" cx="108" cy="466.0" r="9"/>
+<text x="108" y="470.0" class="numt" text-anchor="middle">8</text>
+<text x="124" y="474" class="s">Status, every 5s</text>
+<line class="ln dash" x1="94" y1="518" x2="269" y2="518" marker-end="url(#a)"/>
+<circle class="num" cx="108" cy="502.0" r="9"/>
+<text x="108" y="506.0" class="numt" text-anchor="middle">9</text>
+<text x="124" y="510" class="m">NetworkReady=true</text>
+<line class="ln" x1="274" y1="566" x2="449" y2="566" marker-end="url(#a)"/>
+<circle class="num" cx="288" cy="542.5" r="9"/>
+<text x="288" y="546.5" class="numt" text-anchor="middle">10</text>
+<text x="304" y="543" class="s">Ready=True,</text>
+<text x="304" y="558" class="s">KubeletReady</text>
+</svg>

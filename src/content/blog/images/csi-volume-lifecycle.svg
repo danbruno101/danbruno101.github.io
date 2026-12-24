@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="610" viewBox="0 0 720 610" role="img" aria-labelledby="t d">
+<title id="t">One volume from PersistentVolumeClaim to a mounted filesystem</title>
+<desc id="d">Nine steps. A user creates a claim and a pod. The scheduler picks a Node and annotates the claim. The PV controller names the provisioner. external-provisioner calls CreateVolume and writes the PersistentVolume. The claim binds and the pod is bound to the Node. The attach/detach controller creates a VolumeAttachment. external-attacher calls ControllerPublishVolume. The kubelet calls NodeStageVolume and then NodePublishVolume.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="610"/>
+<text x="16" y="28" class="b">Who acts, and what it writes to the API</text>
+<text x="468" y="28" class="b">RPC to the driver</text>
+<rect class="box" x="16" y="40" width="424" height="54" rx="8"/>
+<circle class="num" cx="36" cy="60" r="9"/>
+<text x="36" y="64" class="numt" text-anchor="middle">1</text>
+<text x="54" y="64" class="b">User</text>
+<text x="95.6" y="64" class="s mu">creates a PVC and a pod that mounts it</text>
+<text x="54" y="83" class="m xs mu">PVC Pending: WaitForFirstConsumer, WaitForPodScheduled</text>
+<rect class="core" x="16" y="103" width="424" height="54" rx="8"/>
+<circle class="num" cx="36" cy="123" r="9"/>
+<text x="36" y="127" class="numt" text-anchor="middle">2</text>
+<text x="54" y="127" class="b">kube-scheduler</text>
+<text x="169.60000000000002" y="127" class="s mu">picks a Node, annotates the PVC</text>
+<text x="54" y="146" class="m xs mu">volume.kubernetes.io/selected-node: &lt;node&gt;</text>
+<rect class="core" x="16" y="166" width="424" height="54" rx="8"/>
+<circle class="num" cx="36" cy="186" r="9"/>
+<text x="36" y="190" class="numt" text-anchor="middle">3</text>
+<text x="54" y="190" class="b">PV controller</text>
+<text x="162.2" y="190" class="s mu">names the provisioner on the PVC</text>
+<text x="54" y="209" class="m xs mu">volume.kubernetes.io/storage-provisioner: &lt;driver&gt;</text>
+<rect class="core" x="16" y="229" width="424" height="54" rx="8"/>
+<circle class="num" cx="36" cy="249" r="9"/>
+<text x="36" y="253" class="numt" text-anchor="middle">4</text>
+<text x="54" y="253" class="b">external-provisioner</text>
+<text x="214.0" y="253" class="s mu">writes the PersistentVolume</text>
+<text x="54" y="272" class="m xs mu">spec.csi.volumeHandle, spec.nodeAffinity</text>
+<line class="ln" x1="442" y1="256.0" x2="464" y2="256.0" marker-end="url(#a)"/>
+<rect class="cp" x="468" y="229" width="236" height="54" rx="8"/>
+<text x="480" y="253" class="m">CreateVolume</text>
+<text x="480" y="272" class="s mu">disk created in the Node&#x27;s zone</text>
+<rect class="core" x="16" y="292" width="424" height="54" rx="8"/>
+<circle class="num" cx="36" cy="312" r="9"/>
+<text x="36" y="316" class="numt" text-anchor="middle">5</text>
+<text x="54" y="316" class="b">PV controller, scheduler</text>
+<text x="243.60000000000002" y="316" class="s mu">bind the claim, then the pod</text>
+<text x="54" y="335" class="m xs mu">PVC Bound, pod spec.nodeName set</text>
+<rect class="core" x="16" y="355" width="424" height="54" rx="8"/>
+<circle class="num" cx="36" cy="375" r="9"/>
+<text x="36" y="379" class="numt" text-anchor="middle">6</text>
+<text x="54" y="379" class="b">Attach/detach controller</text>
+<text x="243.60000000000002" y="379" class="s mu">creates a VolumeAttachment</text>
+<text x="54" y="398" class="m xs mu">spec.attacher, spec.nodeName, spec.source</text>
+<rect class="core" x="16" y="418" width="424" height="54" rx="8"/>
+<circle class="num" cx="36" cy="438" r="9"/>
+<text x="36" y="442" class="numt" text-anchor="middle">7</text>
+<text x="54" y="442" class="b">external-attacher</text>
+<text x="191.8" y="442" class="s mu">marks the VolumeAttachment attached</text>
+<text x="54" y="461" class="m xs mu">status.attached: true</text>
+<line class="ln" x1="442" y1="445.0" x2="464" y2="445.0" marker-end="url(#a)"/>
+<rect class="cp" x="468" y="418" width="236" height="54" rx="8"/>
+<text x="480" y="442" class="m">ControllerPublishVolume</text>
+<text x="480" y="461" class="s mu">disk attached to the instance</text>
+<rect class="core" x="16" y="481" width="424" height="54" rx="8"/>
+<circle class="num" cx="36" cy="501" r="9"/>
+<text x="36" y="505" class="numt" text-anchor="middle">8</text>
+<text x="54" y="505" class="b">kubelet</text>
+<text x="117.80000000000001" y="505" class="s mu">stages the volume once per Node</text>
+<text x="54" y="524" class="m xs mu">.../kubernetes.io/csi/&lt;driver&gt;/&lt;hash&gt;/globalmount</text>
+<line class="ln" x1="442" y1="508.0" x2="464" y2="508.0" marker-end="url(#a)"/>
+<rect class="cp" x="468" y="481" width="236" height="54" rx="8"/>
+<text x="480" y="505" class="m">NodeStageVolume</text>
+<text x="480" y="524" class="s mu">format if empty, mount once</text>
+<rect class="core" x="16" y="544" width="424" height="54" rx="8"/>
+<circle class="num" cx="36" cy="564" r="9"/>
+<text x="36" y="568" class="numt" text-anchor="middle">9</text>
+<text x="54" y="568" class="b">kubelet</text>
+<text x="117.80000000000001" y="568" class="s mu">publishes it into the pod&#x27;s directory</text>
+<text x="54" y="587" class="m xs mu">.../pods/&lt;uid&gt;/volumes/kubernetes.io~csi/&lt;pv&gt;/mount</text>
+<line class="ln" x1="442" y1="571.0" x2="464" y2="571.0" marker-end="url(#a)"/>
+<rect class="cp" x="468" y="544" width="236" height="54" rx="8"/>
+<text x="480" y="568" class="m">NodePublishVolume</text>
+<text x="480" y="587" class="s mu">bind mount for this pod</text>
+</svg>

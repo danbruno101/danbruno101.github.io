@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="680" viewBox="0 0 720 680" role="img" aria-labelledby="t d">
+<title id="t">Three ways to give pods addresses the cloud network can deliver</title>
+<desc id="d">Three columns compare cloud routes, an overlay and addresses from the cloud network: where the pod address comes from, what one pod-to-pod packet looks like on the cloud&#x27;s wire, what the cloud network has to be told, and what each model costs.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="680"/>
+<rect class="cp" x="16" y="14" width="224" height="52" rx="8"/>
+<circle class="num" cx="36" cy="34" r="9"/>
+<text x="36" y="38" class="numt" text-anchor="middle">1</text>
+<text x="54" y="39" class="b cpt">Routes in the cloud</text>
+<text x="28" y="57" class="m xs mu">CCM node-route-controller</text>
+<rect class="core" x="248" y="14" width="224" height="52" rx="8"/>
+<circle class="num" cx="268" cy="34" r="9"/>
+<text x="268" y="38" class="numt" text-anchor="middle">2</text>
+<text x="286" y="39" class="b">Overlay</text>
+<text x="260" y="57" class="m xs mu">CNI plugin encapsulates</text>
+<rect class="core" x="480" y="14" width="224" height="52" rx="8"/>
+<circle class="num" cx="500" cy="34" r="9"/>
+<text x="500" y="38" class="numt" text-anchor="middle">3</text>
+<text x="518" y="39" class="b">Cloud addresses</text>
+<text x="492" y="57" class="m xs mu">CNI plugin asks the cloud API</text>
+<line class="life" x1="16" y1="80" x2="704" y2="80"/>
+<text x="16" y="98" class="s b">Where the pod&#x27;s address comes from</text>
+<rect class="box" x="16" y="106" width="224" height="62" rx="6"/>
+<text x="28" y="126" class="s">The Node&#x27;s pod CIDR</text>
+<text x="28" y="143" class="m">node.spec.podCIDRs</text>
+<text x="28" y="160" class="m xs mu">10.244.2.0/24</text>
+<rect class="box" x="248" y="106" width="224" height="62" rx="6"/>
+<text x="260" y="126" class="s">The Node&#x27;s pod CIDR, or a</text>
+<text x="260" y="143" class="s">pool the plugin manages</text>
+<text x="260" y="160" class="m xs mu">10.244.2.0/24</text>
+<rect class="box" x="480" y="106" width="224" height="62" rx="6"/>
+<text x="492" y="126" class="s">The cloud subnet: secondary</text>
+<text x="492" y="143" class="s">IPs or a prefix on the NIC</text>
+<text x="492" y="160" class="m xs mu">10.0.2.41</text>
+<line class="life" x1="16" y1="182" x2="704" y2="182"/>
+<text x="16" y="200" class="s b">One packet from a pod on Node A to a pod on Node B, on the cloud&#x27;s wire</text>
+<rect class="box" x="16" y="210" width="224" height="148" rx="6"/>
+<rect class="box" x="248" y="210" width="224" height="148" rx="6"/>
+<rect class="box" x="480" y="210" width="224" height="148" rx="6"/>
+<rect class="box" x="26" y="218" width="204" height="30" rx="4"/>
+<text x="128.0" y="237" class="m xs" text-anchor="middle">IP 10.244.1.5 → 10.244.2.7</text>
+<rect class="core" x="26" y="252" width="204" height="30" rx="4"/>
+<text x="128.0" y="271" class="m xs" text-anchor="middle">payload</text>
+<text x="128.0" y="304" class="s mu" text-anchor="middle">Pod addresses in the header.</text>
+<text x="128.0" y="321" class="s mu" text-anchor="middle">Delivered by the route.</text>
+<rect class="ok" x="258" y="218" width="204" height="30" rx="4"/>
+<text x="360.0" y="237" class="m xs" text-anchor="middle">IP 10.0.1.7 → 10.0.2.9</text>
+<rect class="core" x="258" y="252" width="204" height="30" rx="4"/>
+<text x="360.0" y="271" class="m xs" text-anchor="middle">UDP 8472, VXLAN header</text>
+<rect class="box" x="258" y="286" width="204" height="30" rx="4"/>
+<text x="360.0" y="305" class="m xs" text-anchor="middle">IP 10.244.1.5 → 10.244.2.7</text>
+<rect class="core" x="258" y="320" width="204" height="30" rx="4"/>
+<text x="360.0" y="339" class="m xs" text-anchor="middle">payload</text>
+<rect class="ok" x="490" y="218" width="204" height="30" rx="4"/>
+<text x="592.0" y="237" class="m xs" text-anchor="middle">IP 10.0.1.23 → 10.0.2.41</text>
+<rect class="core" x="490" y="252" width="204" height="30" rx="4"/>
+<text x="592.0" y="271" class="m xs" text-anchor="middle">payload</text>
+<text x="592.0" y="304" class="s mu" text-anchor="middle">Pod addresses are subnet</text>
+<text x="592.0" y="321" class="s mu" text-anchor="middle">addresses of the instances.</text>
+<line class="life" x1="16" y1="374" x2="704" y2="374"/>
+<text x="16" y="392" class="s b">What the cloud&#x27;s network has to be told</text>
+<rect class="cp" x="16" y="400" width="224" height="62" rx="6"/>
+<text x="28" y="420" class="s">One route per Node:</text>
+<text x="28" y="437" class="m xs">10.244.2.0/24 → instance B</text>
+<text x="28" y="454" class="m xs mu">CreateRoute</text>
+<rect class="box" x="248" y="400" width="224" height="62" rx="6"/>
+<text x="260" y="420" class="s">Nothing about pods.</text>
+<text x="260" y="437" class="s">Allow the tunnel port</text>
+<text x="260" y="454" class="s">between Nodes.</text>
+<rect class="box" x="480" y="400" width="224" height="62" rx="6"/>
+<text x="492" y="420" class="s">Every pod address, attached</text>
+<text x="492" y="437" class="s">to the instance&#x27;s interface</text>
+<text x="492" y="454" class="s">before a pod can use it.</text>
+<line class="life" x1="16" y1="476" x2="704" y2="476"/>
+<text x="16" y="494" class="s b">What it costs</text>
+<rect class="warn" x="16" y="502" width="224" height="62" rx="6"/>
+<text x="28" y="522" class="s">The cloud&#x27;s route quota caps</text>
+<text x="28" y="539" class="s">the Node count. The CCM</text>
+<text x="28" y="556" class="s">needs rights to edit routes.</text>
+<rect class="warn" x="248" y="502" width="224" height="62" rx="6"/>
+<text x="260" y="522" class="s">50 bytes of MTU per packet</text>
+<text x="260" y="539" class="s">(VXLAN). The cloud cannot</text>
+<text x="260" y="556" class="s">deliver to a pod address.</text>
+<rect class="warn" x="480" y="502" width="224" height="62" rx="6"/>
+<text x="492" y="522" class="s">Pods per Node capped by</text>
+<text x="492" y="539" class="s">the instance type. Pods</text>
+<text x="492" y="556" class="s">use up the subnet.</text>
+<line class="life" x1="16" y1="578" x2="704" y2="578"/>
+<text x="16" y="596" class="s b">Who provides it</text>
+<rect class="cp" x="16" y="604" width="224" height="44" rx="6"/>
+<text x="28" y="624" class="s">A provider that implements</text>
+<text x="28" y="641" class="m xs">cloudprovider.Routes</text>
+<rect class="box" x="248" y="604" width="224" height="44" rx="6"/>
+<text x="260" y="624" class="s">Flannel, Cilium:</text>
+<text x="260" y="641" class="s">the same on every cloud</text>
+<rect class="box" x="480" y="604" width="224" height="44" rx="6"/>
+<text x="492" y="624" class="s">The cloud&#x27;s own plugin:</text>
+<text x="492" y="641" class="s">VPC CNI, Azure CNI</text>
+<text x="16" y="668" class="xs mu">Green: an address the cloud network already knows. Blue: the cloud controller manager and the provider code it calls.</text>
+</svg>

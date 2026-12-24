@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="610" viewBox="0 0 720 610" role="img" aria-labelledby="t d">
+<title id="t">One image pull through a kubelet credential provider plugin</title>
+<desc id="d">The kubelet matches the image against matchImages and looks in its cache. On a miss it runs the plugin with a CredentialProviderRequest on stdin. The plugin calls the cloud&#x27;s token API as the Node&#x27;s identity and writes a CredentialProviderResponse to stdout. The kubelet caches the credentials and passes them to the container runtime in the CRI PullImage call. The runtime pulls from the registry.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="610"/>
+<line class="life" x1="78" y1="62" x2="78" y2="590"/>
+<rect class="core" x="16.0" y="14" width="124" height="48" rx="8"/>
+<text x="78" y="34" class="b" text-anchor="middle">kubelet</text>
+<text x="78" y="51" class="m xs mu" text-anchor="middle">image manager</text>
+<line class="life" x1="280" y1="62" x2="280" y2="590"/>
+<rect class="cp" x="218.0" y="14" width="124" height="48" rx="8"/>
+<text x="280" y="34" class="b" text-anchor="middle">plugin</text>
+<text x="280" y="51" class="m xs mu" text-anchor="middle">exec&#x27;d binary</text>
+<line class="life" x1="424" y1="62" x2="424" y2="590"/>
+<rect class="box" x="368.0" y="14" width="112" height="48" rx="8"/>
+<text x="424" y="34" class="b" text-anchor="middle">token API</text>
+<text x="424" y="51" class="m xs mu" text-anchor="middle">the cloud&#x27;s</text>
+<line class="life" x1="556" y1="62" x2="556" y2="590"/>
+<rect class="core" x="506.0" y="14" width="100" height="48" rx="8"/>
+<text x="556" y="34" class="b" text-anchor="middle">runtime</text>
+<text x="556" y="51" class="m xs mu" text-anchor="middle">containerd</text>
+<line class="life" x1="660" y1="62" x2="660" y2="590"/>
+<rect class="box" x="614.0" y="14" width="92" height="48" rx="8"/>
+<text x="660" y="34" class="b" text-anchor="middle">registry</text>
+<text x="660" y="51" class="m xs mu" text-anchor="middle">private</text>
+<rect class="box" x="22" y="80" width="206" height="44" rx="6"/>
+<circle class="num" cx="22" cy="80" r="9"/>
+<text x="22" y="84" class="numt" text-anchor="middle">1</text>
+<text x="38" y="99" class="s">image matches a matchImages</text>
+<text x="38" y="115" class="s">pattern of this provider</text>
+<rect class="warn" x="22" y="134" width="206" height="44" rx="6"/>
+<circle class="num" cx="22" cy="134" r="9"/>
+<text x="22" y="138" class="numt" text-anchor="middle">2</text>
+<text x="38" y="153" class="s">cache lookup by image, then</text>
+<text x="38" y="169" class="s">registry, then global: miss</text>
+<line class="ln" x1="80" y1="218" x2="277" y2="218" marker-end="url(#a)"/>
+<circle class="num" cx="94" cy="194.5" r="9"/>
+<text x="94" y="198.5" class="numt" text-anchor="middle">3</text>
+<text x="110" y="195" class="m xs">exec, stdin:</text>
+<text x="110" y="210" class="m xs">CredentialProviderRequest</text>
+<line class="ln" x1="282" y1="266" x2="421" y2="266" marker-end="url(#a)"/>
+<circle class="num" cx="296" cy="242.5" r="9"/>
+<text x="296" y="246.5" class="numt" text-anchor="middle">4</text>
+<text x="312" y="243" class="s">token call as the</text>
+<text x="312" y="258" class="s">Node&#x27;s identity</text>
+<line class="ln dash" x1="422" y1="304" x2="283" y2="304" marker-end="url(#a)"/>
+<circle class="num" cx="296" cy="288.0" r="9"/>
+<text x="296" y="292.0" class="numt" text-anchor="middle">5</text>
+<text x="312" y="296" class="s">short-lived token</text>
+<line class="ln dash" x1="278" y1="352" x2="81" y2="352" marker-end="url(#a)"/>
+<circle class="num" cx="94" cy="328.5" r="9"/>
+<text x="94" y="332.5" class="numt" text-anchor="middle">6</text>
+<text x="110" y="329" class="m xs">stdout:</text>
+<text x="110" y="344" class="m xs">CredentialProviderResponse</text>
+<rect class="ok" x="22" y="368" width="206" height="44" rx="6"/>
+<circle class="num" cx="22" cy="368" r="9"/>
+<text x="22" y="372" class="numt" text-anchor="middle">7</text>
+<text x="38" y="387" class="s">cache auth under cacheKeyType</text>
+<text x="38" y="403" class="s">for cacheDuration</text>
+<line class="ln" x1="80" y1="452" x2="553" y2="452" marker-end="url(#a)"/>
+<circle class="num" cx="94" cy="436.0" r="9"/>
+<text x="94" y="440.0" class="numt" text-anchor="middle">8</text>
+<text x="110" y="444" class="m xs">CRI PullImage(image, auth)</text>
+<line class="ln" x1="558" y1="500" x2="657" y2="500" marker-end="url(#a)"/>
+<circle class="num" cx="572" cy="476.5" r="9"/>
+<text x="572" y="480.5" class="numt" text-anchor="middle">9</text>
+<text x="588" y="477" class="s">username,</text>
+<text x="588" y="492" class="s">password</text>
+<line class="ln dash" x1="658" y1="538" x2="559" y2="538" marker-end="url(#a)"/>
+<circle class="num" cx="572" cy="522.0" r="9"/>
+<text x="572" y="526.0" class="numt" text-anchor="middle">10</text>
+<text x="588" y="530" class="s">layers</text>
+<line class="ln dash" x1="554" y1="576" x2="81" y2="576" marker-end="url(#a)"/>
+<circle class="num" cx="94" cy="560.0" r="9"/>
+<text x="94" y="564.0" class="numt" text-anchor="middle">11</text>
+<text x="110" y="568" class="s">image ref</text>
+</svg>

@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="608" viewBox="0 0 720 608" role="img" aria-labelledby="t d">
+<title id="t">One worker Machine from creation to a Ready Node, with the Machine phase after each step</title>
+<desc id="d">Seven steps. The MachineSet controller creates the Machine and its two provider objects. The bootstrap provider writes the bootstrap Secret. The infrastructure provider creates the VM and sets the provider ID. The VM runs kubeadm join. The cloud controller manager writes the provider ID on the Node. The Machine controller matches the Node and sets nodeRef. The CNI plugin makes the Node Ready. The Machine phase goes from Pending to Provisioning, stays Provisioned for three steps, then turns Running.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="608"/>
+<text x="28" y="30" class="b">Who acts</text>
+<text x="262" y="30" class="b">What it writes</text>
+<text x="600" y="30" class="b">Machine phase</text>
+<rect class="cl" x="16" y="44" width="230" height="62" rx="8"/>
+<circle class="num" cx="36" cy="66" r="9"/>
+<text x="36" y="70" class="numt" text-anchor="middle">1</text>
+<text x="54" y="71" class="b">MachineSet controller</text>
+<text x="54" y="90" class="m xs mu">Cluster API core</text>
+<text x="262" y="71.0" class="s">Clones the templates and creates a Machine,</text>
+<text x="262" y="87.0" class="s">a KubeadmConfig and a FooMachine.</text>
+<line class="ln" x1="131" y1="107" x2="131" y2="116" marker-end="url(#a)"/>
+<rect class="cl" x="16" y="118" width="230" height="62" rx="8"/>
+<circle class="num" cx="36" cy="140" r="9"/>
+<text x="36" y="144" class="numt" text-anchor="middle">2</text>
+<text x="54" y="145" class="b">Bootstrap provider</text>
+<text x="54" y="164" class="m xs mu">KubeadmConfig controller</text>
+<text x="262" y="137.0" class="s">Creates a bootstrap token in the workload cluster,</text>
+<text x="262" y="153.0" class="s">renders cloud-init into a Secret, then sets</text>
+<text x="262" y="169.0" class="m xs">status.initialization.dataSecretCreated</text>
+<line class="ln" x1="131" y1="181" x2="131" y2="190" marker-end="url(#a)"/>
+<rect class="cp" x="16" y="192" width="230" height="62" rx="8"/>
+<circle class="num" cx="36" cy="214" r="9"/>
+<text x="36" y="218" class="numt" text-anchor="middle">3</text>
+<text x="54" y="219" class="b">Infrastructure provider</text>
+<text x="54" y="238" class="m xs mu">FooMachine controller</text>
+<text x="262" y="211.0" class="s">Creates the VM with the Secret as user data,</text>
+<text x="262" y="227.0" class="s">then sets spec.providerID and</text>
+<text x="262" y="243.0" class="m xs">status.initialization.provisioned</text>
+<line class="ln" x1="131" y1="255" x2="131" y2="264" marker-end="url(#a)"/>
+<rect class="box" x="16" y="266" width="230" height="62" rx="8"/>
+<circle class="num" cx="36" cy="288" r="9"/>
+<text x="36" y="292" class="numt" text-anchor="middle">4</text>
+<text x="54" y="293" class="b">The VM</text>
+<text x="54" y="312" class="m xs mu">cloud-init, kubeadm, kubelet</text>
+<text x="262" y="293.0" class="s">cloud-init runs kubeadm join. The kubelet registers</text>
+<text x="262" y="309.0" class="s">a Node that carries two uninitialized taints.</text>
+<line class="ln" x1="131" y1="329" x2="131" y2="338" marker-end="url(#a)"/>
+<rect class="cp" x="16" y="340" width="230" height="62" rx="8"/>
+<circle class="num" cx="36" cy="362" r="9"/>
+<text x="36" y="366" class="numt" text-anchor="middle">5</text>
+<text x="54" y="367" class="b">Cloud controller manager</text>
+<text x="54" y="386" class="m xs mu">cloud-node-controller</text>
+<text x="262" y="367.0" class="s">Writes spec.providerID and the zone labels on</text>
+<text x="262" y="383.0" class="s">the Node, then removes its own taint.</text>
+<line class="ln" x1="131" y1="403" x2="131" y2="412" marker-end="url(#a)"/>
+<rect class="cl" x="16" y="414" width="230" height="62" rx="8"/>
+<circle class="num" cx="36" cy="436" r="9"/>
+<text x="36" y="440" class="numt" text-anchor="middle">6</text>
+<text x="54" y="441" class="b">Machine controller</text>
+<text x="54" y="460" class="m xs mu">Cluster API core</text>
+<text x="262" y="433.0" class="s">Finds the Node with the same spec.providerID,</text>
+<text x="262" y="449.0" class="s">sets status.nodeRef on the Machine and removes</text>
+<text x="262" y="465.0" class="s">the Cluster API taint from the Node.</text>
+<line class="ln" x1="131" y1="477" x2="131" y2="486" marker-end="url(#a)"/>
+<rect class="box" x="16" y="488" width="230" height="62" rx="8"/>
+<circle class="num" cx="36" cy="510" r="9"/>
+<text x="36" y="514" class="numt" text-anchor="middle">7</text>
+<text x="54" y="515" class="b">CNI plugin</text>
+<text x="54" y="534" class="m xs mu">not part of Cluster API</text>
+<text x="262" y="515.0" class="s">The Node turns Ready. The Machine&#x27;s NodeReady</text>
+<text x="262" y="531.0" class="s">and Ready conditions turn True.</text>
+<rect class="box" x="600" y="44" width="104" height="62" rx="8"/>
+<text x="652" y="79.0" class="m" text-anchor="middle">Pending</text>
+<rect class="box" x="600" y="118" width="104" height="62" rx="8"/>
+<text x="652" y="153.0" class="m" text-anchor="middle">Provisioning</text>
+<rect class="warn" x="600" y="192" width="104" height="210" rx="8"/>
+<text x="652" y="301.0" class="m" text-anchor="middle">Provisioned</text>
+<rect class="ok" x="600" y="414" width="104" height="136" rx="8"/>
+<text x="652" y="486.0" class="m" text-anchor="middle">Running</text>
+<text x="16" y="578" class="xs mu">Without step 5, or a kubelet started with --provider-id, the Machine stays Provisioned:</text>
+<text x="16" y="593" class="xs mu">no Node carries the provider ID that the Machine controller looks for.</text>
+</svg>
