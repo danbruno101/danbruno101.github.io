@@ -17,11 +17,11 @@ This post is the map: eight jobs, the component that does each one, and the SIG 
 - [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/)
 - [Inside the API server network proxy](/blog/inside-the-apiserver-network-proxy/)
 
-Three groups end up needing this map:
+Three groups end up needing this map. The eight jobs are the same for all of them, and the work differs:
 
-- **Platform teams** porting their own Kubernetes to a cloud provider, often to more than one, so they control the cluster themselves. For them it lists what the managed service used to install.
-- **Neoclouds** building a managed Kubernetes offering. For them it separates what to write from what to reuse.
-- **Engineers at the hyperscalers** on the GKE, AKS, EKS and OKE teams. For them it is the lay of the land: which upstream project and which SIG sits under each part of the service they support.
+- **Platform teams** porting their own Kubernetes to a cloud provider, often to more than one, so they control the cluster themselves. The components already exist, and the work is installing what the managed service used to install. For each target cloud, go through the eight jobs and write down the component next to each one. Machines, the pod network and capacity are choices. Node identity, load balancers, volumes and image pulls have one answer per cloud. The network proxy applies only where the control plane cannot reach the node network.
+- **Neoclouds** building a managed Kubernetes offering. The work is writing the per-cloud half of the components: a cloud controller manager (one Go interface), a CSI driver, a Cluster API infrastructure provider, and either a Cluster Autoscaler provider or a Karpenter provider. The network proxy, the CSI sidecars and both autoscaler cores are reused as they are.
+- **Engineers at the hyperscalers** on the GKE, AKS, EKS and OKE teams. The service already runs all eight jobs, and the work is finding the upstream project and the SIG under each part of it. Node identity, load balancers, disks and image pulls each map to one upstream repo in the map below. Start with [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) for how the other providers implement the same interface.
 
 ## Eight jobs
 
@@ -244,12 +244,6 @@ The eight jobs get a cluster to the point where pods schedule, pull images, moun
 - **DNS records.** `external-dns` is a SIG Network subproject.
 - **GPUs and other devices.** Device plugins and DRA drivers come from the hardware vendors.
 
-## Where each reader starts
-
-The eight jobs are the same for all three groups named at the top of this post. The first step differs. A platform team installs components that already exist. A neocloud writes the per-cloud half of them. A hyperscaler engineer already runs all of them and needs to find the upstream code under each one.
-
-- **Platform teams.** Go through the eight jobs for each target cloud and write down the component next to each one. Jobs 1, 4 and 8 are choices. Jobs 2, 3, 6 and 7 have one answer per cloud. Job 5 applies only where the control plane cannot reach the node network.
-- **Neoclouds.** The code to write is a CCM (one interface), a CSI driver, a Cluster API infrastructure provider, and either a Cluster Autoscaler provider or a Karpenter provider. The network proxy, the CSI sidecars and both autoscaler cores are reused as they are.
-- **Hyperscaler engineers.** The managed service's node identity, load balancers, disks and image pulls each map to one upstream repo in the map at the top of this post. Start with [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) for how the other providers implement the same interface.
+## What was checked
 
 The names in this post were checked against `k8s.io/cloud-provider` `v0.38.0`, `kubeadm` `v1.38.0`, `cloud-provider-aws` `v1.38.0`, `cloud-provider-azure` `v1.37.7`, `oci-cloud-controller-manager` `v1.36.0` and the `main` branches of Cluster API, Karpenter and Cluster Autoscaler on 2026-12-23. Nothing here was run on a live cluster for this post. If a provider behaves differently from what is described, I'd like to hear about it in `#sig-cloud-provider` on Kubernetes Slack.
