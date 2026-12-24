@@ -12,28 +12,36 @@ Install upstream Kubernetes on cloud VMs with `kubeadm` and a CNI, and the clust
 
 None of that is a bug. Since v1.31 [removed the in-tree cloud providers](https://kubernetes.io/blog/2024/05/20/completing-cloud-provider-migration/), no binary built from `kubernetes/kubernetes` calls a cloud's API. Each job that needs the cloud belongs to a separate component, and a managed service such as GKE, AKS, EKS or OKE installs all of them for every cluster it creates. On a cluster a team builds itself, installing them is that team's job.
 
-This post is the map: eight jobs, the component that does each one, and the SIG that owns it. Two components get their own post:
+This post explains the architecture at a high level: eight components, the job each one does, and the Kubernetes SIG that owns it.
 
-- [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/)
-- [Inside the API server network proxy](/blog/inside-the-apiserver-network-proxy/)
+It is the first post in a series of nine. The other eight each take one component in depth:
 
-Three groups end up needing this map. The eight jobs are the same for all of them, and the work differs:
+1. [Inside Cluster API and kubeadm](/blog/inside-cluster-api-and-kubeadm/)
+2. [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/)
+3. [Inside the service load balancer controller](/blog/inside-the-service-load-balancer-controller/)
+4. [Inside pod networking on a cloud](/blog/inside-pod-networking-on-a-cloud/)
+5. [Inside the API server network proxy](/blog/inside-the-apiserver-network-proxy/)
+6. [Inside a CSI driver](/blog/inside-a-csi-driver/)
+7. [Inside the kubelet credential provider](/blog/inside-the-kubelet-credential-provider/)
+8. [Inside Cluster Autoscaler and Karpenter](/blog/inside-cluster-autoscaler-and-karpenter/)
 
-- **Platform teams** porting their own Kubernetes to a cloud provider, often to more than one, so they control the cluster themselves. The components already exist, and the work is installing what the managed service used to install. For each target cloud, go through the eight jobs and write down the component next to each one. Machines, the pod network and capacity are choices. Node identity, load balancers, volumes and image pulls have one answer per cloud. The network proxy applies only where the control plane cannot reach the node network.
+This post is written for three groups. The eight components are the same for all of them, and the work differs:
+
+- **Platform teams** porting their own Kubernetes to a cloud provider, often to more than one, so they control the cluster themselves. The components already exist, and the work is installing what the managed service used to install. For each target cloud, go through the eight components and write down what fills each one. Machines, the pod network and capacity are choices. Node identity, load balancers, volumes and image pulls have one answer per cloud. The network proxy applies only where the control plane cannot reach the node network.
 - **Neoclouds** building a managed Kubernetes offering. The work is writing the per-cloud half of the components: a cloud controller manager (one Go interface), a CSI driver, a Cluster API infrastructure provider, and either a Cluster Autoscaler provider or a Karpenter provider. The network proxy, the CSI sidecars and both autoscaler cores are reused as they are.
-- **Engineers at the hyperscalers** on the GKE, AKS, EKS and OKE teams. The service already runs all eight jobs, and the work is finding the upstream project and the SIG under each part of it. Node identity, load balancers, disks and image pulls each map to one upstream repo in the map below. Start with [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) for how the other providers implement the same interface.
+- **Engineers at the hyperscalers** on the GKE, AKS, EKS and OKE teams. The service already runs all eight components, and the work is finding the upstream project and the SIG under each part of it. Node identity, load balancers, disks and image pulls each map to one upstream repo in the map below. Start with [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) for how the other providers implement the same interface.
 
-## Eight jobs
+## Eight components
 
-Upstream Kubernetes leaves eight jobs to whoever builds the cluster. The map below groups them by the SIG that owns the component for each job, because the owner decides where a bug report or a design question goes.
+Eight components connect upstream Kubernetes to a cloud. The map below names the job each one does and groups them by the SIG that owns them, because the owner decides where a bug report or a design question goes.
 
-![Eight job cards grouped by owning SIG. SIG Cloud Provider has four: node identity and cleanup and load balancers, both done by the cloud controller manager, control plane to nodes, done by the API server network proxy, and image pulls, done by a kubelet credential provider. SIG Cluster Lifecycle has machines, done by Cluster API and kubeadm. Outside the Kubernetes SIGs is the pod network, done by a CNI plugin or the CCM's routes. SIG Storage and SIG Cloud Provider share volumes, done by a CSI driver and its sidecars. SIG Autoscaling has capacity, done by Cluster Autoscaler or Karpenter.](./images/k8s-cloud-jobs-by-sig.svg)
+![Eight component cards grouped by owning SIG. SIG Cloud Provider has four: the cloud controller manager's node controllers for node identity and cleanup, its service controller for load balancers, the API server network proxy for control plane to node traffic, and the kubelet credential provider for image pulls. SIG Cluster Lifecycle has Cluster API and kubeadm for machines. Outside the Kubernetes SIGs is the CNI plugin, or the CCM's routes, for the pod network. SIG Storage and SIG Cloud Provider share the CSI driver and its sidecars for volumes. SIG Autoscaling has Cluster Autoscaler and Karpenter for capacity.](./images/k8s-cloud-components-by-sig.svg)
 
-*Each job and the component that does it, grouped by owner. Ownership as listed in [`sigs.yaml`](https://github.com/kubernetes/community/blob/master/sigs.yaml) in `kubernetes/community`.*
+*Each component and the job it does, grouped by owner. Ownership as listed in [`sigs.yaml`](https://github.com/kubernetes/community/blob/master/sigs.yaml) in `kubernetes/community`.*
 
-Jobs 2 and 3 are one binary, the cloud controller manager (CCM), so there are seven components to install. Only `kubeadm` ships in a Kubernetes release. Everything else on the map is installed separately.
+Components 2 and 3 are two sets of controllers in one binary, the cloud controller manager (CCM), so there are seven things to install. Only `kubeadm` ships in a Kubernetes release. Everything else on the map is installed separately.
 
-SIG Cloud Provider owns the components for four of the eight jobs: the CCM library and the per-cloud CCM repos, the network proxy and the credential providers. It shares volumes with SIG Storage. The per-cloud CSI drivers are SIG Cloud Provider subprojects, and the sidecars they run with are SIG Storage's. A question about any of those goes to `#sig-cloud-provider` on Kubernetes Slack. Machines go to SIG Cluster Lifecycle and capacity to SIG Autoscaling.
+SIG Cloud Provider owns four of the eight: both sets of CCM controllers, with the shared library and the per-cloud repos they live in, the network proxy and the credential providers. It shares volumes with SIG Storage. The per-cloud CSI drivers are SIG Cloud Provider subprojects, and the sidecars they run with are SIG Storage's. A question about any of those goes to `#sig-cloud-provider` on Kubernetes Slack. Machines go to SIG Cluster Lifecycle and capacity to SIG Autoscaling.
 
 ## 1. Machines
 
@@ -98,7 +106,7 @@ A cloud with no CCM yet writes one Go interface and reuses the controllers. [Ins
 
 A Service of `type: LoadBalancer` asks for an address that clients outside the cluster can reach. No upstream binary creates one, so on a cluster without a CCM the Service keeps `EXTERNAL-IP` at `<pending>`.
 
-The CCM installed for job 2 does this job as well, with a second controller in the same binary, so there is nothing more to install. For each such Service it has the cloud create a load balancer with the cluster's Nodes behind it, then writes the address back to the Service:
+The CCM installed as component 2 does this job as well, with a second controller in the same binary, so there is nothing more to install. For each such Service it has the cloud create a load balancer with the cluster's Nodes behind it, then writes the address back to the Service:
 
 ```yaml
 apiVersion: v1
@@ -121,7 +129,7 @@ status:
 
 The finalizer keeps the Service object in the API until the cloud load balancer is deleted. While the Service exists, the CCM updates the load balancer's backends each time a Node joins or leaves.
 
-Two things differ per cloud, and one is outside this job:
+Two things differ per cloud, and one is outside this component:
 
 - **Annotations.** The Service API covers ports and selectors. Whether the load balancer is internal, and which kind the cloud creates, is set by an annotation that one provider reads, such as `service.beta.kubernetes.io/aws-load-balancer-type` or `service.beta.kubernetes.io/azure-load-balancer-internal`. A manifest moved between clouds needs those rewritten.
 - **The address.** Some clouds return an IP in `status.loadBalancer.ingress` and some return a hostname.
@@ -183,7 +191,7 @@ provisioner: ebs.csi.aws.com
 volumeBindingMode: WaitForFirstConsumer
 ```
 
-`WaitForFirstConsumer` holds the disk back until the pod has a Node, so the disk is created in that Node's zone. That depends on job 2: a Node without zone labels gives the scheduler nothing to match a zonal disk against.
+`WaitForFirstConsumer` holds the disk back until the pod has a Node, so the disk is created in that Node's zone. That depends on component 2: a Node without zone labels gives the scheduler nothing to match a zonal disk against.
 
 ## 7. Image pulls
 
@@ -227,7 +235,7 @@ The autoscalers and the CCM meet on the Node. Before Cluster Autoscaler removes 
 
 ## The order they come up in
 
-The components depend on each other, and the taint from job 2 decides the order.
+The components depend on each other, and the taint that component 2 removes decides the order.
 
 ![Six steps in order. Machines and the node image, then the cloud controller manager, then the pod network, then the API server network proxy where the networks are split, then the CSI driver, then the autoscaler. Next to each step is what starts working once it is in place.](./images/k8s-cloud-bringup-order.svg)
 
@@ -237,7 +245,7 @@ The CCM is the tight spot. It has to run on Nodes that are still tainted `uninit
 
 ## What this map leaves out
 
-The eight jobs get a cluster to the point where pods schedule, pull images, mount disks and receive traffic. A production cluster needs four more things that this post does not cover:
+The eight components get a cluster to the point where pods schedule, pull images, mount disks and receive traffic. A production cluster needs four more things that this post does not cover:
 
 - **Credentials for the components themselves.** The CCM, the CSI controller and the autoscaler each call the cloud's API and need an identity there. How they get one is per cloud.
 - **Ingress and Gateway API controllers.** A Service of `type: LoadBalancer` is the only load balancer the CCM handles. Layer 7 is a separate controller per cloud. `aws-load-balancer-controller` is one, in SIG Cloud Provider's AWS subproject.
