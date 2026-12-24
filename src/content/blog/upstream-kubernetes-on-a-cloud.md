@@ -1,7 +1,9 @@
 ---
 title: "Upstream Kubernetes doesn't know which cloud it runs on"
 description: "A map of every component a builder adds to connect upstream Kubernetes to a cloud: machines, the cloud controller manager, pod networking, the API server network proxy, CSI drivers, credential providers and autoscalers, with the SIG that owns each."
-pubDate: 2026-12-23T12:00:00Z
+pubDate: 2026-12-24T12:00:00Z
+series: "Upstream Kubernetes on a cloud"
+seriesOrder: 0
 ---
 
 Install upstream Kubernetes on cloud VMs with `kubeadm` and a CNI, and the cluster comes up. Pods run and Services get cluster IPs. Three things show that the cluster has no idea it is on a cloud:

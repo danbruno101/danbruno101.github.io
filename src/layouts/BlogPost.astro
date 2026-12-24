@@ -1,5 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
+import SeriesNav from '../components/SeriesNav.astro';
+import type { SeriesItem } from '../components/SeriesNav.astro';
 
 interface Props {
   title: string;
@@ -7,9 +9,12 @@ interface Props {
   pubDate: Date;
   updatedDate?: Date;
   heroImage?: string;
+  seriesName?: string;
+  series?: SeriesItem[];
 }
 
-const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
+const { title, description, pubDate, updatedDate, heroImage, seriesName, series = [] } = Astro.props;
+const inSeries = seriesName !== undefined && series.length > 1;
 
 const dateFormat: Intl.DateTimeFormatOptions = {
   year: 'numeric',
@@ -32,9 +37,11 @@ const dateFormat: Intl.DateTimeFormatOptions = {
       </p>
     </header>
     {heroImage && <img src={heroImage} alt="" />}
+    {inSeries && <SeriesNav name={seriesName} items={series} variant="top" />}
     <div class="content">
       <slot />
     </div>
+    {inSeries && <SeriesNav name={seriesName} items={series} variant="bottom" />}
   </article>
 </BaseLayout>
 

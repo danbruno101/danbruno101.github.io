@@ -4,13 +4,23 @@ import BlogPost from '../../layouts/BlogPost.astro';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
-  return posts.map((post) => ({
-    params: { slug: post.id },
-    props: { post },
-  }));
+  return posts.map((post) => {
+    const series = post.data.series
+      ? posts
+          .filter((p) => p.data.series === post.data.series)
+          .sort((a, b) => (a.data.seriesOrder ?? 0) - (b.data.seriesOrder ?? 0))
+          .map((p) => ({
+            title: p.data.title,
+            href: `/blog/${p.id}/`,
+            order: p.data.seriesOrder ?? 0,
+            current: p.id === post.id,
+          }))
+      : [];
+    return { params: { slug: post.id }, props: { post, series } };
+  });
 }
 
-const { post } = Astro.props;
+const { post, series } = Astro.props;
 const { Content } = await render(post);
 ---
 
@@ -20,6 +30,8 @@ const { Content } = await render(post);
   pubDate={post.data.pubDate}
   updatedDate={post.data.updatedDate}
   heroImage={post.data.heroImage}
+  seriesName={post.data.series}
+  series={series}
 >
   <Content />
 </BlogPost>
