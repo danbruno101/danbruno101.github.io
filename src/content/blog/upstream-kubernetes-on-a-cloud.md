@@ -52,7 +52,7 @@ nodeRegistration:
 
 A neocloud writing its own Cluster API provider implements the [`InfraMachine` contract](https://cluster-api.sigs.k8s.io/developer/providers/contracts/infra-machine) (contract version `v1beta2`). Two of its rules matter for the rest of this post. The provider sets `status.initialization.provisioned` once the VM exists. It also sets `spec.providerID`, which per the contract "must match the provider ID as seen on the node object corresponding to this machine". The component that writes that string on the Node is the CCM, so the two have to agree on its format.
 
-## 2 and 3. Node identity, Node cleanup and load balancers
+## 2. Node identity and cleanup
 
 A kubelet started with `--cloud-provider=external` registers its Node with a taint:
 
@@ -82,7 +82,7 @@ status:
 
 Topology spread constraints and zonal volume placement read those labels, and Cluster API matches a Machine to its Node on `spec.providerID`. So the flag and the CCM come as a pair: with the flag and no CCM, every Node stays tainted and ordinary pods sit in `Pending`.
 
-The same binary does three more things. It deletes the Node object when the instance behind it is gone. It creates a cloud load balancer for each Service of `type: LoadBalancer` and writes the address to `status.loadBalancer.ingress`. On clouds that route pod CIDRs through a route table, it programs the routes (job 4).
+The CCM also cleans up. When the instance behind a Node is gone from the cloud, the CCM deletes the Node object. Without it, the Node for a terminated VM stays in the API as `NotReady` until someone deletes it.
 
 Each cloud ships its own CCM on a shared library, [`k8s.io/cloud-provider`](https://github.com/kubernetes/cloud-provider):
 
@@ -93,6 +93,41 @@ Each cloud ships its own CCM on a shared library, [`k8s.io/cloud-provider`](http
 - **Other clouds:** CCMs exist for [OpenStack](https://github.com/kubernetes/cloud-provider-openstack), [vSphere](https://github.com/kubernetes/cloud-provider-vsphere), [Alibaba Cloud](https://github.com/kubernetes/cloud-provider-alibaba-cloud) and [Huawei Cloud](https://github.com/kubernetes-sigs/cloud-provider-huaweicloud).
 
 A cloud with no CCM yet writes one Go interface and reuses the controllers. [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) covers the interface, each controller's loop and how the four providers above differ.
+
+## 3. Load balancers
+
+A Service of `type: LoadBalancer` asks for an address that clients outside the cluster can reach. No upstream binary creates one, so on a cluster without a CCM the Service keeps `EXTERNAL-IP` at `<pending>`.
+
+The CCM installed for job 2 does this job as well, with a second controller in the same binary, so there is nothing more to install. For each such Service it has the cloud create a load balancer with the cluster's Nodes behind it, then writes the address back to the Service:
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  finalizers:
+  - service.kubernetes.io/load-balancer-cleanup   # CCM
+spec:
+  type: LoadBalancer
+  selector:
+    app: web
+  ports:
+  - port: 443
+status:
+  loadBalancer:
+    ingress:
+    - ip: <address>                               # CCM
+```
+
+The finalizer keeps the Service object in the API until the cloud load balancer is deleted. While the Service exists, the CCM updates the load balancer's backends each time a Node joins or leaves.
+
+Two things differ per cloud, and one is outside this job:
+
+- **Annotations.** The Service API covers ports and selectors. Whether the load balancer is internal, and which kind the cloud creates, is set by an annotation that one provider reads, such as `service.beta.kubernetes.io/aws-load-balancer-type` or `service.beta.kubernetes.io/azure-load-balancer-internal`. A manifest moved between clouds needs those rewritten.
+- **The address.** Some clouds return an IP in `status.loadBalancer.ingress` and some return a hostname.
+- **Layer 7.** The CCM handles Services only. Ingress and Gateway API need a separate controller per cloud.
+
+[The `service-lb-controller` section](/blog/inside-the-cloud-controller-manager/#service-lb-controller-load-balancers) of the CCM post covers which Nodes go behind the load balancer, what triggers a sync and how to hand a Service to a different controller.
 
 ## 4. Pod network
 
