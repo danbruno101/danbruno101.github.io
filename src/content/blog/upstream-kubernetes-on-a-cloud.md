@@ -60,7 +60,9 @@ nodeRegistration:
     value: external
 ```
 
-A neocloud writing its own Cluster API provider implements the [`InfraMachine` contract](https://cluster-api.sigs.k8s.io/developer/providers/contracts/infra-machine) (contract version `v1beta2`). Two of its rules matter for the rest of this post. The provider sets `status.initialization.provisioned` once the VM exists. It also sets `spec.providerID`, which per the contract "must match the provider ID as seen on the node object corresponding to this machine". The component that writes that string on the Node is the CCM, so the two have to agree on its format.
+A neocloud writing its own Cluster API provider implements the [`InfraMachine` contract](https://cluster-api.sigs.k8s.io/developer/providers/contracts/infra-machine) (contract version `v1beta2`). Two of its rules matter for the rest of this post. The provider sets `status.initialization.provisioned` once the VM exists. It also sets `spec.providerID`, which per the contract "must match the provider ID as seen on the node object corresponding to this machine". The component that writes that string on the Node is the CCM, so the two have to agree on its format. The current AWS, Azure, GCP and OCI providers still declare the older `v1beta1` contract and report `status.ready` instead, which Cluster API `v1.15.1` still reads.
+
+[Inside Cluster API and kubeadm](/blog/inside-cluster-api-and-kubeadm/) covers the join, the Cluster API objects and how a Machine is matched to its Node.
 
 ## 2. Node identity and cleanup
 
@@ -137,7 +139,7 @@ Two things differ per cloud, and one is outside this component:
 - **The address.** Some clouds return an IP in `status.loadBalancer.ingress` and some return a hostname.
 - **Layer 7.** The CCM handles Services only. Ingress and Gateway API need a separate controller per cloud.
 
-[The `service-lb-controller` section](/blog/inside-the-cloud-controller-manager/#service-lb-controller-load-balancers) of the CCM post covers which Nodes go behind the load balancer, what triggers a sync and how to hand a Service to a different controller.
+[Inside the service load balancer controller](/blog/inside-the-service-load-balancer-controller/) covers which Nodes go behind the load balancer, what triggers a sync and how to hand a Service to a different controller.
 
 ## 4. Pod network
 
@@ -157,6 +159,8 @@ args:
 ```
 
 The CNI plugin is the one component on this map that no Kubernetes SIG ships. The CNI specification is its own project, and the plugins come from vendors and from the clouds.
+
+[Inside pod networking on a cloud](/blog/inside-pod-networking-on-a-cloud/) covers who calls a CNI plugin, where pod CIDRs come from and what each of the three models costs.
 
 ## 5. Control plane to nodes
 
@@ -195,6 +199,8 @@ volumeBindingMode: WaitForFirstConsumer
 
 `WaitForFirstConsumer` holds the disk back until the pod has a Node, so the disk is created in that Node's zone. That depends on component 2: a Node without zone labels gives the scheduler nothing to match a zonal disk against.
 
+[Inside a CSI driver](/blog/inside-a-csi-driver/) follows one volume from the claim to the mount and names the call at each step.
+
 ## 7. Image pulls
 
 A cloud's private registry hands out short-lived credentials, and the kubelet has no code to fetch them. Since v1.26 (stable) the kubelet [runs an exec plugin](https://kubernetes.io/docs/tasks/administer-cluster/kubelet-credential-provider/) for images that match a pattern. Two kubelet flags set it up: `--image-credential-provider-bin-dir` for the directory holding the binary, and `--image-credential-provider-config` for a file like this:
@@ -210,13 +216,15 @@ providers:
   apiVersion: credentialprovider.kubelet.k8s.io/v1
 ```
 
-The plugins ship from the CCM repos: `ecr-credential-provider` from cloud-provider-aws, `acr-credential-provider` from cloud-provider-azure and `auth-provider-gcp` from cloud-provider-gcp. The binary and both flags have to be on the node before the kubelet starts, so this one belongs in the node image, not in a manifest applied later.
+The kubelet's half of this is SIG Node code. The plugins ship from the CCM repos, which are SIG Cloud Provider's: `ecr-credential-provider` from cloud-provider-aws, `acr-credential-provider` from cloud-provider-azure and `auth-provider-gcp` from cloud-provider-gcp. The binary and both flags have to be on the node before the kubelet starts, so this one belongs in the node image, not in a manifest applied later.
+
+[Inside the kubelet credential provider](/blog/inside-the-kubelet-credential-provider/) covers the exec protocol, the cache and the order credentials are tried in.
 
 ## 8. Capacity
 
 Nothing in upstream Kubernetes adds a node when pods do not fit. SIG Autoscaling owns two projects that do, and both need per-cloud code.
 
-[Cluster Autoscaler](https://github.com/kubernetes/autoscaler/tree/master/cluster-autoscaler) resizes node groups the cloud already has. Its README lists one provider per cloud, including AWS, Azure, GCE and OCI, plus two that are not a cloud: `clusterapi`, which scales Cluster API's machine sets, and `externalgrpc`.
+[Cluster Autoscaler](https://github.com/kubernetes/autoscaler/tree/master/cluster-autoscaler) resizes node groups the cloud already has. Since `1.37` its core loop is a separate module, `sigs.k8s.io/cluster-autoscaler`, and the provider packages stay in `kubernetes/autoscaler`. Its README lists one provider per cloud, including AWS, Azure, GCE and OCI, plus two that are not a cloud: `clusterapi`, which scales Cluster API's machine sets, and `externalgrpc`.
 
 [Karpenter](https://github.com/kubernetes-sigs/karpenter) creates instances one at a time from the pending pods' requirements. The core is a library, and each cloud implements its `CloudProvider` interface:
 
@@ -231,9 +239,11 @@ type CloudProvider interface {
 }
 ```
 
-Its README links providers for AWS, Azure, GCP, OCI and Cluster API, each in its own repo.
+Its README links providers for fifteen targets, among them AWS, Azure, GCP, OCI and Cluster API, each in its own repo.
 
 The autoscalers and the CCM meet on the Node. Before Cluster Autoscaler removes a node it adds the `ToBeDeletedByClusterAutoscaler` taint, and the CCM's Service controller leaves a Node with that taint out of the set it sends to the cloud's load balancers.
+
+[Inside Cluster Autoscaler and Karpenter](/blog/inside-cluster-autoscaler-and-karpenter/) covers both loops and the interface a cloud implements for each.
 
 ## The order they come up in
 
@@ -256,4 +266,4 @@ The eight components get a cluster to the point where pods schedule, pull images
 
 ## What was checked
 
-The names in this post were checked against `k8s.io/cloud-provider` `v0.38.0`, `kubeadm` `v1.38.0`, `cloud-provider-aws` `v1.38.0`, `cloud-provider-azure` `v1.37.7`, `oci-cloud-controller-manager` `v1.36.0` and the `main` branches of Cluster API, Karpenter and Cluster Autoscaler on 2026-12-23. Nothing here was run on a live cluster for this post. If a provider behaves differently from what is described, I'd like to hear about it in `#sig-cloud-provider` on Kubernetes Slack.
+The names in this post were checked against `k8s.io/cloud-provider` `v0.38.0`, `kubeadm` `v1.38.0`, `cloud-provider-aws` `v1.38.0`, `cloud-provider-azure` `v1.37.7`, `oci-cloud-controller-manager` `v1.36.0`, Cluster API `v1.15.1`, Karpenter `v1.16.0` and Cluster Autoscaler `1.37.0` on 2026-12-24. Each component post lists the versions it was read from. Nothing here was run on a live cluster for this post. If a provider behaves differently from what is described, I'd like to hear about it in `#sig-cloud-provider` on Kubernetes Slack.

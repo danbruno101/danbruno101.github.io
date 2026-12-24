@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="474" viewBox="0 0 720 474" role="img" aria-labelledby="t d">
+<title id="t">Decision flow of one sync in the service load balancer controller</title>
+<desc id="d">The controller takes one Service key from its work queue. If the Service wants a load balancer and is not being cleaned up, it records EnsuringLoadBalancer, adds the finalizer, lists Nodes and calls EnsureLoadBalancer, which ends in a status patch, a SyncLoadBalancerFailed event or ImplementedElsewhere. Otherwise it calls GetLoadBalancer and EnsureLoadBalancerDeleted, removes the finalizer and empties the status.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="474"/>
+<rect class="core" x="170" y="14" width="380" height="56" rx="8"/>
+<text x="360" y="37" class="b" text-anchor="middle">One Service key from the work queue</text>
+<text x="360" y="56" class="m xs mu" text-anchor="middle">wantsLoadBalancer(svc) &amp;&amp; !needsCleanup(svc)</text>
+<line class="ln" x1="182.0" y1="70" x2="182.0" y2="98" marker-end="url(#a)"/>
+<line class="ln" x1="538.0" y1="70" x2="538.0" y2="98" marker-end="url(#a)"/>
+<text x="192.0" y="89" class="s mu">true: create or update</text>
+<text x="548.0" y="89" class="s mu">false: tear down</text>
+<rect class="box" x="16" y="100" width="332" height="50" rx="8"/>
+<text x="30" y="121" class="s">Event EnsuringLoadBalancer, then the finalizer:</text>
+<text x="30" y="139" class="m xs">service.kubernetes.io/load-balancer-cleanup</text>
+<line class="ln" x1="182.0" y1="151" x2="182.0" y2="160" marker-end="url(#a)"/>
+<rect class="box" x="16" y="162" width="332" height="50" rx="8"/>
+<text x="30" y="183" class="s">List Nodes through three predicates</text>
+<text x="30" y="201" class="xs mu">none left: event UnAvailableLoadBalancer</text>
+<line class="ln" x1="182.0" y1="213" x2="182.0" y2="222" marker-end="url(#a)"/>
+<rect class="cp" x="16" y="224" width="332" height="50" rx="8"/>
+<text x="30" y="245" class="m b">EnsureLoadBalancer(svc, nodes)</text>
+<text x="30" y="263" class="s mu">provider code, calls the cloud&#x27;s API</text>
+<line class="ln" x1="28" y1="274" x2="28" y2="412"/>
+<line class="ln" x1="28" y1="308" x2="42" y2="308" marker-end="url(#a)"/>
+<rect class="ok" x="44" y="286" width="304" height="44" rx="8"/>
+<text x="56" y="307" class="s b">Status returned</text>
+<text x="56" y="325" class="xs">event EnsuredLoadBalancer, patch status.loadBalancer</text>
+<line class="ln" x1="28" y1="360" x2="42" y2="360" marker-end="url(#a)"/>
+<rect class="warn" x="44" y="338" width="304" height="44" rx="8"/>
+<text x="56" y="359" class="s b">Error</text>
+<text x="56" y="377" class="xs">event SyncLoadBalancerFailed, retry with backoff</text>
+<line class="ln" x1="28" y1="412" x2="42" y2="412" marker-end="url(#a)"/>
+<rect class="box" x="44" y="390" width="304" height="44" rx="8"/>
+<text x="56" y="411" class="s b">ImplementedElsewhere</text>
+<text x="56" y="429" class="xs">stop here: no further event, no status written</text>
+<rect class="cp" x="372" y="100" width="332" height="50" rx="8"/>
+<text x="386" y="121" class="m b">GetLoadBalancer(svc)</text>
+<text x="386" y="139" class="s mu">does the cloud still have one?</text>
+<line class="ln" x1="538.0" y1="151" x2="538.0" y2="160" marker-end="url(#a)"/>
+<rect class="cp" x="372" y="162" width="332" height="50" rx="8"/>
+<text x="386" y="183" class="m b">EnsureLoadBalancerDeleted(svc)</text>
+<text x="386" y="201" class="xs mu">only if it exists, after event DeletingLoadBalancer</text>
+<line class="ln" x1="538.0" y1="213" x2="538.0" y2="222" marker-end="url(#a)"/>
+<rect class="box" x="372" y="224" width="332" height="50" rx="8"/>
+<text x="386" y="245" class="s">Remove the finalizer</text>
+<text x="386" y="263" class="xs mu">event DeletedLoadBalancer</text>
+<line class="ln" x1="538.0" y1="275" x2="538.0" y2="284" marker-end="url(#a)"/>
+<rect class="ok" x="372" y="286" width="332" height="44" rx="8"/>
+<text x="386" y="307" class="s b">Patch status.loadBalancer to empty</text>
+<text x="386" y="325" class="xs">the API server can now delete the Service</text>
+<rect class="warn" x="372" y="360" width="332" height="74" rx="8"/>
+<text x="386" y="381" class="s b">Error at any step above</text>
+<text x="386" y="399" class="xs">event SyncLoadBalancerFailed, retry with backoff</text>
+<text x="386" y="415" class="xs">the finalizer stays, so the Service stays Terminating</text>
+<text x="16" y="458" class="xs mu">Blue: calls into the provider&#x27;s LoadBalancer implementation.  Everything else is k8s.io/cloud-provider.</text>
+</svg>

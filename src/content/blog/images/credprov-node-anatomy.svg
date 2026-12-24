@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="500" viewBox="0 0 720 500" role="img" aria-labelledby="t d">
+<title id="t">What a kubelet credential provider needs on a Node, and what leaves the Node</title>
+<desc id="d">On the Node: the kubelet with two flags and an in-memory credential cache, a CredentialProviderConfig file, a bin dir holding the plugin binary, and the container runtime. Three connections leave the Node: the plugin calls the cloud&#x27;s token API, the runtime pulls from the registry, and with tokenAttributes the kubelet asks kube-apiserver for a service account token.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="500"/>
+<rect class="core" x="16" y="14" width="484" height="446" rx="8"/>
+<text x="32" y="36" class="b">Node</text>
+<text x="484" y="36" class="xs mu" text-anchor="end">installed at bootstrap, before the kubelet starts</text>
+<rect class="box" x="30" y="48" width="456" height="108" rx="8"/>
+<text x="44" y="72" class="b">kubelet</text>
+<text x="44" y="96" class="m xs">--image-credential-provider-config</text>
+<text x="44" y="114" class="m xs">--image-credential-provider-bin-dir</text>
+<text x="44" y="138" class="s mu">exits at startup if either is wrong</text>
+<rect class="core" x="306" y="70" width="166" height="64" rx="6"/>
+<text x="389" y="94" class="s b" text-anchor="middle">credential cache</text>
+<text x="389" y="112" class="xs mu" text-anchor="middle">in memory, per provider</text>
+<text x="389" y="126" class="xs mu" text-anchor="middle">gone on kubelet restart</text>
+<rect class="box" x="30" y="206" width="178" height="104" rx="8"/>
+<text x="44" y="230" class="b">Config file</text>
+<text x="44" y="252" class="m xs">CredentialProviderConfig</text>
+<text x="44" y="274" class="s mu">per provider: name,</text>
+<text x="44" y="291" class="s mu">matchImages, cache time</text>
+<rect class="box" x="300" y="206" width="186" height="104" rx="8"/>
+<text x="314" y="230" class="b">Bin dir</text>
+<rect class="cp" x="312" y="242" width="162" height="30" rx="6"/>
+<text x="393.0" y="262" class="m xs" text-anchor="middle">ecr-credential-provider</text>
+<text x="314" y="293" class="s mu">file name = provider name</text>
+<rect class="box" x="30" y="348" width="456" height="98" rx="8"/>
+<text x="44" y="372" class="b">Container runtime (containerd)</text>
+<text x="44" y="395" class="s">Pulls a pod&#x27;s images with the auth from CRI PullImage.</text>
+<text x="44" y="414" class="s mu">Pulls the sandbox (pause) image on its own:</text>
+<text x="44" y="431" class="s mu">no plugin and no imagePullSecrets on that path.</text>
+<line class="ln" x1="119" y1="158" x2="119" y2="203" marker-end="url(#a)"/>
+<text x="127" y="184" class="xs mu">reads at start</text>
+<line class="ln" x1="393" y1="158" x2="393" y2="203" marker-end="url(#a)"/>
+<text x="401" y="178" class="xs mu">execs on a</text>
+<text x="401" y="191" class="xs mu">cache miss</text>
+<line class="ln" x1="224" y1="158" x2="224" y2="345" marker-end="url(#a)"/>
+<text x="232" y="250" class="m xs">CRI</text>
+<text x="232" y="265" class="m xs">PullImage</text>
+<text x="232" y="280" class="m xs">with auth</text>
+<rect class="core" x="532" y="62" width="172" height="80" rx="8"/>
+<text x="618.0" y="84" class="b" text-anchor="middle">kube-apiserver</text>
+<text x="618.0" y="103" class="xs mu" text-anchor="middle">TokenRequest for the pod&#x27;s</text>
+<text x="618.0" y="118" class="xs mu" text-anchor="middle">service account, only</text>
+<text x="618.0" y="133" class="xs mu" text-anchor="middle">with tokenAttributes</text>
+<rect class="box" x="532" y="218" width="172" height="80" rx="8"/>
+<text x="618.0" y="240" class="b" text-anchor="middle">Cloud token API</text>
+<text x="618.0" y="259" class="xs mu" text-anchor="middle">called by the plugin</text>
+<text x="618.0" y="274" class="xs mu" text-anchor="middle">as the Node&#x27;s identity</text>
+<rect class="box" x="532" y="358" width="172" height="80" rx="8"/>
+<text x="618.0" y="380" class="b" text-anchor="middle">Registry</text>
+<text x="618.0" y="399" class="xs mu" text-anchor="middle">image pulls, with the</text>
+<text x="618.0" y="414" class="xs mu" text-anchor="middle">plugin&#x27;s credentials</text>
+<line class="ln dash" x1="488" y1="102" x2="529" y2="102" marker-end="url(#a)"/>
+<line class="ln" x1="488" y1="258" x2="529" y2="258" marker-end="url(#a)"/>
+<line class="ln" x1="488" y1="398" x2="529" y2="398" marker-end="url(#a)"/>
+<text x="16" y="482" class="xs mu">Blue: per-cloud code from a SIG Cloud Provider repo.  Dashed: only with tokenAttributes.  Three arrows cross the Node&#x27;s edge.</text>
+</svg>

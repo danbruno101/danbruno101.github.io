@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="592" viewBox="0 0 720 592" role="img" aria-labelledby="t d">
+<title id="t">What runs where in a CSI driver install</title>
+<desc id="d">A controller Deployment holds the driver&#x27;s controller container and the SIG Storage sidecars, joined by a Unix socket. The sidecars watch kube-apiserver and the driver calls the cloud&#x27;s disk API. On each Node a DaemonSet pod holds the driver&#x27;s node container, node-driver-registrar and livenessprobe. The kubelet finds the driver through a registration socket and calls it over the driver socket.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="592"/>
+<rect class="box" x="16" y="14" width="688" height="164" rx="10"/>
+<text x="32" y="37" class="b">Controller Deployment</text>
+<text x="688" y="37" class="s mu" text-anchor="end">ebs-csi-controller in kube-system, one leader per sidecar</text>
+<rect class="core" x="28" y="50" width="124" height="30" rx="6"/>
+<text x="90" y="70" class="m" text-anchor="middle">csi-provisioner</text>
+<rect class="core" x="160" y="50" width="124" height="30" rx="6"/>
+<text x="222" y="70" class="m" text-anchor="middle">csi-attacher</text>
+<rect class="core" x="292" y="50" width="124" height="30" rx="6"/>
+<text x="354" y="70" class="m" text-anchor="middle">csi-resizer</text>
+<rect class="core" x="28" y="88" width="124" height="30" rx="6"/>
+<text x="90" y="108" class="m" text-anchor="middle">csi-snapshotter</text>
+<rect class="core" x="160" y="88" width="124" height="30" rx="6"/>
+<text x="222" y="108" class="m" text-anchor="middle">liveness-probe</text>
+<text x="296" y="101" class="xs mu">SIG Storage sidecars,</text>
+<text x="296" y="114" class="xs mu">the same on every cloud</text>
+<line class="ln" x1="420" y1="84" x2="466" y2="84" marker-end="url(#a)"/>
+<text x="443" y="76" class="xs mu" text-anchor="middle">gRPC</text>
+<rect class="cp" x="470" y="50" width="222" height="68" rx="8"/>
+<text x="486" y="74" class="m">ebs-plugin controller</text>
+<text x="486" y="96" class="s mu">Identity + Controller services</text>
+<text x="28" y="142" class="s">One Unix socket in an emptyDir, mounted into every container:</text>
+<text x="28" y="161" class="m xs mu">/var/lib/csi/sockets/pluginproxy/csi.sock</text>
+<line class="ln" x1="222" y1="182" x2="222" y2="222" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="234" y="207" class="s mu">watch and update API objects</text>
+<line class="ln" x1="581" y1="122" x2="581" y2="222" marker-end="url(#a)"/>
+<text x="593" y="207" class="s mu">disk API calls</text>
+<rect class="core" x="16" y="226" width="424" height="56" rx="8"/>
+<text x="228" y="249" class="b" text-anchor="middle">kube-apiserver</text>
+<text x="228" y="268" class="m xs mu" text-anchor="middle">PVC  PV  VolumeAttachment  CSINode  CSIDriver</text>
+<rect class="box" x="470" y="226" width="234" height="56" rx="8"/>
+<text x="587" y="249" class="b" text-anchor="middle">Cloud</text>
+<text x="587" y="268" class="s mu" text-anchor="middle">disk API, instance metadata</text>
+<line class="ln" x1="130" y1="286" x2="130" y2="362" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="142" y="310" class="s mu">writes CSINode, reads VolumeAttachment</text>
+<line class="ln" x1="668" y1="442" x2="668" y2="286" marker-end="url(#a)"/>
+<text x="658" y="310" class="s mu" text-anchor="end">instance metadata</text>
+<rect class="box" x="16" y="326" width="688" height="250" rx="10"/>
+<text x="32" y="349" class="b">Each Node</text>
+<rect class="core" x="28" y="366" width="150" height="140" rx="8"/>
+<text x="103" y="432" class="b" text-anchor="middle">kubelet</text>
+<text x="103" y="450" class="xs mu" text-anchor="middle">plugin watcher,</text>
+<text x="103" y="463" class="xs mu" text-anchor="middle">volume manager</text>
+<rect class="box" x="318" y="358" width="374" height="156" rx="8"/>
+<text x="330" y="379" class="s mu">ebs-csi-node pod, from a DaemonSet</text>
+<rect class="core" x="330" y="388" width="190" height="32" rx="6"/>
+<text x="425" y="409" class="m" text-anchor="middle">node-driver-registrar</text>
+<rect class="core" x="530" y="388" width="120" height="32" rx="6"/>
+<text x="590" y="409" class="m" text-anchor="middle">liveness-probe</text>
+<rect class="cp" x="330" y="444" width="350" height="58" rx="8"/>
+<text x="346" y="467" class="m">ebs-plugin node</text>
+<text x="346" y="488" class="s mu">Identity + Node services, privileged container</text>
+<line class="ln" x1="182" y1="404" x2="326" y2="404" marker-end="url(#a)"/>
+<text x="254" y="396" class="s" text-anchor="middle">registration socket</text>
+<text x="254" y="419" class="m xs mu" text-anchor="middle">GetInfo</text>
+<line class="ln" x1="182" y1="473" x2="326" y2="473" marker-end="url(#a)"/>
+<text x="254" y="465" class="s" text-anchor="middle">gRPC on csi.sock</text>
+<text x="254" y="488" class="m xs mu" text-anchor="middle">NodeStageVolume</text>
+<text x="254" y="501" class="m xs mu" text-anchor="middle">NodePublishVolume</text>
+<text x="28" y="538" class="m xs mu">registration socket: /var/lib/kubelet/plugins_registry/ebs.csi.aws.com-reg.sock</text>
+<text x="28" y="556" class="m xs mu">driver socket:       /var/lib/kubelet/plugins/ebs.csi.aws.com/csi.sock</text>
+</svg>

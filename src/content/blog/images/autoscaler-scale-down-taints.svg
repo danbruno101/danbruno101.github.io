@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="520" viewBox="0 0 720 520" role="img" aria-labelledby="t d">
+<title id="t">Removing a Node: the taints each autoscaler writes, in order</title>
+<desc id="d">Cluster Autoscaler soft-taints an unneeded Node with DeletionCandidateOfClusterAutoscaler, then after the unneeded time taints it ToBeDeletedByClusterAutoscaler, evicts the pods and calls DeleteNodes on the node group. Karpenter marks a NodeClaim Consolidatable, taints the Node karpenter.sh/disrupted, waits for replacements, drains, waits for volume detachment and calls CloudProvider.Delete.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="520"/>
+<text x="186" y="30" class="b aut" text-anchor="middle">Cluster Autoscaler</text>
+<text x="186" y="47" class="s mu" text-anchor="middle">unit of removal: a Node in a node group</text>
+<rect class="au" x="16" y="60" width="340" height="50" rx="8"/>
+<circle class="num" cx="36" cy="85.0" r="9"/>
+<text x="36" y="89.0" class="numt" text-anchor="middle">1</text>
+<text x="54" y="81" class="b">Node is unneeded</text>
+<text x="54" y="99" class="m xs mu">utilization below 0.5, pods can move</text>
+<line class="ln" x1="186" y1="110" x2="186" y2="124" marker-end="url(#a)"/>
+<rect class="warn" x="16" y="126" width="340" height="50" rx="8"/>
+<circle class="num" cx="36" cy="151.0" r="9"/>
+<text x="36" y="155.0" class="numt" text-anchor="middle">2</text>
+<text x="54" y="147" class="b">Soft taint, PreferNoSchedule</text>
+<text x="54" y="165" class="m xs mu">DeletionCandidateOfClusterAutoscaler</text>
+<line class="ln" x1="186" y1="176" x2="186" y2="190" marker-end="url(#a)"/>
+<rect class="au" x="16" y="192" width="340" height="50" rx="8"/>
+<circle class="num" cx="36" cy="217.0" r="9"/>
+<text x="36" y="221.0" class="numt" text-anchor="middle">3</text>
+<text x="54" y="213" class="b">Unneeded for 10 minutes</text>
+<text x="54" y="231" class="m xs mu">--scale-down-unneeded-time</text>
+<line class="ln" x1="186" y1="242" x2="186" y2="256" marker-end="url(#a)"/>
+<rect class="warn" x="16" y="258" width="340" height="50" rx="8"/>
+<circle class="num" cx="36" cy="283.0" r="9"/>
+<text x="36" y="287.0" class="numt" text-anchor="middle">4</text>
+<text x="54" y="279" class="b">Hard taint, NoSchedule, cordon</text>
+<text x="54" y="297" class="m xs mu">ToBeDeletedByClusterAutoscaler</text>
+<line class="ln" x1="186" y1="308" x2="186" y2="322" marker-end="url(#a)"/>
+<rect class="au" x="16" y="324" width="340" height="50" rx="8"/>
+<circle class="num" cx="36" cy="349.0" r="9"/>
+<text x="36" y="353.0" class="numt" text-anchor="middle">5</text>
+<text x="54" y="345" class="b">Evicts pods, respects PDBs</text>
+<text x="54" y="363" class="m xs mu">after --node-delete-delay-after-taint, 5s</text>
+<line class="ln" x1="186" y1="374" x2="186" y2="388" marker-end="url(#a)"/>
+<rect class="cp" x="16" y="390" width="340" height="50" rx="8"/>
+<circle class="num" cx="36" cy="415.0" r="9"/>
+<text x="36" y="419.0" class="numt" text-anchor="middle">6</text>
+<text x="54" y="411" class="b">NodeGroup.DeleteNodes(nodes)</text>
+<text x="54" y="429" class="m xs mu">the provider removes that instance</text>
+<text x="534" y="30" class="b aut" text-anchor="middle">Karpenter</text>
+<text x="534" y="47" class="s mu" text-anchor="middle">unit of removal: a NodeClaim</text>
+<rect class="au" x="364" y="60" width="340" height="50" rx="8"/>
+<circle class="num" cx="384" cy="85.0" r="9"/>
+<text x="384" y="89.0" class="numt" text-anchor="middle">1</text>
+<text x="402" y="81" class="b">NodeClaim is Consolidatable</text>
+<text x="402" y="99" class="m xs mu">consolidateAfter since the last pod event</text>
+<line class="ln" x1="534" y1="110" x2="534" y2="124" marker-end="url(#a)"/>
+<rect class="au" x="364" y="126" width="340" height="50" rx="8"/>
+<circle class="num" cx="384" cy="151.0" r="9"/>
+<text x="384" y="155.0" class="numt" text-anchor="middle">2</text>
+<text x="402" y="147" class="b">A method picks candidates</text>
+<text x="402" y="165" class="m xs mu">inside the NodePool disruption budgets</text>
+<line class="ln" x1="534" y1="176" x2="534" y2="190" marker-end="url(#a)"/>
+<rect class="warn" x="364" y="192" width="340" height="50" rx="8"/>
+<circle class="num" cx="384" cy="217.0" r="9"/>
+<text x="384" y="221.0" class="numt" text-anchor="middle">3</text>
+<text x="402" y="213" class="b">Taint, NoSchedule</text>
+<text x="402" y="231" class="m xs mu">karpenter.sh/disrupted</text>
+<line class="ln" x1="534" y1="242" x2="534" y2="256" marker-end="url(#a)"/>
+<rect class="au" x="364" y="258" width="340" height="50" rx="8"/>
+<circle class="num" cx="384" cy="283.0" r="9"/>
+<text x="384" y="287.0" class="numt" text-anchor="middle">4</text>
+<text x="402" y="279" class="b">Replacements reach Initialized</text>
+<text x="402" y="297" class="m xs mu">then the candidate NodeClaim is deleted</text>
+<line class="ln" x1="534" y1="308" x2="534" y2="322" marker-end="url(#a)"/>
+<rect class="au" x="364" y="324" width="340" height="50" rx="8"/>
+<circle class="num" cx="384" cy="349.0" r="9"/>
+<text x="384" y="353.0" class="numt" text-anchor="middle">5</text>
+<text x="402" y="345" class="b">Drain, wait for VolumeAttachments</text>
+<text x="402" y="363" class="m xs mu">Drained=True, VolumesDetached=True</text>
+<line class="ln" x1="534" y1="374" x2="534" y2="388" marker-end="url(#a)"/>
+<rect class="cp" x="364" y="390" width="340" height="50" rx="8"/>
+<circle class="num" cx="384" cy="415.0" r="9"/>
+<text x="384" y="419.0" class="numt" text-anchor="middle">6</text>
+<text x="402" y="411" class="b">CloudProvider.Delete(NodeClaim)</text>
+<text x="402" y="429" class="m xs mu">repeated until NodeClaimNotFoundError</text>
+<rect class="box" x="16" y="452" width="688" height="30" rx="6"/>
+<text x="360" y="472" class="s" text-anchor="middle">The instance is gone. The Node object is removed after it.</text>
+<text x="16" y="504" class="xs mu">Amber: SIG Autoscaling code.  Blue: code a cloud writes.  Yellow: a taint on the Node.</text>
+</svg>

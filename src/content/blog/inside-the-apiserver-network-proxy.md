@@ -262,7 +262,7 @@ The metric names carry a prefix per binary: `konnectivity_network_proxy_server_`
 The tunnel carries one thing: connections that `kube-apiserver` opens toward the cluster. The rest of the cluster's networking stays where it was:
 
 - **Node to control plane traffic.** The kubelet, `kube-proxy` and every pod still reach `kube-apiserver` directly. The API endpoint has to be reachable from the node network with or without the proxy.
-- **Pod to pod traffic.** That is the CNI plugin's job.
+- **Pod to pod traffic.** That is the CNI plugin's job, which [Inside pod networking on a cloud](/blog/inside-pod-networking-on-a-cloud/) covers.
 - **Anything a cloud API does.** The proxy creates no load balancer and no firewall rule. The address agents dial and the rule that lets them reach it are set up by whoever builds the cluster.
 
 ## Where each reader goes next
@@ -273,4 +273,4 @@ The proxy is the same pair of binaries on every cloud, so there is no provider t
 - **Neoclouds.** A hosted control plane outside the customer's network needs it from the first cluster. Plan the agent address, `--server-count` and the agent's token audience together, and exclude the agents from customer webhooks.
 - **Hyperscaler engineers.** AKS [lists](https://learn.microsoft.com/en-us/azure/aks/core-aks-concepts) `konnectivity-agent` among the pods in `kube-system`. A `kubectl logs` failure with healthy pods on such a cluster starts with the agents, then the server's `ready_backend_connections`.
 
-The other component SIG Cloud Provider sponsors for these clusters is covered in [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/). If the proxy behaves differently from what is described here, I'd like to hear about it in `#sig-cloud-provider` on Kubernetes Slack.
+The other component SIG Cloud Provider sponsors for these clusters is covered in [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/). [The overview post](/blog/upstream-kubernetes-on-a-cloud/) lists all eight. If the proxy behaves differently from what is described here, I'd like to hear about it in `#sig-cloud-provider` on Kubernetes Slack.

@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="580" viewBox="0 0 720 580" role="img" aria-labelledby="t d">
+<title id="t">What the core does and what a cloud writes, for each autoscaler</title>
+<desc id="d">Cluster Autoscaler core calls the CloudProvider and NodeGroup interfaces, which a cloud implements as a provider package or as a gRPC server for the externalgrpc provider, on top of a node group API. Karpenter core calls its own CloudProvider interface, which a cloud implements in a provider binary together with a NodeClass resource, on top of a single-instance API.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="580"/>
+<text x="186" y="30" class="b aut" text-anchor="middle">Cluster Autoscaler</text>
+<rect class="au" x="16" y="42" width="340" height="118" rx="8"/>
+<text x="30" y="63" class="b">Core</text>
+<text x="342" y="63" class="m xs aut" text-anchor="end">sigs.k8s.io/cluster-autoscaler</text>
+<text x="30" y="85" class="s">Main loop, cluster state, node group backoff</text>
+<text x="30" y="102" class="s">Scheduling simulation with kube-scheduler plugins</text>
+<text x="30" y="119" class="s">Expanders, scale-down planner, drain and eviction</text>
+<text x="30" y="136" class="s">Both taints, pod events, the status ConfigMap</text>
+<line class="ln" x1="186" y1="160" x2="186" y2="178" marker-end="url(#a)"/>
+<rect class="box" x="16" y="180" width="340" height="186" rx="8"/>
+<text x="30" y="201" class="b">CloudProvider and NodeGroup</text>
+<text x="342" y="201" class="xs mu" text-anchor="end">Go interface</text>
+<text x="30" y="224" class="m xs">NodeGroups()</text>
+<text x="30" y="240" class="m xs">NodeGroupForNode(node)</text>
+<text x="30" y="256" class="m xs">Refresh()</text>
+<text x="30" y="272" class="m xs">TargetSize()</text>
+<text x="30" y="288" class="m xs">IncreaseSize(delta)</text>
+<text x="30" y="304" class="m xs">DeleteNodes(nodes)</text>
+<text x="30" y="320" class="m xs">DecreaseTargetSize(delta)</text>
+<text x="30" y="336" class="m xs">Nodes()   // []Instance, Id is required</text>
+<text x="30" y="352" class="m xs">TemplateNodeInfo()   // optional, scale from zero</text>
+<line class="ln" x1="186" y1="366" x2="186" y2="384" marker-end="url(#a)"/>
+<rect class="cp" x="16" y="386" width="340" height="84" rx="8"/>
+<text x="30" y="407" class="b cpt">A cloud writes</text>
+<text x="30" y="428" class="s">One provider package in kubernetes/autoscaler,</text>
+<text x="30" y="445" class="s">or a gRPC server behind --cloud-provider=externalgrpc</text>
+<line class="ln" x1="186" y1="470" x2="186" y2="488" marker-end="url(#a)"/>
+<rect class="core" x="16" y="490" width="340" height="48" rx="8"/>
+<text x="30" y="510" class="b">Node group API</text>
+<text x="30" y="527" class="m xs mu">a group with a target size and a member list</text>
+<text x="534" y="30" class="b aut" text-anchor="middle">Karpenter</text>
+<rect class="au" x="364" y="42" width="340" height="118" rx="8"/>
+<text x="378" y="63" class="b">Core</text>
+<text x="690" y="63" class="m xs aut" text-anchor="end">sigs.k8s.io/karpenter</text>
+<text x="378" y="85" class="s">NodePool and NodeClaim APIs, provisioner, batcher</text>
+<text x="378" y="102" class="s">Scheduling simulation, instance type choice by price</text>
+<text x="378" y="119" class="s">Launch, registration, initialization, liveness</text>
+<text x="378" y="136" class="s">Disruption, drain, termination, garbage collection</text>
+<line class="ln" x1="534" y1="160" x2="534" y2="178" marker-end="url(#a)"/>
+<rect class="box" x="364" y="180" width="340" height="186" rx="8"/>
+<text x="378" y="201" class="b">CloudProvider</text>
+<text x="690" y="201" class="xs mu" text-anchor="end">Go interface</text>
+<text x="378" y="224" class="m xs">Create(NodeClaim)</text>
+<text x="378" y="240" class="m xs">Delete(NodeClaim)</text>
+<text x="378" y="256" class="m xs">Get(providerID)</text>
+<text x="378" y="272" class="m xs">List()</text>
+<text x="378" y="288" class="m xs">GetInstanceTypes(NodePool)</text>
+<text x="378" y="304" class="m xs">GetDriftStatus(NodeClaim)</text>
+<text x="378" y="320" class="m xs">Reboot(NodeClaim, operationID, reason)</text>
+<text x="378" y="336" class="m xs">RepairPolicies()</text>
+<text x="378" y="352" class="m xs">GetSupportedNodeClasses()</text>
+<line class="ln" x1="534" y1="366" x2="534" y2="384" marker-end="url(#a)"/>
+<rect class="cp" x="364" y="386" width="340" height="84" rx="8"/>
+<text x="378" y="407" class="b cpt">A cloud writes</text>
+<text x="378" y="428" class="s">A provider binary that imports the core module,</text>
+<text x="378" y="445" class="s">a NodeClass API, and the instance type catalogue</text>
+<line class="ln" x1="534" y1="470" x2="534" y2="488" marker-end="url(#a)"/>
+<rect class="core" x="364" y="490" width="340" height="48" rx="8"/>
+<text x="378" y="510" class="b">Instance API</text>
+<text x="378" y="527" class="m xs mu">create, describe, list and delete for one VM</text>
+<text x="16" y="564" class="xs mu">Amber: SIG Autoscaling code.  Blue: code a cloud writes.  White: the interface.  Grey: the cloud API.</text>
+</svg>

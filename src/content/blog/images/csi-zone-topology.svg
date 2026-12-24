@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="560" viewBox="0 0 720 560" role="img" aria-labelledby="t d">
+<title id="t">How a Node&#x27;s zone reaches the disk</title>
+<desc id="d">The cloud controller manager writes the zone label on the Node and the kubelet adds the driver&#x27;s own topology label from NodeGetInfo and lists the keys in CSINode. external-provisioner reads the keys from CSINode and the values from the Node&#x27;s labels, and sends them to CreateVolume. The driver creates the disk in that zone and the PersistentVolume gets a node affinity for it, which the scheduler enforces for every later pod.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="560"/>
+<rect class="core" x="16" y="14" width="688" height="112" rx="8"/>
+<text x="32" y="37" class="b">Node  ip-10-0-1-7</text>
+<text x="688" y="37" class="s mu" text-anchor="end">who wrote the field</text>
+<text x="32" y="62" class="m">topology.kubernetes.io/zone: eu-west-1a</text>
+<text x="688" y="62" class="s b cpt" text-anchor="end">cloud controller manager</text>
+<text x="32" y="84" class="m">topology.ebs.csi.aws.com/zone: eu-west-1a</text>
+<text x="688" y="84" class="s mu" text-anchor="end">kubelet, from NodeGetInfo</text>
+<text x="32" y="106" class="m">spec.providerID: aws:///eu-west-1a/i-0abc...</text>
+<text x="688" y="106" class="s b cpt" text-anchor="end">cloud controller manager</text>
+<rect class="core" x="16" y="138" width="688" height="70" rx="8"/>
+<text x="32" y="161" class="b">CSINode  ip-10-0-1-7</text>
+<text x="688" y="161" class="s mu" text-anchor="end">kubelet, from NodeGetInfo</text>
+<text x="32" y="184" class="m">drivers[ebs.csi.aws.com]: nodeID, topologyKeys, allocatable.count</text>
+<text x="32" y="200" class="xs mu">topologyKeys names the labels above that belong to this driver</text>
+<line class="ln" x1="360" y1="210" x2="360" y2="232" marker-end="url(#a)"/>
+<rect class="core" x="16" y="234" width="688" height="92" rx="8"/>
+<circle class="num" cx="36" cy="256" r="9"/>
+<text x="36" y="260" class="numt" text-anchor="middle">1</text>
+<text x="54" y="261" class="b">external-provisioner</text>
+<text x="688" y="261" class="s mu" text-anchor="end">PVC annotated selected-node: ip-10-0-1-7</text>
+<text x="54" y="284" class="s">reads topologyKeys from CSINode and their values from the Node&#x27;s labels,</text>
+<text x="54" y="301" class="s">then calls the driver:</text>
+<text x="182" y="301" class="m">CreateVolume(accessibility_requirements)</text>
+<text x="54" y="317" class="xs mu">preferred[0] = the selected Node&#x27;s zone</text>
+<line class="ln" x1="360" y1="328" x2="360" y2="350" marker-end="url(#a)"/>
+<rect class="cp" x="16" y="352" width="688" height="62" rx="8"/>
+<circle class="num" cx="36" cy="374" r="9"/>
+<text x="36" y="378" class="numt" text-anchor="middle">2</text>
+<text x="54" y="379" class="b cpt">Driver, controller service</text>
+<text x="54" y="400" class="s">creates the disk in eu-west-1a and returns accessible_topology</text>
+<line class="ln" x1="360" y1="416" x2="360" y2="438" marker-end="url(#a)"/>
+<rect class="core" x="16" y="440" width="688" height="104" rx="8"/>
+<circle class="num" cx="36" cy="462" r="9"/>
+<text x="36" y="466" class="numt" text-anchor="middle">3</text>
+<text x="54" y="467" class="b">PersistentVolume  pvc-&lt;uid&gt;</text>
+<text x="688" y="467" class="s mu" text-anchor="end">written by external-provisioner</text>
+<text x="54" y="490" class="m">spec.csi.volumeHandle: vol-0def...</text>
+<text x="54" y="510" class="m">spec.nodeAffinity: topology.kubernetes.io/zone In [eu-west-1a]</text>
+<text x="54" y="530" class="xs mu">kube-scheduler filters every later pod on this affinity against Node labels</text>
+</svg>

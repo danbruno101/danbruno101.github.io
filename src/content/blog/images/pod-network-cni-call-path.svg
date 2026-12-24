@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="520" viewBox="0 0 720 520" role="img" aria-labelledby="t d">
+<title id="t">The call path that gives one pod its address</title>
+<desc id="d">The kubelet calls RunPodSandbox on the container runtime over CRI. The runtime reads the first config file in /etc/cni/net.d and executes the plugin binary it names from /opt/cni/bin with CNI_COMMAND=ADD. The interface plugin delegates address allocation to an IPAM plugin or daemon and returns the address as JSON on stdout.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="520"/>
+<rect class="core" x="16" y="14" width="330" height="60" rx="8"/>
+<text x="32" y="38" class="b">kubelet</text>
+<text x="32" y="58" class="s mu">A pod needs a sandbox. No CNI code here.</text>
+<rect class="box" x="372" y="14" width="332" height="60" rx="6"/>
+<text x="386" y="35" class="s">Asks the runtime for status every 5s and</text>
+<text x="386" y="52" class="s">copies NetworkReady into the Node&#x27;s</text>
+<text x="386" y="69" class="s">Ready condition.</text>
+<line class="ln dash" x1="348" y1="44.0" x2="369" y2="44.0"/>
+<line class="ln" x1="76" y1="76" x2="76" y2="120" marker-end="url(#a)"/>
+<text x="90" y="94" class="m xs">CRI gRPC</text>
+<text x="90" y="109" class="m xs">RunPodSandbox</text>
+<rect class="core" x="16" y="122" width="330" height="76" rx="8"/>
+<text x="32" y="146" class="b">containerd, CRI plugin</text>
+<text x="32" y="166" class="s mu">Creates the network namespace, loads the</text>
+<text x="32" y="182" class="s mu">config, runs each plugin in the list.</text>
+<rect class="box" x="372" y="122" width="332" height="76" rx="6"/>
+<text x="386" y="143" class="m">/etc/cni/net.d/</text>
+<text x="386" y="160" class="s mu">first config file in name order</text>
+<text x="386" y="177" class="m">/opt/cni/bin/&lt;type&gt;</text>
+<text x="386" y="194" class="s mu">one binary per plugin type</text>
+<line class="ln dash" x1="348" y1="160.0" x2="369" y2="160.0"/>
+<line class="ln" x1="76" y1="200" x2="76" y2="244" marker-end="url(#a)"/>
+<text x="90" y="218" class="m xs">exec, CNI_COMMAND=ADD</text>
+<text x="90" y="233" class="m xs">config on stdin</text>
+<rect class="box" x="16" y="246" width="330" height="76" rx="8"/>
+<text x="32" y="270" class="b">Interface plugin</text>
+<text x="32" y="290" class="s mu">ptp, bridge, flannel, aws-cni, azure-vnet.</text>
+<text x="32" y="306" class="s mu">Creates the pod&#x27;s interface and its routes.</text>
+<rect class="box" x="372" y="246" width="332" height="76" rx="6"/>
+<text x="386" y="267" class="m">CNI_NETNS, CNI_IFNAME=eth0,</text>
+<text x="386" y="284" class="m">CNI_CONTAINERID</text>
+<text x="386" y="301" class="s mu">Environment variables set by the</text>
+<text x="386" y="318" class="s mu">runtime for this one pod.</text>
+<line class="ln dash" x1="348" y1="284.0" x2="369" y2="284.0"/>
+<line class="ln" x1="76" y1="324" x2="76" y2="368" marker-end="url(#a)"/>
+<text x="90" y="342" class="m xs">delegates: exec, or gRPC</text>
+<text x="90" y="357" class="m xs">to a daemon on the Node</text>
+<rect class="box" x="16" y="370" width="330" height="132" rx="8"/>
+<text x="32" y="394" class="b">IPAM</text>
+<rect class="core" x="28" y="406" width="306" height="40" rx="6"/>
+<text x="40" y="423" class="m">host-local</text>
+<text x="40" y="439" class="s mu">next free address in the Node&#x27;s pod CIDR</text>
+<rect class="cp" x="28" y="452" width="306" height="40" rx="6"/>
+<text x="40" y="469" class="m">ipamd, azure-vnet-ipam</text>
+<text x="40" y="485" class="s mu">an address the cloud attached to the Node</text>
+<rect class="box" x="372" y="370" width="332" height="132" rx="6"/>
+<text x="386" y="391" class="s">Result on stdout, as JSON:</text>
+<text x="386" y="408" class="m">&quot;ips&quot;: [{&quot;address&quot;:</text>
+<text x="386" y="425" class="m">  &quot;10.244.1.5/24&quot;}]</text>
+<text x="386" y="442" class="s mu">The runtime returns it over CRI and the</text>
+<text x="386" y="459" class="s mu">kubelet writes it to status.podIPs.</text>
+<text x="386" y="476" class="s mu">On failure: FailedCreatePodSandBox.</text>
+<line class="ln dash" x1="348" y1="436.0" x2="369" y2="436.0"/>
+</svg>
