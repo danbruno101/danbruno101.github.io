@@ -25,13 +25,13 @@ Three groups end up needing this map:
 
 ## Eight jobs
 
-A managed service does eight jobs for a cluster that upstream Kubernetes leaves to someone else. The map below groups them by the SIG that owns the component for each job, because the owner decides where a bug report or a design question goes.
+Upstream Kubernetes leaves eight jobs to whoever builds the cluster. The map below groups them by the SIG that owns the component for each job, because the owner decides where a bug report or a design question goes.
 
 ![Eight job cards grouped by owning SIG. SIG Cloud Provider has four: node identity and cleanup and load balancers, both done by the cloud controller manager, control plane to nodes, done by the API server network proxy, and image pulls, done by a kubelet credential provider. SIG Cluster Lifecycle has machines, done by Cluster API and kubeadm. Outside the Kubernetes SIGs is the pod network, done by a CNI plugin or the CCM's routes. SIG Storage and SIG Cloud Provider share volumes, done by a CSI driver and its sidecars. SIG Autoscaling has capacity, done by Cluster Autoscaler or Karpenter.](./images/k8s-cloud-jobs-by-sig.svg)
 
 *Each job and the component that does it, grouped by owner. Ownership as listed in [`sigs.yaml`](https://github.com/kubernetes/community/blob/master/sigs.yaml) in `kubernetes/community`.*
 
-Jobs 2 and 3 are one binary, the cloud controller manager (CCM), so there are seven components to install. None of them is part of a Kubernetes release.
+Jobs 2 and 3 are one binary, the cloud controller manager (CCM), so there are seven components to install. Only `kubeadm` ships in a Kubernetes release. Everything else on the map is installed separately.
 
 SIG Cloud Provider owns the components for four of the eight jobs: the CCM library and the per-cloud CCM repos, the network proxy and the credential providers. It shares volumes with SIG Storage. The per-cloud CSI drivers are SIG Cloud Provider subprojects, and the sidecars they run with are SIG Storage's. A question about any of those goes to `#sig-cloud-provider` on Kubernetes Slack. Machines go to SIG Cluster Lifecycle and capacity to SIG Autoscaling.
 
