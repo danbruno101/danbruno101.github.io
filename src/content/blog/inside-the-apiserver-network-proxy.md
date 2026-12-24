@@ -1,7 +1,9 @@
 ---
 title: "Inside the API server network proxy"
 description: "How the API server network proxy (Konnectivity) carries kube-apiserver's connections to nodes on another network: the egress selector, the packet protocol, agent authentication, routing strategies, running several servers, and what to check when kubectl logs stops working."
-pubDate: 2026-12-23T10:00:00Z
+pubDate: 2026-12-24T07:00:00Z
+series: "Upstream Kubernetes on a cloud"
+seriesOrder: 5
 ---
 
 A hosted control plane that cannot open a connection into its nodes' network breaks in a specific way. Pods run and `kubectl get` works. `kubectl logs` and `kubectl exec` fail, every admission webhook served from a pod times out, and `kubectl top` returns an error because the metrics API is an aggregated API. All of those are connections `kube-apiserver` opens toward the cluster, and none of them has a route.

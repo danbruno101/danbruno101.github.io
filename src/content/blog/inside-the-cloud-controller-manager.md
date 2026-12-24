@@ -1,7 +1,9 @@
 ---
 title: "Inside the cloud controller manager"
 description: "How a cloud controller manager is built on k8s.io/cloud-provider: the interface a cloud implements, each controller's loop and defaults, how the AWS, Azure, GCP and OCI providers differ, and what to check when a Node stays tainted or a load balancer stays pending."
-pubDate: 2026-12-23T11:00:00Z
+pubDate: 2026-12-24T10:00:00Z
+series: "Upstream Kubernetes on a cloud"
+seriesOrder: 2
 ---
 
 A Node that keeps the `node.cloudprovider.kubernetes.io/uninitialized` taint and a Service whose `EXTERNAL-IP` stays `<pending>` are failures of the same binary, the cloud controller manager (CCM). Finding the cause means knowing which of its four controllers owns the field, which method of the provider it called, and what it does with an error.

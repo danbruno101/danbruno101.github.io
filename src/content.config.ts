@@ -9,6 +9,10 @@ const blog = defineCollection({
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
     heroImage: z.string().optional(),
+    // Posts that share a `series` name are linked to each other by the post
+    // layout, in `seriesOrder`. Order 0 is the series overview.
+    series: z.string().optional(),
+    seriesOrder: z.number().int().nonnegative().optional(),
   }),
 });
 

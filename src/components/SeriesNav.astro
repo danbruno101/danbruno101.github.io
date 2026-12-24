@@ -1,0 +1,140 @@
+---
+// Links the posts of one series to each other. The post layout renders it
+// twice: a one-line position marker above the post ("top") and the full list
+// with previous and next links below it ("bottom").
+export interface SeriesItem {
+  title: string;
+  href: string;
+  // 0 is the series overview; 1..n are the parts in reading order.
+  order: number;
+  current: boolean;
+}
+
+interface Props {
+  name: string;
+  items: SeriesItem[];
+  variant: 'top' | 'bottom';
+}
+
+const { name, items, variant } = Astro.props;
+const index = items.findIndex((item) => item.current);
+const current = items[index];
+const overview = items.find((item) => item.order === 0);
+const parts = items.filter((item) => item.order > 0).length;
+const previous = index > 0 ? items[index - 1] : undefined;
+const next = index < items.length - 1 ? items[index + 1] : undefined;
+const position = current.order === 0 ? `Overview of ${parts} parts` : `Part ${current.order} of ${parts}`;
+---
+
+{
+  variant === 'top' ? (
+    <p class="series-top">
+      <span class="series-label">Series</span>
+      {overview && !overview.current ? <a href={overview.href}>{name}</a> : <span>{name}</span>}
+      <span class="series-position">{position}</span>
+    </p>
+  ) : (
+    <nav class="series-bottom" aria-label={`Series: ${name}`}>
+      <h2>{name}</h2>
+      <ol>
+        {items.map((item) => (
+          <li aria-current={item.current ? 'page' : undefined}>
+            <span class="series-order">{item.order === 0 ? 'Overview' : `${item.order}.`}</span>
+            {item.current ? <span class="series-current">{item.title}</span> : <a href={item.href}>{item.title}</a>}
+          </li>
+        ))}
+      </ol>
+      <p class="series-steps">
+        {previous && (
+          <a class="series-previous" href={previous.href} rel="prev">
+            Previous: {previous.title}
+          </a>
+        )}
+        {next && (
+          <a class="series-next" href={next.href} rel="next">
+            Next: {next.title}
+          </a>
+        )}
+      </p>
+    </nav>
+  )
+}
+
+<style>
+  .series-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    align-items: baseline;
+    margin: 0 0 1.5rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    font-size: 0.9rem;
+  }
+
+  .series-label {
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .series-position {
+    margin-left: auto;
+    color: var(--color-muted);
+  }
+
+  .series-bottom {
+    margin-top: 3rem;
+    padding: 1rem 1.25rem 1.1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+  }
+
+  .series-bottom h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+  }
+
+  .series-bottom ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.95rem;
+  }
+
+  .series-bottom li {
+    display: flex;
+    gap: 0.6rem;
+  }
+
+  .series-order {
+    flex: 0 0 4.5rem;
+    color: var(--color-muted);
+  }
+
+  .series-current {
+    font-weight: 600;
+  }
+
+  .series-steps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin: 1rem 0 0;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--color-border);
+    font-size: 0.95rem;
+  }
+
+  .series-next {
+    margin-left: auto;
+    text-align: right;
+  }
+</style>

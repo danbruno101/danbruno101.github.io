@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="632" viewBox="0 0 720 632" role="img" aria-labelledby="t d">
-<title id="t">Which SIG owns which of the eight jobs</title>
-<desc id="d">SIG Cloud Provider: node identity and cleanup, load balancers, control plane to nodes and image pulls. SIG Cluster Lifecycle: machines. Outside the Kubernetes SIGs: pod network. SIG Storage and SIG Cloud Provider: volumes. SIG Autoscaling: capacity.</desc>
+<title id="t">Which SIG owns which of the eight components</title>
+<desc id="d">SIG Cloud Provider: the cloud controller manager&#x27;s node controllers and service controller, the API server network proxy and the kubelet credential provider. SIG Cluster Lifecycle: Cluster API and kubeadm. Outside the Kubernetes SIGs: the CNI plugin. SIG Storage and SIG Cloud Provider: the CSI driver and sidecars. SIG Autoscaling: Cluster Autoscaler and Karpenter.</desc>
 <style>
 .bg{fill:#ffffff}
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
@@ -57,29 +57,29 @@ text{fill:#e5e7eb}
 </defs>
 <rect class="bg" width="720" height="632"/>
 <rect class="core" x="16" y="14" width="688" height="38" rx="8"/>
-<text x="360" y="38" class="s" text-anchor="middle">Upstream Kubernetes is the same on every cloud. These eight jobs are added to it.</text>
+<text x="360" y="38" class="s" text-anchor="middle">Upstream Kubernetes is the same on every cloud. These eight components are added to it.</text>
 <rect class="cp" x="16" y="64" width="688" height="264" rx="10"/>
 <text x="32" y="88" class="b cpt">SIG Cloud Provider</text>
-<text x="688" y="88" class="s cpt" text-anchor="end">4 jobs</text>
+<text x="688" y="88" class="s cpt" text-anchor="end">4 components</text>
 <rect class="box" x="30" y="100" width="322" height="88" rx="8"/>
 <circle class="num" cx="52" cy="124" r="9"/>
 <text x="52" y="128" class="numt" text-anchor="middle">2</text>
 <text x="70" y="129" class="b">Node identity and cleanup</text>
-<rect class="pill" x="44" y="140" width="194.0" height="22" rx="5"/>
-<text x="54" y="155" class="m">cloud controller manager</text>
+<rect class="pill" x="44" y="140" width="165.0" height="22" rx="5"/>
+<text x="54" y="155" class="m">CCM node controllers</text>
 <text x="44" y="178" class="s mu">providerID, zone labels, deletes gone Nodes.</text>
 <rect class="box" x="366" y="100" width="322" height="88" rx="8"/>
 <circle class="num" cx="388" cy="124" r="9"/>
 <text x="388" y="128" class="numt" text-anchor="middle">3</text>
 <text x="406" y="129" class="b">Load balancers</text>
-<rect class="pill" x="380" y="140" width="194.0" height="22" rx="5"/>
-<text x="390" y="155" class="m">cloud controller manager</text>
+<rect class="pill" x="380" y="140" width="179.5" height="22" rx="5"/>
+<text x="390" y="155" class="m">CCM service controller</text>
 <text x="380" y="178" class="s mu">A type: LoadBalancer Service gets an address.</text>
 <line class="ln" x1="191.0" y1="188" x2="191.0" y2="202"/>
 <line class="ln" x1="527.0" y1="188" x2="527.0" y2="202"/>
 <line class="ln" x1="191.0" y1="202" x2="527.0" y2="202"/>
-<rect class="pill" x="242" y="191" width="236" height="22" rx="11"/>
-<text x="360" y="206" class="s" text-anchor="middle">Jobs 2 and 3 are one binary, the CCM</text>
+<rect class="pill" x="210" y="191" width="300" height="22" rx="11"/>
+<text x="360" y="206" class="s" text-anchor="middle">One binary: the cloud controller manager (CCM)</text>
 <rect class="box" x="30" y="224" width="322" height="88" rx="8"/>
 <circle class="num" cx="52" cy="248" r="9"/>
 <text x="52" y="252" class="numt" text-anchor="middle">5</text>
