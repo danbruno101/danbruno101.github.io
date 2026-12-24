@@ -25,13 +25,15 @@ Three groups end up needing this map:
 
 ## Eight jobs
 
-A managed service does eight jobs for a cluster that upstream Kubernetes leaves to someone else. The grid below names each job with the component that does it on a cluster a team builds itself. The color is the SIG that owns the component.
+A managed service does eight jobs for a cluster that upstream Kubernetes leaves to someone else. The map below groups them by the SIG that owns the component for each job, because the owner decides where a bug report or a design question goes.
 
-![Grid of eight jobs and the component that does each one. Machines: Cluster API and kubeadm. Node identity and cleanup: cloud controller manager. Load balancers: cloud controller manager. Pod network: a CNI plugin or the CCM's routes. Control plane to nodes: API server network proxy. Volumes: CSI driver and sidecars. Image pulls: kubelet credential provider. Capacity: Cluster Autoscaler or Karpenter.](./images/k8s-cloud-pieces.svg)
+![Eight job cards grouped by owning SIG. SIG Cloud Provider has four: node identity and cleanup and load balancers, both done by the cloud controller manager, control plane to nodes, done by the API server network proxy, and image pulls, done by a kubelet credential provider. SIG Cluster Lifecycle has machines, done by Cluster API and kubeadm. Outside the Kubernetes SIGs is the pod network, done by a CNI plugin or the CCM's routes. SIG Storage and SIG Cloud Provider share volumes, done by a CSI driver and its sidecars. SIG Autoscaling has capacity, done by Cluster Autoscaler or Karpenter.](./images/k8s-cloud-jobs-by-sig.svg)
 
-*Each job, the component that does it, and the SIG that owns the component.*
+*Each job and the component that does it, grouped by owner. Ownership as listed in [`sigs.yaml`](https://github.com/kubernetes/community/blob/master/sigs.yaml) in `kubernetes/community`.*
 
 Jobs 2 and 3 are one binary, the cloud controller manager (CCM), so there are seven components to install. None of them is part of a Kubernetes release.
+
+SIG Cloud Provider owns the components for four of the eight jobs: the CCM library and the per-cloud CCM repos, the network proxy and the credential providers. It shares volumes with SIG Storage. The per-cloud CSI drivers are SIG Cloud Provider subprojects, and the sidecars they run with are SIG Storage's. A question about any of those goes to `#sig-cloud-provider` on Kubernetes Slack. Machines go to SIG Cluster Lifecycle and capacity to SIG Autoscaling.
 
 ## 1. Machines
 
@@ -198,14 +200,6 @@ The components depend on each other, and the taint from job 2 decides the order.
 
 The CCM is the tight spot. It has to run on Nodes that are still tainted `uninitialized`, before any pod network exists. The [upstream example manifest](https://kubernetes.io/docs/tasks/administer-cluster/running-cloud-controller/) carries the toleration with the comment "this is required so CCM can bootstrap itself", and the AWS, Azure and OCI example manifests all set `hostNetwork: true`. A CCM Deployment with neither sits in `Pending` on the Nodes it is there to initialize.
 
-## Who owns what
-
-Six of the seven components come from the Kubernetes project, and the owner decides where a bug report or a design question goes. SIG Cloud Provider owns four of them: the CCM library and the per-cloud CCM repos, the network proxy, the credential providers and the per-cloud CSI drivers. A question about any of those goes to `#sig-cloud-provider`. Machines go to SIG Cluster Lifecycle and capacity to SIG Autoscaling. The seventh, the CNI plugin, comes from outside the Kubernetes SIGs and is not on the map. The map below groups the other six by SIG and adds what each one touches in the cloud.
-
-![Map of the components a builder adds, grouped by owning SIG. SIG Cloud Provider: cloud controller manager, API server network proxy, kubelet credential providers and CSI drivers. SIG Cluster Lifecycle: provisioning with kubeadm and Cluster API. SIG Autoscaling: Cluster Autoscaler and Karpenter. Upstream Kubernetes is the same on every cloud.](./images/ccm-sig-map.svg)
-
-*Ownership as listed in [`sigs.yaml`](https://github.com/kubernetes/community/blob/master/sigs.yaml) in `kubernetes/community`.*
-
 ## What this map leaves out
 
 The eight jobs get a cluster to the point where pods schedule, pull images, mount disks and receive traffic. A production cluster needs four more things that this post does not cover:
@@ -221,6 +215,6 @@ The eight jobs are the same for all three groups named at the top of this post. 
 
 - **Platform teams.** Go through the eight jobs for each target cloud and write down the component next to each one. Jobs 1, 4 and 8 are choices. Jobs 2, 3, 6 and 7 have one answer per cloud. Job 5 applies only where the control plane cannot reach the node network.
 - **Neoclouds.** The code to write is a CCM (one interface), a CSI driver, a Cluster API infrastructure provider, and either a Cluster Autoscaler provider or a Karpenter provider. The network proxy, the CSI sidecars and both autoscaler cores are reused as they are.
-- **Hyperscaler engineers.** The managed service's node identity, load balancers, disks and image pulls each map to one upstream repo in the SIG map above. Start with [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) for how the other providers implement the same interface.
+- **Hyperscaler engineers.** The managed service's node identity, load balancers, disks and image pulls each map to one upstream repo in the map at the top of this post. Start with [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) for how the other providers implement the same interface.
 
 The names in this post were checked against `k8s.io/cloud-provider` `v0.38.0`, `kubeadm` `v1.38.0`, `cloud-provider-aws` `v1.38.0`, `cloud-provider-azure` `v1.37.7`, `oci-cloud-controller-manager` `v1.36.0` and the `main` branches of Cluster API, Karpenter and Cluster Autoscaler on 2026-12-23. Nothing here was run on a live cluster for this post. If a provider behaves differently from what is described, I'd like to hear about it in `#sig-cloud-provider` on Kubernetes Slack.

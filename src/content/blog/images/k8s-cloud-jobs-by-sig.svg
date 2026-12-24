@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="632" viewBox="0 0 720 632" role="img" aria-labelledby="t d">
+<title id="t">Which SIG owns which of the eight jobs</title>
+<desc id="d">SIG Cloud Provider: node identity and cleanup, load balancers, control plane to nodes and image pulls. SIG Cluster Lifecycle: machines. Outside the Kubernetes SIGs: pod network. SIG Storage and SIG Cloud Provider: volumes. SIG Autoscaling: capacity.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.st{fill:#faf5ff;stroke:#9333ea;stroke-width:1.5}
+.stt{fill:#7e22ce}
+.pill{fill:#f1f5f9;stroke:#cbd5e1;stroke-width:1}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.st{fill:#1d1230;stroke:#c084fc}
+.stt{fill:#d8b4fe}
+.pill{fill:#0f1115;stroke:#3b4252}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="632"/>
+<rect class="core" x="16" y="14" width="688" height="38" rx="8"/>
+<text x="360" y="38" class="s" text-anchor="middle">Upstream Kubernetes is the same on every cloud. These eight jobs are added to it.</text>
+<rect class="cp" x="16" y="64" width="688" height="264" rx="10"/>
+<text x="32" y="88" class="b cpt">SIG Cloud Provider</text>
+<text x="688" y="88" class="s cpt" text-anchor="end">4 jobs</text>
+<rect class="box" x="30" y="100" width="322" height="88" rx="8"/>
+<circle class="num" cx="52" cy="124" r="9"/>
+<text x="52" y="128" class="numt" text-anchor="middle">2</text>
+<text x="70" y="129" class="b">Node identity and cleanup</text>
+<rect class="pill" x="44" y="140" width="194.0" height="22" rx="5"/>
+<text x="54" y="155" class="m">cloud controller manager</text>
+<text x="44" y="178" class="s mu">providerID, zone labels, deletes gone Nodes.</text>
+<rect class="box" x="366" y="100" width="322" height="88" rx="8"/>
+<circle class="num" cx="388" cy="124" r="9"/>
+<text x="388" y="128" class="numt" text-anchor="middle">3</text>
+<text x="406" y="129" class="b">Load balancers</text>
+<rect class="pill" x="380" y="140" width="194.0" height="22" rx="5"/>
+<text x="390" y="155" class="m">cloud controller manager</text>
+<text x="380" y="178" class="s mu">A type: LoadBalancer Service gets an address.</text>
+<line class="ln" x1="191.0" y1="188" x2="191.0" y2="202"/>
+<line class="ln" x1="527.0" y1="188" x2="527.0" y2="202"/>
+<line class="ln" x1="191.0" y1="202" x2="527.0" y2="202"/>
+<rect class="pill" x="242" y="191" width="236" height="22" rx="11"/>
+<text x="360" y="206" class="s" text-anchor="middle">Jobs 2 and 3 are one binary, the CCM</text>
+<rect class="box" x="30" y="224" width="322" height="88" rx="8"/>
+<circle class="num" cx="52" cy="248" r="9"/>
+<text x="52" y="252" class="numt" text-anchor="middle">5</text>
+<text x="70" y="253" class="b">Control plane to nodes</text>
+<rect class="pill" x="44" y="264" width="194.0" height="22" rx="5"/>
+<text x="54" y="279" class="m">API server network proxy</text>
+<text x="44" y="302" class="s mu">Logs, exec and webhooks across two networks.</text>
+<rect class="box" x="366" y="224" width="322" height="88" rx="8"/>
+<circle class="num" cx="388" cy="248" r="9"/>
+<text x="388" y="252" class="numt" text-anchor="middle">7</text>
+<text x="406" y="253" class="b">Image pulls</text>
+<rect class="pill" x="380" y="264" width="215.75" height="22" rx="5"/>
+<text x="390" y="279" class="m">kubelet credential provider</text>
+<text x="380" y="302" class="s mu">The kubelet pulls from the private registry.</text>
+<rect class="cl" x="16" y="340" width="338" height="136" rx="10"/>
+<text x="32" y="364" class="b clt">SIG Cluster Lifecycle</text>
+<rect class="box" x="28" y="376" width="314" height="88" rx="8"/>
+<circle class="num" cx="50" cy="400" r="9"/>
+<text x="50" y="404" class="numt" text-anchor="middle">1</text>
+<text x="68" y="405" class="b">Machines</text>
+<rect class="pill" x="42" y="416" width="165.0" height="22" rx="5"/>
+<text x="52" y="431" class="m">Cluster API, kubeadm</text>
+<text x="42" y="454" class="s mu">Creates the VMs and starts the kubelet.</text>
+<rect class="core" x="366" y="340" width="338" height="136" rx="10"/>
+<text x="382" y="364" class="b mu">Outside the Kubernetes SIGs</text>
+<rect class="box" x="378" y="376" width="314" height="88" rx="8"/>
+<circle class="num" cx="400" cy="400" r="9"/>
+<text x="400" y="404" class="numt" text-anchor="middle">4</text>
+<text x="418" y="405" class="b">Pod network</text>
+<rect class="pill" x="392" y="416" width="201.25" height="22" rx="5"/>
+<text x="402" y="431" class="m">CNI plugin, or CCM routes</text>
+<text x="392" y="454" class="s mu">Pods on one node reach pods on another.</text>
+<rect class="st" x="16" y="488" width="338" height="136" rx="10"/>
+<text x="32" y="512" class="b stt">SIG Storage and SIG Cloud Provider</text>
+<rect class="box" x="28" y="524" width="314" height="88" rx="8"/>
+<circle class="num" cx="50" cy="548" r="9"/>
+<text x="50" y="552" class="numt" text-anchor="middle">6</text>
+<text x="68" y="553" class="b">Volumes</text>
+<rect class="pill" x="42" y="564" width="172.25" height="22" rx="5"/>
+<text x="52" y="579" class="m">CSI driver + sidecars</text>
+<text x="42" y="602" class="s mu">A PersistentVolumeClaim gets a cloud disk.</text>
+<rect class="au" x="366" y="488" width="338" height="136" rx="10"/>
+<text x="382" y="512" class="b aut">SIG Autoscaling</text>
+<rect class="box" x="378" y="524" width="314" height="88" rx="8"/>
+<circle class="num" cx="400" cy="548" r="9"/>
+<text x="400" y="552" class="numt" text-anchor="middle">8</text>
+<text x="418" y="553" class="b">Capacity</text>
+<rect class="pill" x="392" y="564" width="230.25" height="22" rx="5"/>
+<text x="402" y="579" class="m">Cluster Autoscaler, Karpenter</text>
+<text x="392" y="602" class="s mu">Node count follows pending pods.</text>
+</svg>
