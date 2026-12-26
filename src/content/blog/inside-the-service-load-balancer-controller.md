@@ -336,7 +336,7 @@ The first is the time one sync takes. The second rises on every failed sync and 
 
 The loop is one code path under every CCM provider, so each reader's next step is on their own side of the interface.
 
-- **Platform teams.** Keep one list per cloud of the annotations in use and of which controller owns each Service, and alert on `SyncLoadBalancerFailed`. Then read [Inside pod networking on a cloud](/blog/inside-pod-networking-on-a-cloud/) to see whether pod IP backends are an option on each cloud.
+- **Platform teams.** Keep one list per cloud of the annotations in use and of which controller owns each Service, and alert on `SyncLoadBalancerFailed`. Pod IP backends need pods that hold cloud addresses. [Inside pod networking on a cloud](/blog/inside-pod-networking-on-a-cloud/) covers which plugins give them one.
 - **Neoclouds.** Work through the list in [What a cloud has to write](#what-a-cloud-has-to-write) before the first `EnsureLoadBalancer` reaches a real cloud API. [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) shows how the provider package becomes a binary.
 - **Hyperscaler engineers.** Check whether the provider returns `ImplementedElsewhere` from `EnsureLoadBalancerDeleted`, as the GCP provider does. [Inside Cluster Autoscaler and Karpenter](/blog/inside-cluster-autoscaler-and-karpenter/) covers who sets the taint and the label this controller filters on.
 

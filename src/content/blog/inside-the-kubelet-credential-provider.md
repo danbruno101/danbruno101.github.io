@@ -404,7 +404,7 @@ The duration metric is a histogram whose `_count` goes up on every run of the pl
 
 The kubelet's half ships in every release, so the work left over depends on who owns the plugin and the node image.
 
-- **Platform teams.** Take the plugin from the cloud's provider repo and run it by hand once on a Node. The flags and the node image are in [Inside Cluster API and kubeadm](/blog/inside-cluster-api-and-kubeadm/).
+- **Platform teams.** Take the plugin from the cloud's provider repo and run it by hand once on a Node. The two kubelet flags, as `kubeadm` sets them, are in [Inside Cluster API and kubeadm](/blog/inside-cluster-api-and-kubeadm/).
 - **Neoclouds.** Write the plugin once the registry issues tokens for a VM's identity. The next per-cloud code is the autoscaler's: [Inside Cluster Autoscaler and Karpenter](/blog/inside-cluster-autoscaler-and-karpenter/).
 - **Hyperscaler engineers.** Read `pkg/credentialprovider/plugin/plugin.go` next to the service's own plugin, and follow KEP-4412 toward GA in v1.39. The same provider repos ship the CCM: [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/).
 
