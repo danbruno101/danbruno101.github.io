@@ -2,21 +2,22 @@
 title: "Inside Cluster API and kubeadm"
 description: "How kubeadm turns a VM into a Node and how Cluster API creates the VMs: the init and join phases, bootstrap tokens, the kubelet flags that face the cloud, Cluster API's objects and provider contracts, how a Machine is matched to its Node, and what to check when a Machine never reaches Running."
 pubDate: 2026-12-24T11:00:00Z
+updatedDate: 2026-12-26
 series: "Upstream Kubernetes on a cloud"
 seriesOrder: 1
 ---
 
-A cluster built with Cluster API and no cloud controller manager fails in a way that looks like a Cluster API bug. The VMs are in the cloud console, and `kubectl get nodes` in the new cluster lists them. In the management cluster every Machine sits at `Provisioned` and none reaches `Running`. A control plane that asked for three replicas stays at one. Cluster API finds a Machine's Node by comparing `spec.providerID` on the two objects, and nothing has written that field on the Nodes.
+A cluster built with Cluster API and no cloud controller manager (CCM) fails in a way that looks like a Cluster API bug. The VMs are in the cloud console, and `kubectl get nodes` in the new cluster lists them. In the management cluster, the one that runs Cluster API, every Machine sits at `Provisioned` and none reaches `Running`. A control plane that asked for three replicas stays at one. Cluster API finds a Machine's Node by comparing `spec.providerID` on the two objects, and nothing has written that field on the Nodes.
 
-Take the whole job away and the failure is plainer. There are VMs and no Nodes, because nothing started a kubelet on them with credentials for the cluster.
+Remove Cluster API and `kubeadm` as well and the failure is plainer. There are VMs and no Nodes, because nothing started a kubelet on them with credentials for the cluster.
 
-`kubeadm` turns a machine into a Node. Cluster API creates the machines and runs `kubeadm` on them. [The overview post](/blog/upstream-kubernetes-on-a-cloud/) places both among the other components a builder adds to upstream Kubernetes. This post opens them up, for three readers:
+`kubeadm` turns a VM into a Node. Cluster API creates the VMs and runs `kubeadm` on them. [The overview post](/blog/upstream-kubernetes-on-a-cloud/) sets both beside the other components a cloud has to supply. This post follows one VM from creation to a matched Node, for three readers:
 
 - **Platform teams** creating clusters on more than one cloud with the same tooling.
 - **Neoclouds** writing a Cluster API infrastructure provider for their own cloud.
 - **Hyperscaler engineers** on the GKE, AKS, EKS and OKE teams, who want to see how upstream creates a Node and what it expects from the cloud's other components.
 
-Everything below was read from `kubeadm` `v1.38.0` and Cluster API `v1.15.1`.
+Everything below was read from Kubernetes `v1.38.0` (`kubeadm`, the kubelet and `kube-apiserver`), Cluster API `v1.15.1` and `k8s.io/cloud-provider` `v0.38.0`.
 
 ## Two tools, one job
 
@@ -24,15 +25,17 @@ The job has two halves. Something creates a VM, and something turns that VM into
 
 Three things `kubeadm` leaves out matter on a cloud:
 
-- **Machines.** It runs on a host that already exists, with a container runtime and a kubelet installed.
+- **VMs.** It runs on a host that already exists, with a container runtime and a kubelet installed.
 - **A pod network.** The `addon` phase installs CoreDNS and `kube-proxy` and no CNI plugin. The Node stays `NotReady` until one is installed, which is the subject of [Inside pod networking on a cloud](/blog/inside-pod-networking-on-a-cloud/).
-- **Anything cloud-specific.** The same page puts "cloud-specific addons" out of scope, so there is no cloud controller manager (CCM) and no CSI driver.
+- **Anything cloud-specific.** The same page puts "cloud-specific addons" out of scope, so there is no CCM and no CSI driver.
 
-Cluster API does the first half and drives the second. It is a set of CRDs and controllers that run in one cluster and create others. It creates VMs through a per-cloud provider and hands each VM a script that runs `kubeadm`. Its core installs no CNI plugin and no CCM either. The [quick start](https://cluster-api.sigs.k8s.io/user/quick-start) makes each a separate step.
+The host boots from a node image built ahead of time. [`image-builder`](https://github.com/kubernetes-sigs/image-builder) is the SIG Cluster Lifecycle subproject for that, and it builds images with Packer and Ansible. `cluster-api-provider-aws` publishes reference AMIs, and its book says to build your own with `image-builder` for production.
+
+Cluster API does the first half and drives the second. It is a set of CRDs and controllers that run in one cluster and create others. It creates VMs through a per-cloud infrastructure provider and hands each VM a script that runs `kubeadm`. Cluster API itself installs no CNI plugin and no CCM either. The [quick start](https://cluster-api.sigs.k8s.io/user/quick-start) makes each a separate step.
 
 ## What `kubeadm init` does
 
-`kubeadm init` runs on the first control plane machine as an ordered list of phases. Each one can be run alone with `kubeadm init phase <name>`. In `v1.38.0` the list is:
+`kubeadm init` runs on the first control plane node as an ordered list of phases. In `v1.38.0` the list is:
 
 ```text
 preflight          certs               kubeconfig
@@ -42,51 +45,53 @@ mark-control-plane bootstrap-token     kubelet-finalize
 addon              show-join-command
 ```
 
-Four of them leave something behind that a joining node depends on:
+Four of them leave something behind that the rest of the cluster depends on:
 
 - **`certs`** creates the cluster CA. Every join verifies the control plane against it.
 - **`upload-config`** stores the cluster's configuration in two ConfigMaps in `kube-system`, `kubeadm-config` and `kubelet-config`. Every later `kubeadm join` reads them.
-- **`mark-control-plane`** labels the Node `node-role.kubernetes.io/control-plane` and adds a `NoSchedule` taint with the same key.
+- **`mark-control-plane`** adds a `NoSchedule` taint keyed `node-role.kubernetes.io/control-plane` and two labels, each with an empty value: that same key and the one below. The second label keeps control plane Nodes out of Service load balancers, as [Inside the service load balancer controller](/blog/inside-the-service-load-balancer-controller/) explains.
+
+  ```text
+  node.kubernetes.io/exclude-from-external-load-balancers
+  ```
+
 - **`bootstrap-token`** creates a token, the `cluster-info` ConfigMap in `kube-public`, and the RBAC rules that let a token holder request a kubelet certificate.
 
 A bootstrap token is a Secret named `bootstrap-token-<id>` in `kube-system`, of type `bootstrap.kubernetes.io/token`. The one `kubeadm init` creates is valid for 24 hours by default.
 
 ## What `kubeadm join` does
 
-`kubeadm join` has to build trust in two directions with one short secret. The new machine has to trust the control plane, which is discovery. The control plane has to trust the new machine, which is the kubelet's TLS bootstrap.
+`kubeadm join` has to build trust in two directions with one short secret. The new node has to trust the control plane, which is discovery. The control plane has to trust the new node, which is the kubelet's TLS bootstrap.
 
-![Sequence diagram of kubeadm join on a worker. In the preflight phase kubeadm reads the cluster-info ConfigMap from kube-public without verifying TLS, checks its JWS signature with the bootstrap token, pins the CA with caCertHashes, then reads cluster-info again over verified TLS and reads kubeadm-config. In the kubelet-start phase it writes bootstrap-kubelet.conf, config.yaml and kubeadm-flags.env and starts the kubelet. In the kubelet-wait-bootstrap phase the kubelet sends a CertificateSigningRequest using the token, receives a client certificate and creates the Node. kubeadm then deletes bootstrap-kubelet.conf.](./images/kubeadm-join-sequence.svg)
+![Sequence diagram of kubeadm join on a worker, in eight numbered steps. In the preflight phase kubeadm reads the cluster-info ConfigMap from kube-public without verifying TLS, checks its JWS signature with the bootstrap token, pins the CA with caCertHashes, then reads cluster-info again over verified TLS and reads kubeadm-config and kubelet-config. In the kubelet-start phase it writes bootstrap-kubelet.conf, config.yaml and kubeadm-flags.env and starts the kubelet. In the kubelet-wait-bootstrap phase the kubelet sends a CertificateSigningRequest using the token, receives a client certificate once the kube-controller-manager approves the request, and creates the Node. kubeadm waits for kubelet.conf, then deletes bootstrap-kubelet.conf.](./images/kubeadm-join-sequence.svg)
 
-*A worker joining with a bootstrap token. A control plane join adds the `control-plane-prepare`, `etcd-join` and `control-plane-join` phases around these.*
+*A worker joining with a bootstrap token. A control plane join adds five phases around these: `control-plane-prepare` and `check-etcd` before the kubelet starts, `etcd-join` after it, and `control-plane-join` and `wait-control-plane` at the end.*
+
+The numbers match the diagram.
 
 1. `kubeadm` fetches `cluster-info` from `kube-public` with no credentials and without verifying the server's certificate.
 2. The ConfigMap carries a JWS signature made with the token. `kubeadm` checks it, then compares the CA inside against `caCertHashes`, a list of `sha256:` hashes of the CA's public key.
-3. It fetches `cluster-info` a second time over TLS verified with that CA, and fails if the two copies differ. Then it reads `kubeadm-config`, signed in as the token.
-4. It writes `/etc/kubernetes/bootstrap-kubelet.conf` (a kubeconfig holding the token), the kubelet's `config.yaml` and `kubeadm-flags.env` under `/var/lib/kubelet`, and starts the kubelet.
+3. It fetches `cluster-info` a second time over TLS verified with that CA, and fails if the two copies differ. Then, signed in as the token, it reads `kubeadm-config` and `kubelet-config`.
+4. It writes `/etc/kubernetes/bootstrap-kubelet.conf` (a kubeconfig holding the token), then `config.yaml` (the content of `kubelet-config`) and `kubeadm-flags.env` under `/var/lib/kubelet`, and starts the kubelet.
 5. The kubelet sends a `CertificateSigningRequest`. The token puts it in this group, and the RBAC rules from `bootstrap-token` let the `kube-controller-manager` approve requests from it automatically:
 
    ```text
    system:bootstrappers:kubeadm:default-node-token
    ```
 
-6. The kubelet stores the signed certificate, writes `/etc/kubernetes/kubelet.conf` pointing at it, and creates its Node.
-7. `kubeadm` waits for `kubelet.conf` (five minutes by default), then deletes `bootstrap-kubelet.conf`.
+6. The kubelet stores the signed certificate and writes `/etc/kubernetes/kubelet.conf` pointing at it.
+7. The kubelet creates its Node, with the taints from its flags.
+8. `kubeadm` waits for the kubelet's health endpoint (four minutes by default), then for `kubelet.conf` (five minutes). It deletes `bootstrap-kubelet.conf` on the way out whether or not the wait succeeded.
 
-Leaving `caCertHashes` empty needs `unsafeSkipCAVerification: true`. The token then proves which cluster signed `cluster-info`, and anyone else who holds the token can impersonate the control plane.
+An empty `caCertHashes` needs `unsafeSkipCAVerification: true`, and then anyone who holds the token can impersonate the control plane.
 
 ## The kubelet flags that face the cloud
 
-Every kubelet setting that ties a Node to its cloud is a command-line flag, and `kubeadm` passes flags through one field. `nodeRegistration.kubeletExtraArgs` exists in both `InitConfiguration` and `JoinConfiguration`. In the `v1beta4` config API it is a list of name and value pairs:
+`kubeadm` passes every cloud-facing kubelet setting as a command-line flag, through one field. `nodeRegistration.kubeletExtraArgs` exists in both `InitConfiguration` and `JoinConfiguration`. In `v1beta4`, the only config version `kubeadm init` and `kubeadm join` accept in `v1.38.0`, it is a list of name and value pairs:
 
 ```yaml
 apiVersion: kubeadm.k8s.io/v1beta4
 kind: JoinConfiguration
-discovery:
-  bootstrapToken:
-    apiServerEndpoint: <control plane endpoint>:6443
-    token: <id>.<secret>
-    caCertHashes:
-    - sha256:<hash of the CA public key>
 nodeRegistration:
   kubeletExtraArgs:
   - name: cloud-provider
@@ -99,7 +104,9 @@ nodeRegistration:
     value: <path to the CredentialProviderConfig file>
 ```
 
-`kubeadm` writes them to `/var/lib/kubelet/kubeadm-flags.env` as one variable, `KUBELET_KUBEADM_ARGS`, which the kubelet's systemd drop-in sources. Each flag hands work to another component:
+`kubeadm` writes them to `/var/lib/kubelet/kubeadm-flags.env` as one variable, `KUBELET_KUBEADM_ARGS`. A systemd drop-in, `10-kubeadm.conf`, passes that variable to the kubelet. The `kubeadm` package installs it and the `kubeadm` command [never touches it](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/), so a node image built without the package needs an equivalent unit.
+
+Each flag hands work to another component:
 
 - **`--cloud-provider=external`** makes the kubelet register its Node with the taint below and leave the cloud details to the CCM. [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) covers what happens next.
 
@@ -107,54 +114,35 @@ nodeRegistration:
   node.cloudprovider.kubernetes.io/uninitialized
   ```
 
-- **`--provider-id`** puts the instance's ID in `spec.providerID` at registration. The CCM then starts from an ID instead of searching by Node name, and Cluster API can match the Machine before the CCM has run.
+- **`--provider-id`** puts the VM's ID in `spec.providerID` at registration. The CCM then starts from an ID instead of searching by Node name, and Cluster API can match the Machine before the CCM has run.
 - **`--image-credential-provider-bin-dir` and `--image-credential-provider-config`** point the kubelet at the plugin that fetches registry credentials. [Inside the kubelet credential provider](/blog/inside-the-kubelet-credential-provider/) covers the plugin and its config file.
 
-`--cloud-provider` and the two credential provider flags have no field in `KubeletConfiguration`, so they cannot come from the shared `kubelet-config` ConfigMap. They are per-node flags, set at bootstrap or not at all.
+`--cloud-provider` and the two credential provider flags exist only as flags. `--provider-id` also exists as `providerID` in `KubeletConfiguration`, but its value differs per node, so it cannot come from the shared `kubelet-config` ConfigMap either. All four are set per node, at bootstrap or not at all.
 
-`v1beta4` is the only config version `kubeadm init` and `kubeadm join` accept in `v1.38.0`. The source tree also holds a `kubeadm.k8s.io/v1` package. It is marked experimental, and the flag that allows it, `--allow-experimental-api`, exists only on `kubeadm config migrate` and `kubeadm config validate`.
+The infrastructure providers' default cluster templates differ on `provider-id`. OCI (`v0.26.1`) sets it. AWS (`v2.13.1`), Azure (`v1.29.0`) and GCP (`v1.14.0`) set only `cloud-provider: external`. Their CCM then has to find the VM by the Node's name, and each template pins that name from instance metadata. The AWS one sets `nodeRegistration.name` to `'{{ ds.meta_data.local_hostname }}'`. That is cloud-init Jinja, and every cloud-init payload Cluster API renders for `kubeadm` starts with the header `## template: jinja`. (All four templates use the `v1beta1` `KubeadmConfig`, where the arguments are a map.)
+
+The AWS and GCP templates also deliver the CCM that `cloud-provider: external` depends on. Each carries a `ClusterResourceSet`, a Cluster API kind that selects Clusters by label (`ccm: external` in the AWS template). It applies a ConfigMap of CCM manifests to the new cluster, once by default (`strategy: ApplyOnce`). The Azure and OCI templates hold no CCM, so installing it is a separate step there.
 
 ## Cluster API's objects
 
 Cluster API keeps every cluster it creates as objects in a management cluster, and one controller reconciles each kind. The cluster being created is the workload cluster.
 
-![Diagram of the Cluster API objects behind one worker Node. In the management cluster a Cluster refers to a KubeadmControlPlane through controlPlaneRef and to a FooCluster through infrastructureRef. A MachineDeployment creates a MachineSet, which creates a Machine. The KubeadmControlPlane creates the control plane Machines. The Machine refers to a KubeadmConfig through bootstrap.configRef and to a FooMachine through infrastructureRef. The KubeadmConfig creates a Secret holding the bootstrap data. The FooMachine controller reads the Secret and creates the VM in the cloud with it as user data. The VM runs kubeadm join and becomes a Node in the workload cluster, and the Machine refers to that Node through status.nodeRef, matched by spec.providerID.](./images/capi-object-chain.svg)
+![Diagram of the Cluster API objects behind one worker Node. In the management cluster a Cluster refers to a KubeadmControlPlane through controlPlaneRef and to a FooCluster through infrastructureRef. A MachineDeployment creates a MachineSet, which creates a Machine. The KubeadmControlPlane creates the control plane Machines. The Machine refers to a KubeadmConfig through bootstrap.configRef and to a FooMachine through infrastructureRef. The KubeadmConfig creates a Secret holding the bootstrap data. The FooMachine controller reads the Secret that the Machine names in spec.bootstrap.dataSecretName and creates the VM in the cloud with it as user data. The VM runs kubeadm join and becomes a Node in the workload cluster, whose spec.providerID comes from the kubelet or the CCM. The Machine refers to that Node through status.nodeRef, matched by spec.providerID.](./images/capi-object-chain.svg)
 
 *`Foo` stands for the cloud: `AWSCluster` and `AWSMachine`, `GCPCluster` and `GCPMachine`.*
 
 The objects come from four sets of controllers:
 
-- **Core** owns `Cluster`, `MachineDeployment`, `MachineSet`, `Machine` and `MachineHealthCheck`, in the group `cluster.x-k8s.io`. A `MachineDeployment` is to Machines what a Deployment is to Pods.
-- **A bootstrap provider** turns a Machine into a script. The `kubeadm` one owns `KubeadmConfig` and writes cloud-init or Ignition.
+- **Core** owns `Cluster`, `MachineDeployment`, `MachineSet`, `Machine` and `MachineHealthCheck`, in the group `cluster.x-k8s.io`.
+- **A bootstrap provider** turns a Machine into a script. The `kubeadm` one owns `KubeadmConfig` and writes cloud-init. (Ignition is an alpha option behind the `KubeadmBootstrapFormatIgnition` feature gate.)
 - **A control plane provider** runs the control plane. `KubeadmControlPlane` creates the control plane Machines one at a time and manages their etcd members.
-- **An infrastructure provider** owns everything that calls the cloud: one object for the cluster's shared infrastructure and one per machine.
+- **An infrastructure provider** owns everything that calls the cloud: one object for the cluster's shared infrastructure and one per VM.
 
-The first three ship from the `cluster-api` repo. The fourth is the per-cloud part.
+In `v1.15.1` every CRD named above serves two versions. `v1beta2` is the storage version, and `v1beta1` is still served and marked deprecated. References changed shape between them: a `v1beta2` reference such as a Machine's `spec.infrastructureRef` is `apiGroup`, `kind` and `name`, with no version.
 
-In `v1.15.1` every CRD named above serves two versions. `v1beta2` is the storage version, and `v1beta1` is still served and marked deprecated. References changed shape between them. A `v1beta2` reference is `apiGroup`, `kind` and `name`, with no version:
+## What a cloud has to write
 
-```yaml
-apiVersion: cluster.x-k8s.io/v1beta2
-kind: Machine
-spec:
-  clusterName: my-cluster
-  version: v1.38.0
-  bootstrap:
-    configRef:
-      apiGroup: bootstrap.cluster.x-k8s.io
-      kind: KubeadmConfig
-      name: my-cluster-md-0-x7k2p
-  infrastructureRef:
-    apiGroup: infrastructure.cluster.x-k8s.io
-    kind: FooMachine
-    name: my-cluster-md-0-x7k2p
-```
-
-Core finds the version to read from a label on the provider's CRD, such as `cluster.x-k8s.io/v1beta2: v1beta2`. A provider CRD without that label cannot be referenced.
-
-## What an infrastructure provider implements
-
-Core never imports a provider's types. It reads a few agreed fields from whatever object a reference points at, and those fields are the contract. The [`InfraMachine` contract](https://cluster-api.sigs.k8s.io/developer/providers/contracts/infra-machine) at contract version `v1beta2` has these rules for the machine object:
+A neocloud writes one infrastructure provider and reuses core, the bootstrap provider and `KubeadmControlPlane` as they are. Core never imports the infrastructure provider's types. It reads a few agreed fields from whatever object a reference points at, and those fields are the contract. The [`InfraMachine` contract](https://cluster-api.sigs.k8s.io/developer/providers/contracts/infra-machine) at contract version `v1beta2` has these rules for the `FooMachine` object:
 
 - **`spec.providerID`**, mandatory. Per the contract it "must match the provider ID as seen on the node object corresponding to this machine".
 - **`status.initialization.provisioned`**, mandatory. The provider sets it to `true` once the VM exists.
@@ -162,65 +150,56 @@ Core never imports a provider's types. It reads a few agreed fields from whateve
 - **`status.failureDomain`**, optional. The provider has to place the VM in the Machine's `spec.failureDomain` and can report where it landed.
 - **`status.conditions`**, optional. A `Ready` condition is mirrored to the Machine as `InfrastructureReady`.
 
-The cluster object has its own contract: `spec.controlPlaneEndpoint` when the provider supplies the API server's endpoint, `status.failureDomains`, and the same `status.initialization.provisioned`. Each machine kind also needs a template kind (`FooMachineTemplate`), which a `MachineSet` clones for every Machine.
+The `FooCluster` object has its own contract: `spec.controlPlaneEndpoint` when the provider supplies the endpoint of `kube-apiserver`, `status.failureDomains`, and the same `status.initialization.provisioned`. Each `FooMachine` kind also needs a template kind (`FooMachineTemplate`), which a `MachineSet` clones for every Machine.
 
-The older `v1beta1` contract used `status.ready` in place of `status.initialization.provisioned`. Core `v1.15.1` still reads it, and the contract page says compatibility "will be removed tentatively in April 2027". That matters for the existing providers. The latest releases I checked all declare contract `v1beta1` in their `metadata.yaml`:
+**The order core reads them in.** Core checks `status.initialization.provisioned` first and looks at `spec.providerID` only once that is `true`. It copies the ID, the addresses and the failure domain to the Machine in one pass, when both are set. A provider that reports `provisioned: true` before it knows the VM's ID leaves the Machine at `Provisioning`.
 
-- **AWS:** [`cluster-api-provider-aws`](https://github.com/kubernetes-sigs/cluster-api-provider-aws) `v2.13.1`, a SIG Cluster Lifecycle subproject.
-- **Azure:** [`cluster-api-provider-azure`](https://github.com/kubernetes-sigs/cluster-api-provider-azure) `v1.29.0`, a SIG Cluster Lifecycle subproject.
-- **GCP:** [`cluster-api-provider-gcp`](https://github.com/kubernetes-sigs/cluster-api-provider-gcp) `v1.14.0`, a SIG Cluster Lifecycle subproject.
-- **OCI:** [`cluster-api-provider-oci`](https://github.com/oracle/cluster-api-provider-oci) `v0.26.1`, in Oracle's org. `sigs.yaml` lists it under SIG Cloud Provider's `provider-oci` subproject.
+**What the provider waits for.** The contract's reconciliation workflow has the provider's controller exit early until its object has a Machine owner, the Cluster's infrastructure is ready and the Machine's `spec.bootstrap.dataSecretName` is set. Then it creates the VM, sets `spec.providerID` and reports `provisioned`. The Secret it reads has two keys: `value` holds the payload and `format` says `cloud-config` or `ignition`.
 
-A neocloud writes this one provider and reuses core, the bootstrap provider and `KubeadmControlPlane` as they are.
+**The CRD label.** A reference carries no version, so core finds the version to read from a label on the provider's CRD. The key is `cluster.x-k8s.io/<contract version>`. The value lists the CRD versions that implement that contract, joined with underscores. The AWS CRDs at `v2.13.1` carry `cluster.x-k8s.io/v1beta1` with the value `v1beta1_v1beta2`. Core `v1.15.1` looks for a `v1beta2` label first, falls back to `v1beta1`, and reads the object at the highest version listed. With no label that matches, the reconcile fails with an error that starts "cannot find any versions matching contract versions".
+
+**The `v1beta1` contract.** It used `status.ready` in place of `status.initialization.provisioned`. Core `v1.15.1` still reads it, and the contract page says compatibility "will be removed tentatively in April 2027". The latest releases I checked of [`cluster-api-provider-aws`](https://github.com/kubernetes-sigs/cluster-api-provider-aws) (`v2.13.1`), [`cluster-api-provider-azure`](https://github.com/kubernetes-sigs/cluster-api-provider-azure) (`v1.29.0`), [`cluster-api-provider-gcp`](https://github.com/kubernetes-sigs/cluster-api-provider-gcp) (`v1.14.0`) and [`cluster-api-provider-oci`](https://github.com/oracle/cluster-api-provider-oci) (`v0.26.1`) all declare contract `v1beta1` in their `metadata.yaml`. A team running one of them is on the compatibility path and should watch for that provider's `v1beta2` release. A team writing a new one should implement `v1beta2` and not copy `status.ready`, `status.failureReason` or `status.failureMessage` from an existing provider. Core copies the last two to the Machine's `status.deprecated.v1beta1` and nothing acts on them.
 
 ## One Machine from creation to Node
 
-Bringing up one worker takes seven steps across five actors, and the Machine's `status.phase` records how far it got.
+Bringing up one worker takes seven steps, and the Machine's `status.phase` shows how far it got. Core derives the phase from fields: `Provisioning` once the bootstrap Secret exists, `Provisioned` once the Machine has a `spec.providerID`, `Running` once it has a `status.nodeRef`.
 
-![Seven steps with the Machine phase after each. One: the MachineSet controller clones the templates and creates a Machine, a KubeadmConfig and a FooMachine, phase Pending. Two: the bootstrap provider creates a bootstrap token, renders cloud-init into a Secret and sets status.initialization.dataSecretCreated, phase Provisioning. Three: the infrastructure provider creates the VM with the Secret as user data and sets spec.providerID and status.initialization.provisioned, phase Provisioned. Four: cloud-init runs kubeadm join and the kubelet registers a Node with two uninitialized taints. Five: the cloud controller manager writes spec.providerID and zone labels on the Node and removes its taint. The phase stays Provisioned through steps three to five. Six: the Machine controller finds the Node with the same spec.providerID, sets status.nodeRef and removes the Cluster API taint, phase Running. Seven: the CNI plugin makes the Node Ready and the Machine's NodeReady and Ready conditions turn True.](./images/capi-machine-bringup.svg)
+![Seven steps with the Machine phase after each. One: the MachineSet controller clones the templates and creates a Machine, a KubeadmConfig and a FooMachine, phase Pending. Two: the bootstrap provider creates a bootstrap token, renders cloud-init into a Secret and sets status.initialization.dataSecretCreated, phase Provisioning. Three: the infrastructure provider creates the VM with the Secret as user data and sets spec.providerID and status.initialization.provisioned, phase Provisioned. Four: cloud-init runs kubeadm join and the kubelet registers a Node with two uninitialized taints. Five: the cloud controller manager writes spec.providerID on the Node if the kubelet has not, adds zone labels and removes its taint. The phase stays Provisioned through steps three to five. Six: the Machine controller finds the Node with the same spec.providerID, sets status.nodeRef and removes the Cluster API taint, phase Running. Seven: the CNI plugin makes the Node Ready and the Machine's NodeReady and Ready conditions turn True.](./images/capi-machine-bringup.svg)
 
 *Green steps are Cluster API, blue steps are per-cloud code. The phase column shows where a Machine waits.*
 
-**The bootstrap Secret.** The `kubeadm` bootstrap provider fills in what a person would type. It creates a bootstrap token in the workload cluster (15 minutes by default, set with `--bootstrap-token-ttl`, and refreshed while the Machine has no Node). It computes `caCertHashes` from the cluster CA and takes the endpoint from the Cluster. It renders a `v1beta4` `JoinConfiguration` into cloud-init and stores it in a Secret under the key `value`. The script writes the config to a file and runs one command, shown here on two lines:
+**The bootstrap Secret.** The `kubeadm` bootstrap provider fills in what a person would type. It creates a bootstrap token in the workload cluster, valid for 15 minutes by default (`--bootstrap-token-ttl`). It computes `caCertHashes` from the cluster CA and takes the endpoint from the Cluster. It renders a `v1beta4` `JoinConfiguration` into cloud-init and stores it in a Secret. The script writes the config to a file and runs one command, shown here on two lines:
 
 ```text
 kubeadm join --config /run/kubeadm/kubeadm-join-config.yaml
   && echo success > /run/cluster-api/bootstrap-success.complete
 ```
 
-**The VM.** The infrastructure provider waits for the Machine's `spec.bootstrap.dataSecretName`, reads that Secret and gets its content to the instance as user data. The content holds a valid join token, and user data is readable from inside the instance. `cluster-api-provider-aws` therefore stores it in AWS Secrets Manager by default. Its user data is a script that downloads the content and deletes it. The code is `resolveUserData` in `awsmachine_controller.go`.
+The token outlives its TTL. The bootstrap provider looks again every five minutes and, while the Machine has no `nodeRef`, moves the expiry back out to 15 minutes. For a Machine that is never matched, the failure this post opened with, the join token in its user data never expires.
 
-**The match.** Core copies `spec.providerID` from the infrastructure object to the Machine, then looks for the Node. This is the lookup in `machine_controller_noderef.go`:
+**The VM.** The infrastructure provider gets the bootstrap Secret's content to the VM as user data. The content holds a valid join token. For a control plane Machine it also holds the cluster CA, etcd CA, front-proxy CA and service account private keys, which the bootstrap provider writes into cloud-init as files under `/etc/kubernetes/pki`. User data is readable from inside the VM, so `cluster-api-provider-aws` stores it in AWS Secrets Manager by default. Its user data is a script that downloads the content and deletes it (`resolveUserData` in `awsmachine_controller.go`). A new provider needs an equivalent.
 
-```go
-func (r *Reconciler) getNode(ctx context.Context, c client.Reader,
-	providerID string) (*corev1.Node, error) {
-	nodeList := corev1.NodeList{}
-	if err := c.List(ctx, &nodeList,
-		client.MatchingFields{index.NodeProviderIDField: providerID}); err != nil {
-		return nil, err
-	}
-	// ... falls back to listing all Nodes and comparing node.Spec.ProviderID
-}
-```
+**The match.** Core copies `spec.providerID` from the infrastructure object to the Machine on every reconcile. Then `getNode` in `machine_controller_noderef.go` lists the workload cluster's Nodes through an index on `spec.providerID` and takes the one that carries the same string.
 
-It is an exact string comparison. `cluster-api-provider-aws` builds `aws:///<zone>/<instance-id>`, which is the format the AWS CCM writes. The two strings come from two codebases, and a neocloud writing both has to make them agree byte for byte. OCI's cluster template does not wait for the CCM. It sets the flag in the kubelet's arguments, filled in by cloud-init from instance metadata:
+It is an exact comparison of two strings that come from two codebases. Three rules decide the one on the Node:
 
-```yaml
-kubeletExtraArgs:
-  cloud-provider: external
-  provider-id: oci://{{ ds["id"] }}
-```
+1. The kubelet writes it at registration, if it was started with `--provider-id`.
+2. The CCM's `cloud-node-controller` writes it while it initializes the Node, and only when the field is empty. With the flag set, the kubelet's string wins and the CCM never corrects it.
+3. `kube-apiserver` refuses every later change. An update that alters a non-empty `spec.providerID` fails validation with "field cannot be modified once set".
 
-(That template uses the `v1beta1` `KubeadmConfig`, where the arguments are a map.)
+A format mismatch therefore cannot be patched on a live Node. The fix goes into the infrastructure provider, the CCM or the kubelet flag, and each affected Node has to be deleted and registered again, or its Machine replaced.
 
-**Two taints.** A worker's Node starts with the CCM's taint and with `node.cluster.x-k8s.io/uninitialized`, which the bootstrap provider adds to the join configuration. The Machine controller removes the second one once it has matched the Node and synced its labels. Until both are gone, only pods that tolerate them schedule there.
+`cluster-api-provider-aws` relies on the second rule. It builds `aws:///<zone>/<instance-id>`, which is the format the AWS CCM writes. The OCI cluster template relies on the first. Its `kubeletExtraArgs` carry `provider-id: oci://{{ ds["id"] }}`, which cloud-init fills in from instance metadata.
+
+**Two taints.** A worker's Node starts with the CCM's taint and with `node.cluster.x-k8s.io/uninitialized`, which the bootstrap provider adds to the join configuration. The Machine controller removes the second one once it has matched the Node and synced its labels. [The overview](/blog/upstream-kubernetes-on-a-cloud/) lists every start-up taint side by side.
+
+**Why workers join anyway.** `KubeadmControlPlane` marks the control plane initialized when the `kubeadm-config` ConfigMap exists in the workload cluster, not when the first Machine has a `nodeRef`. The bootstrap provider releases worker join data on that signal, so in a cluster with no CCM the workers still join while every Machine stays at `Provisioned`.
 
 ## Health checks and rollouts
 
-A Machine is replaced, not repaired. Both health checking and upgrades rest on that.
+By default a Machine is replaced, not repaired, and both health checking and upgrades rest on that. (`v1.15.1` has an alpha `InPlaceUpdates` feature gate, off by default.)
 
-A `MachineHealthCheck` selects Machines by label and says what unhealthy means. This one follows the example in the Cluster API book:
+A `MachineHealthCheck` selects Machines by label and says what unhealthy means. This one shortens the Cluster API book's example:
 
 ```yaml
 apiVersion: cluster.x-k8s.io/v1beta2
@@ -234,9 +213,6 @@ spec:
     nodeStartupTimeoutSeconds: 600
     unhealthyNodeConditions:
     - type: Ready
-      status: "False"
-      timeoutSeconds: 300
-    - type: Ready
       status: Unknown
       timeoutSeconds: 300
   remediation:
@@ -244,54 +220,76 @@ spec:
       unhealthyLessThanOrEqualTo: 40%
 ```
 
-`nodeStartupTimeoutSeconds` covers a Machine that never gets a Node, and 600 is its default when the field is left out. An unhealthy Machine gets `HealthCheckSucceeded=False`, and its `MachineSet` or `KubeadmControlPlane` deletes it and creates another. `triggerIf` stops remediation when more than that share of the selected Machines is unhealthy at once.
+`nodeStartupTimeoutSeconds` covers a Machine that never gets a Node. Its default is 600 and `0` turns it off. An unhealthy Machine gets `HealthCheckSucceeded=False`, and its `MachineSet` or `KubeadmControlPlane` deletes it and creates another. `triggerIf` stops remediation when more than that share of the selected Machines is unhealthy at once. Without `triggerIf` there is no cap.
 
-A change to a `MachineDeployment`'s template creates a new `MachineSet`, and the controller moves replicas across. The defaults are `maxSurge: 1` and `maxUnavailable: 0`, so one new Machine has to be available before one old Machine goes. A Kubernetes upgrade is the same rollout with a new `spec.template.spec.version`. `KubeadmControlPlane` does it for control plane Machines from its own `spec.version`, also with `maxSurge: 1`.
+A change to a `MachineDeployment`'s template creates a new `MachineSet`, and the controller moves replicas across. With the defaults, `maxSurge: 1` and `maxUnavailable: 0`, one new Machine has to be available before one old Machine goes. A Kubernetes upgrade is the same rollout with a new `spec.template.spec.version`. `KubeadmControlPlane` does it for control plane Machines from its own `spec.version`, also with `maxSurge: 1`.
 
-Deleting a Machine runs in a fixed order: drain the Node, wait for its volumes to detach, delete the infrastructure object, delete the bootstrap config, delete the Node object. Core deletes the Node object itself, after the VM is gone, and does not wait for the CCM's lifecycle controller to do it.
+Deciding the replica count is outside Cluster API. [Inside Cluster Autoscaler and Karpenter](/blog/inside-cluster-autoscaler-and-karpenter/) covers the two components that do it.
 
-Deciding the replica count is outside Cluster API. Cluster Autoscaler's `clusterapi` provider changes `replicas` on a `MachineDeployment`, `MachineSet` or `MachinePool`. Karpenter's AWS and Azure providers call the cloud API themselves and create no Machine. [Inside Cluster Autoscaler and Karpenter](/blog/inside-cluster-autoscaler-and-karpenter/) covers both.
+## Deleting a Machine
+
+A Machine is deleted in a fixed order, and one that never matched a Node skips most of it. The order is: drain the Node, wait for its volumes to detach (the mechanism is in [Inside a CSI driver](/blog/inside-a-csi-driver/)), delete the infrastructure object, delete the bootstrap config, delete the Node object. Core deletes the Node object itself, after the VM is gone, and does not wait for the CCM's `cloud-node-lifecycle-controller` to do it ([Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) covers that controller).
+
+The first two steps have no time limit by default: `nodeDrainTimeoutSeconds` and `nodeVolumeDetachTimeoutSeconds` under the Machine's `spec.deletion` default to 0.
+
+The drain, the volume wait and the Node deletion all sit behind one check, `isDeleteNodeAllowed`. It tries the provider ID lookup once more and, if the Machine still has no `nodeRef`, skips all three. An unmatched Machine is therefore deleted with no cordon and no drain. The VM goes, the bootstrap config goes, and the Node object stays in the workload cluster. When the cause was a provider ID mismatch, that Node was a working node and may have been running pods. With a CCM running, the node lifecycle controller deletes a Node that is not `Ready` once the cloud no longer has its VM. With no CCM nothing does.
 
 ## When it does not work
 
 These checks follow from the code paths above. I have not run them against a broken cluster for this post.
 
+Start in the management cluster. The phase says which object to read next.
+
 ```bash
-# The tree of objects with their Ready conditions (management cluster)
+# Phase, provider ID and Node name per Machine
+kubectl get machines -o wide
+
+# The tree of objects with their conditions
 clusterctl describe cluster my-cluster --show-conditions all
-
-# Phase, provider ID and Node per Machine
-kubectl get machines -o custom-columns=\
-'NAME:.metadata.name,PHASE:.status.phase,ID:.spec.providerID,NODE:.status.nodeRef.name'
-
-# On the VM: what cloud-init and kubeadm printed
-less /var/log/cloud-init-output.log
-journalctl -u kubelet
 ```
 
-- **Machine stuck at `Pending`.** No bootstrap Secret yet. The `KubeadmConfig` has `DataSecretAvailable=False` with a message such as "Waiting for Cluster control plane to be initialized". Workers wait for the first control plane Machine.
-- **Machine stuck at `Provisioning`.** The infrastructure provider has not reported the VM. Core logs "Waiting for infrastructure provider to set" with the field name, and the cause is in the conditions on the `FooMachine` and in that provider's log: quota, a bad image, missing permissions.
-- **Machine stuck at `Provisioned`.** The VM exists and core has found no Node for it. `NodeReady` and `NodeHealthy` on the Machine are `Unknown` with reason `InspectionFailed` and this message:
+- **`Pending`.** No bootstrap Secret yet. The `KubeadmConfig` has `DataSecretAvailable=False` with a message such as "Waiting for Cluster control plane to be initialized". Workers wait for the first control plane Machine.
+- **`Provisioning`.** The infrastructure provider has not reported the VM, or has reported it without an ID. Core logs "Waiting for infrastructure provider to set" with the field name. The cause is in the conditions on the `FooMachine` and in that provider's log: quota, a bad image, missing permissions.
+- **`Provisioned`.** The VM exists and core has found no Node for it. `NodeReady` and `NodeHealthy` on the Machine are `Unknown` with reason `InspectionFailed` and this message:
 
   ```text
   Waiting for a Node with spec.providerID <id> to exist
   ```
 
-  Then look in the workload cluster, because two causes share that message.
-- **No Node for that VM.** `kubeadm join` failed. On the VM the marker file from the bootstrap script is missing and `cloud-init-output.log` has the error. "could not find a JWS signature in the cluster-info ConfigMap for token ID" means `cluster-info` holds no signature for that token, which is what an expired token looks like.
-- **A Node exists.** Compare `spec.providerID` on the Machine and on the Node. An empty one on the Node means no CCM has initialized it and the kubelet has no `--provider-id`. Two different strings mean the provider and the CCM disagree on the format.
-- **Control plane stays at one replica.** `KubeadmControlPlane` will not add a second Machine until the first is matched. Its message names the Machine and says it "does not have a corresponding Node yet (Machine.status.nodeRef not set)".
-- **Machines created and deleted every ten minutes.** A `MachineHealthCheck` is remediating Machines that never get a Node. The condition is `HealthCheckSucceeded=False` with reason `NodeStartupTimeout`. Fix the provider ID problem above. Raising the timeout hides it.
-- **Machine `Running`, `NodeReady=False`.** The Machine's condition has reason `NodeNotReady` and repeats the Node's own message. "container runtime network not ready" means no CNI plugin is installed yet.
+- **`Running` with `NodeReady=False`.** The condition has reason `NodeNotReady` and repeats the Node's own message. "container runtime network not ready" means the container runtime has no usable CNI config: no CNI plugin is installed yet, or a config file does not parse.
 
-The Machine controller records a `SuccessfulSetNodeRef` event when the match succeeds, which is the line to look for after a fix.
+A Machine stuck at `Provisioned` has one of four causes, and the workload cluster tells them apart.
+
+```bash
+# Workload cluster: provider ID and taints per Node
+kubectl get nodes -o custom-columns=\
+'NAME:.metadata.name,ID:.spec.providerID,TAINTS:.spec.taints[*].key'
+
+# On the VM: what cloud-init and kubeadm printed
+less /var/log/cloud-init-output.log
+
+# On the VM: the kubelet's own log
+journalctl -u kubelet
+```
+
+1. **No Node for that VM.** `kubeadm join` failed. On the VM the marker file from the bootstrap script is missing and `cloud-init-output.log` has the error. "could not find a JWS signature in the cluster-info ConfigMap for token ID" means the token expired or was deleted: `cluster-info` has no `jws-kubeconfig-<token id>` key for it. "failed to request the cluster-info ConfigMap" means the endpoint was unreachable, which is a load balancer or firewall problem.
+2. **A Node with an empty ID.** No CCM has initialized it and the kubelet has no `--provider-id`. The Node still carries the CCM's taint, and without `--node-ip` its `status.addresses` holds a `Hostname` entry and no `InternalIP`.
+3. **A Node with a different ID.** The infrastructure provider and the CCM, or the kubelet flag, disagree on the format. Fix the source and replace the Machine.
+4. **Two Nodes with the same ID.** The lookup fails, and the Machine's Node conditions carry reason `InternalError` with the message "Please check controller logs for errors".
+
+Two things follow from a Machine that stays unmatched.
+
+- **The control plane stays at one replica.** `KubeadmControlPlane` will not add a second Machine until the first is matched. Its `ScalingUp` condition carries a generic line, "Waiting for control plane components to become healthy". The cause is in a Warning event on the `KubeadmControlPlane` with reason `ControlPlaneUnhealthy`. It names the Machine and says it "does not have a corresponding Node yet (Machine.status.nodeRef not set)".
+- **Machines are created and deleted every ten minutes.** A `MachineHealthCheck` is remediating them. The condition is `HealthCheckSucceeded=False` with reason `NodeStartupTimeout` and a message that ends "Node failed to report startup in 10m0s". Each round deletes a VM without a drain and leaves a Node behind. Fix the provider ID. Raising the timeout hides it.
+
+After a fix, the Machine controller records a `SuccessfulSetNodeRef` event on the Machine. It also writes the annotation `cluster.x-k8s.io/machine` on the Node, which is the way back from a Node to its Machine.
 
 ## Where each reader goes next
 
-`kubeadm` and Cluster API's core are the same on every cloud. What differs per reader is which side of the provider contract they are on.
+Only the infrastructure provider changes from one cloud to the next, and each reader stands on a different side of its contract.
 
-- **Platform teams.** Put `cloud-provider: external` in the `kubeletExtraArgs` of every `initConfiguration` and `joinConfiguration`, and bake the credential provider binary into the node image. Then install the CCM before expecting any Machine to reach `Running`: [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/).
-- **Neoclouds.** Implement the `InfraMachine` and `InfraCluster` contracts at `v1beta2`, label the CRDs with the contract version, and write the provider ID in one format shared with the CCM. The CCM's side of that string is `InstanceMetadata`, in [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/).
-- **Hyperscaler engineers.** The upstream path sets the cloud-facing kubelet flags once, at bootstrap, and nothing reconciles them afterwards. Changing one in a template is a rollout that, by default, replaces every Machine. [Inside the kubelet credential provider](/blog/inside-the-kubelet-credential-provider/) follows the two flags that decide whether a new Node can pull its first image.
+- **Platform teams.** Put `cloud-provider: external` in the `kubeletExtraArgs` of every `initConfiguration` and `joinConfiguration`, and bake the credential provider binary into the node image. Then get a CCM into the workload cluster, by `ClusterResourceSet` or by hand, before expecting any Machine to reach `Running`: [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/).
+- **Neoclouds.** Implement the `InfraMachine` and `InfraCluster` contracts at `v1beta2`, label the CRDs with the contract version, keep bootstrap data out of plain user data, and write the provider ID in one format shared with the CCM. The CCM's side of that string is `InstanceMetadata`, in [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/).
+- **Hyperscaler engineers.** The upstream path rests on three things a managed service may do differently. A Node's `spec.providerID` is written once, by the kubelet flag or the CCM, and never changed. A join token stays valid for as long as its Machine is unmatched. Control plane bootstrap data carries the CA private keys. The two flags that decide whether a new Node can pull its first private image are in [Inside the kubelet credential provider](/blog/inside-the-kubelet-credential-provider/).
 
-The names in this post were checked against `kubeadm` `v1.38.0`, Cluster API `v1.15.1`, `cluster-api-provider-aws` `v2.13.1`, `cluster-api-provider-azure` `v1.29.0`, `cluster-api-provider-gcp` `v1.14.0` and `cluster-api-provider-oci` `v0.26.1` on 2026-12-24. Nothing here was run on a live cluster for this post. If a provider behaves differently from what is described, I'd like to hear about it in `#cluster-api` on Kubernetes Slack.
+The names in this post were checked against Kubernetes `v1.38.0`, Cluster API `v1.15.1`, `k8s.io/cloud-provider` `v0.38.0`, `cluster-api-provider-aws` `v2.13.1`, `cluster-api-provider-azure` `v1.29.0`, `cluster-api-provider-gcp` `v1.14.0`, `cluster-api-provider-oci` `v0.26.1`, `cloud-provider-aws` `v1.38.0` and the `image-builder` book on its `main` branch, on 2026-12-26. Nothing here was run on a live cluster for this post. If a provider behaves differently from what is described, I'd like to hear about it in `#cluster-api` on Kubernetes Slack.

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="500" viewBox="0 0 720 500" role="img" aria-labelledby="t d">
 <title id="t">What a kubelet credential provider needs on a Node, and what leaves the Node</title>
-<desc id="d">On the Node: the kubelet with two flags and an in-memory credential cache, a CredentialProviderConfig file, a bin dir holding the plugin binary, and the container runtime. Three connections leave the Node: the plugin calls the cloud&#x27;s token API, the runtime pulls from the registry, and with tokenAttributes the kubelet asks kube-apiserver for a service account token.</desc>
+<desc id="d">On the Node: the kubelet with two flags and an in-memory credential cache, a CredentialProviderConfig file, a bin dir holding the plugin binary, and the container runtime. Three connections leave the Node: the plugin calls the cloud&#x27;s token API, the runtime pulls from the registry, and with tokenAttributes the kubelet reads the pod&#x27;s ServiceAccount and requests a token for it from kube-apiserver.</desc>
 <style>
 .bg{fill:#ffffff}
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
@@ -88,9 +88,9 @@ text{fill:#e5e7eb}
 <text x="232" y="280" class="m xs">with auth</text>
 <rect class="core" x="532" y="62" width="172" height="80" rx="8"/>
 <text x="618.0" y="84" class="b" text-anchor="middle">kube-apiserver</text>
-<text x="618.0" y="103" class="xs mu" text-anchor="middle">TokenRequest for the pod&#x27;s</text>
-<text x="618.0" y="118" class="xs mu" text-anchor="middle">service account, only</text>
-<text x="618.0" y="133" class="xs mu" text-anchor="middle">with tokenAttributes</text>
+<text x="618.0" y="103" class="xs mu" text-anchor="middle">ServiceAccount read and</text>
+<text x="618.0" y="118" class="xs mu" text-anchor="middle">TokenRequest for the pod,</text>
+<text x="618.0" y="133" class="xs mu" text-anchor="middle">only with tokenAttributes</text>
 <rect class="box" x="532" y="218" width="172" height="80" rx="8"/>
 <text x="618.0" y="240" class="b" text-anchor="middle">Cloud token API</text>
 <text x="618.0" y="259" class="xs mu" text-anchor="middle">called by the plugin</text>

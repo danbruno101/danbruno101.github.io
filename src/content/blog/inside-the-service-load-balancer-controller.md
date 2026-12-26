@@ -1,36 +1,37 @@
 ---
 title: "Inside the service load balancer controller"
-description: "How the cloud controller manager's service-lb-controller turns a Service of type LoadBalancer into a cloud load balancer: the LoadBalancer interface, one sync step by step, which Nodes become backends, the Service fields that shape the result, how the AWS, Azure, GCP and OCI providers differ, and what to check when EXTERNAL-IP stays pending."
+description: "How the cloud controller manager's service-lb-controller turns a Service of type LoadBalancer into a cloud load balancer: the LoadBalancer interface, one sync step by step, the two work queues, which Nodes become backends, how the AWS, Azure, GCP and OCI providers differ, what a new provider has to get right, and what to check when EXTERNAL-IP stays pending."
 pubDate: 2026-12-24T09:00:00Z
+updatedDate: 2026-12-26
 series: "Upstream Kubernetes on a cloud"
 seriesOrder: 3
 ---
 
-A Service of `type: LoadBalancer` on a cluster with no cloud controller manager shows `<pending>` under `EXTERNAL-IP` and stays that way. No binary built from `kubernetes/kubernetes` creates a load balancer, so nothing writes `status.loadBalancer`. The opposite failure is harder to spot. A Service that had a load balancer is deleted and sits in `Terminating`, because the controller that has to delete the cloud resource first is gone or failing.
+A Service of `type: LoadBalancer` on a cluster with no cloud controller manager (CCM) shows `<pending>` under `EXTERNAL-IP` and stays that way. No binary built from `kubernetes/kubernetes` creates a load balancer, so nothing writes `status.loadBalancer`. The opposite failure is harder to spot. A Service that had a load balancer is deleted and sits in `Terminating`, because the controller that has to delete the cloud resource first is gone or failing.
 
-Both failures belong to one controller: `service-lb-controller`, which runs inside the cloud controller manager (CCM). [The overview post](/blog/upstream-kubernetes-on-a-cloud/) lists it as component 3. This post opens it up, for three readers:
+Both failures belong to one controller: `service-lb-controller`, which runs inside the CCM. [The overview post](/blog/upstream-kubernetes-on-a-cloud/) shows where it sits among the components a cloud adds to upstream Kubernetes. This post follows its code path, for three readers:
 
 - **Platform teams** running a CCM someone else wrote, who need to know why a Service has no address or the wrong backends.
 - **Neoclouds** implementing the `LoadBalancer` interface for a cloud that has no provider yet.
 - **Hyperscaler engineers** on the GKE, AKS, EKS and OKE teams, who know their own provider's load balancer code and want the shared code path that calls it.
 
-Everything below was read from `k8s.io/cloud-provider` `v0.38.0`, `k8s.io/api` `v0.38.0` and the provider versions named in the provider section.
+Everything below was read from `k8s.io/cloud-provider` `v0.38.0`, Kubernetes `v1.38.0` and the provider versions named in the provider section.
 
 ## One controller in the CCM binary
 
-The CCM is one binary with four shared controllers and one leader at a time. [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) covers the binary, `cloudprovider.Interface`, leader election and how to run it. The controller that handles Services is one of the four.
+The CCM is one binary with four shared controllers and one leader at a time. [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) covers the binary, `cloudprovider.Interface`, leader election and how to run it. The Service controller is one of the four.
 
 Its canonical name is `service-lb-controller`, its alias is `service`, and its code is `controllers/service` in `k8s.io/cloud-provider`. Three things decide whether it runs and what it touches:
 
-- **It starts only if the provider has load balancers.** `LoadBalancer()` on `cloudprovider.Interface` returns a `bool`. On `false` the CCM logs "Failed to start service controller: the cloud provider does not support external load balancers" and carries on with the other controllers.
-- **`--controllers=*,-service` switches it off.** A cluster that hands every Service to another implementation can run the CCM for Nodes only.
-- **It writes two fields.** One entry in `metadata.finalizers` and the whole of `status.loadBalancer`. Its patches never change `spec`.
+- **It starts only if the CCM provider has load balancers.** `LoadBalancer()` on `cloudprovider.Interface` returns the implementation and a `bool`. On `false` the CCM logs "Failed to start service controller: the cloud provider does not support external load balancers" and carries on with the other controllers.
+- **`--controllers=*,-service` switches it off**, for a cluster that hands every Service to another implementation.
+- **It writes two fields.** One entry in `metadata.finalizers` and the whole of `status.loadBalancer`. Both go out as patches to `services/status` that never change `spec`, so the write permission it needs on Services is `patch` on `services/status`.
 
 Its events carry the source `service-controller`, which is the name to look for in `kubectl describe service`.
 
 ## The `LoadBalancer` interface
 
-The controller reaches the cloud through one Go interface in `cloud.go`. A provider implements five methods:
+The controller reaches the cloud through one Go interface in `cloud.go`. A CCM provider implements five methods:
 
 ```go
 type LoadBalancer interface {
@@ -49,22 +50,22 @@ type LoadBalancer interface {
 
 What the controller expects from each one:
 
-- **`EnsureLoadBalancer`** creates the load balancer, or brings an existing one in line with the Service and the Node list. The controller calls it on every sync of a Service, including syncs where nothing in the cloud has to change, so it has to be idempotent. A `nil` status with a `nil` error fails the sync with "service status returned by EnsureLoadBalancer is nil".
+- **`EnsureLoadBalancer`** creates the load balancer, or brings an existing one in line with the Service and the Node list. The controller calls it on every sync of a Service, so it has to be idempotent. A `nil` status with a `nil` error fails the sync with "service status returned by EnsureLoadBalancer is nil".
 - **`UpdateLoadBalancer`** gets the same Service with a new Node list. The controller calls it when the Node set changed and the Service did not.
-- **`EnsureLoadBalancerDeleted`** returns `nil` when the load balancer is gone, whether this call deleted it or it never existed. The interface comment gives the reason: a cloud load balancer is several resources, and a lookup can report it missing while parts of it remain.
+- **`EnsureLoadBalancerDeleted`** returns `nil` when the load balancer is gone, whether this call deleted it or it never existed.
 - **`GetLoadBalancer`** reports whether one exists. The controller calls it before a delete and after a failed `UpdateLoadBalancer`.
-- **`GetLoadBalancerName`** is never called by the controller. Providers call it from their own methods to derive the cloud resource's name.
+- **`GetLoadBalancerName`** is never called by the controller. Providers use it to derive the cloud resource's name.
 
 The Service and the Nodes are read-only for the provider. `clusterName` is the CCM's `--cluster-name`.
 
 Two error values change what the controller does next:
 
-- **`cloudprovider.ImplementedElsewhere`** from `EnsureLoadBalancer` or `UpdateLoadBalancer` says another controller owns this Service. The sync ends with no error and no status write. The finalizer is still added and removed by this controller.
-- **`api.RetryError`** asks for a retry after a fixed delay in place of exponential backoff. A provider returns `api.NewRetryError(msg, retryAfter)` while the cloud is still provisioning.
+- **`cloudprovider.ImplementedElsewhere`** from `EnsureLoadBalancer` or `UpdateLoadBalancer` says another controller owns this Service. The sync ends with no error and no status write.
+- **`api.RetryError`** from `EnsureLoadBalancer` asks for a retry after a fixed delay in place of exponential backoff. A provider returns `api.NewRetryError(msg, retryAfter)` while the cloud is still provisioning.
 
 ## One sync, step by step
 
-Every sync starts from a Service key on a work queue and takes one of two paths. The controller takes the left path when this function returns `true` and the Service is not being cleaned up:
+Every sync starts from a Service key on a work queue and takes one of two paths: create or update, or tear down. Two functions choose. The first is `wantsLoadBalancer`:
 
 ```go
 func wantsLoadBalancer(service *v1.Service) bool {
@@ -75,7 +76,9 @@ func wantsLoadBalancer(service *v1.Service) bool {
 }
 ```
 
-![Decision flow of one sync. The controller takes a Service key from the work queue and evaluates wantsLoadBalancer and needsCleanup. On the create or update path it records EnsuringLoadBalancer, adds the load-balancer-cleanup finalizer, lists Nodes through three predicates and calls EnsureLoadBalancer, which ends in a status patch with EnsuredLoadBalancer, a SyncLoadBalancerFailed event with a retry, or ImplementedElsewhere. On the tear down path it calls GetLoadBalancer and EnsureLoadBalancerDeleted, removes the finalizer and empties the status. An error on that path leaves the finalizer and the Service stays Terminating.](./images/service-lb-sync-decision.svg)
+The second, `needsCleanup`, is `true` when the Service holds the controller's finalizer and either has a deletion timestamp or is no longer `type: LoadBalancer`. The create or update path runs when the first is `true` and the second is `false`. Any other Service that reaches the queue is torn down.
+
+![Decision flow of one sync, chosen by wantsLoadBalancer and needsCleanup. The create or update path records EnsuringLoadBalancer, adds the finalizer, lists Nodes through three predicates and calls EnsureLoadBalancer, which ends in a status patch, a SyncLoadBalancerFailed event with a retry, or ImplementedElsewhere. The tear down path calls GetLoadBalancer and EnsureLoadBalancerDeleted, removes the finalizer and empties the status. An error before the finalizer is removed leaves the Service Terminating.](./images/service-lb-sync-decision.svg)
 
 *One pass of `syncLoadBalancerIfNeeded` in `controllers/service/controller.go`.*
 
@@ -89,19 +92,35 @@ metadata:
 
 A Service deleted mid-creation therefore stays in the API until the cloud resource is gone. The controller then lists the Nodes, calls `EnsureLoadBalancer`, records `EnsuredLoadBalancer` and patches `status.loadBalancer` if it differs from what the Service already has.
 
-**Tear down.** This path runs when `wantsLoadBalancer` is `false` or `needsCleanup` is `true`. `needsCleanup` means the Service holds the finalizer and either has a deletion timestamp or is no longer `type: LoadBalancer`. The controller calls `GetLoadBalancer`. If one exists it records `DeletingLoadBalancer` and calls `EnsureLoadBalancerDeleted`. Only after that does it remove the finalizer, record `DeletedLoadBalancer` and empty the status.
+**Tear down.** The controller calls `GetLoadBalancer`. If one exists it records `DeletingLoadBalancer` and calls `EnsureLoadBalancerDeleted`. Only after that does it remove the finalizer, which lets `kube-apiserver` delete the Service, and record `DeletedLoadBalancer`. The last step empties the status.
 
-An error on either path produces the same event, `SyncLoadBalancerFailed`. On the tear down path the message starts with "Error syncing load balancer: failed to delete load balancer". The source also has a `DeleteLoadBalancerFailed` reason, used only on an older path for a Service that left the API without a finalizer.
+An error on either path produces the same event, `SyncLoadBalancerFailed`. Its message starts with "Error syncing load balancer:" and names the step. On the tear down path, three steps can fail with the finalizer still in place:
 
-![Sequence diagram of a Service of type LoadBalancer. The service controller adds the load-balancer-cleanup finalizer, calls EnsureLoadBalancer with the Service and the Nodes, and writes the returned address to status.loadBalancer.ingress. When a Node joins or leaves it calls UpdateLoadBalancer. On delete it calls EnsureLoadBalancerDeleted and then removes the finalizer.](./images/ccm-service-lifecycle.svg)
+```text
+failed to check if load balancer exists before cleanup
+failed to delete load balancer
+failed to remove load balancer cleanup finalizer
+```
 
-*The same two paths over the life of one Service, with the Node-driven call between them.*
+## Who reconciles a Service
 
-A Service event always leads to `EnsureLoadBalancer`. A Node event leads to `UpdateLoadBalancer`. A CCM start counts as a Service event for every Service: the informer delivers each existing one as an add, so a new leader runs a full `EnsureLoadBalancer` for every LoadBalancer Service in the cluster. A burst of `EnsuringLoadBalancer` and `EnsuredLoadBalancer` events after a CCM restart is that pass.
+A Service can leave this controller at three levels. Its events, its finalizers and `spec.loadBalancerClass` show which.
+
+- **The whole binary.** `--controllers=*,-service` is set, or the CCM provider's `LoadBalancer()` returns `false`. No Service gets an event or a finalizer from the CCM.
+- **One Service, in the shared controller.** `spec.loadBalancerClass` is set, so `wantsLoadBalancer` is `false` and the provider is never called. The Service has no `service-controller` event and no `load-balancer-cleanup` finalizer. While the Service stays `type: LoadBalancer` the API rejects any change to the class, adding or removing it included (`may not change once set`), and wipes it when the type changes.
+- **One Service, in the provider.** `EnsureLoadBalancer` returns `ImplementedElsewhere`. The Service has the `EnsuringLoadBalancer` event and the finalizer, then no `EnsuredLoadBalancer` and no status from this controller.
+
+In all three, `EXTERNAL-IP` stays `<pending>` until another implementation writes the status.
+
+AWS uses the last two. In `cloud-provider-aws`, the values `external` and `nlb-ip` of the `aws-load-balancer-type` annotation make every method step aside, with `ImplementedElsewhere` from the two that can return it. That hands the Service to [`aws-load-balancer-controller`](https://kubernetes-sigs.github.io/aws-load-balancer-controller/) (`v3.8.0` docs). Since `v2.5.0` that controller also ships a mutating webhook (chart value `enableServiceMutatorWebhook`) that sets `spec.loadBalancerClass`, by default to `service.k8s.aws/nlb`, on new Services of `type: LoadBalancer`. With the webhook on, a new Service never reaches the CCM and the CCM's annotations do nothing. The result is a Network Load Balancer, internal unless `aws-load-balancer-scheme` is `internet-facing`. Older Services stay with the CCM, because a class cannot be added.
+
+Changing that annotation to `external` on a Service that already has a load balancer from the CCM strands it. `EnsureLoadBalancer` returns `ImplementedElsewhere` before it touches anything. On delete, `GetLoadBalancer` reports `exists=false`, `EnsureLoadBalancerDeleted` is never called, and the finalizer comes off.
+
+On GCP, the annotation `cloud.google.com/l4-rbs: enabled` on a new external Service makes the provider return `ImplementedElsewhere`. The GCP binary also registers `gke-service-lb-controller`, off by default, for Services with one of two legacy classes.
 
 ## What puts a Service on the queue
 
-Not every Service update reaches the provider. `needsUpdate` compares the old and new object and enqueues the Service only when one of these differs:
+Not every Service update reaches the CCM provider. `needsUpdate` compares the old and new object and enqueues the Service only when one of these differs:
 
 - Whether it wants a load balancer at all (`spec.type` and `spec.loadBalancerClass`).
 - `spec.ports`: name, protocol, port, `nodePort`, `targetPort` and `appProtocol`.
@@ -112,117 +131,165 @@ Not every Service update reaches the provider. `needsUpdate` compares the old an
 - `metadata.annotations`, compared as a whole map.
 - `metadata.uid`.
 
-Any annotation change triggers a full `EnsureLoadBalancer`, including a change to a key no provider reads. `spec.selector` and labels are not on the list. Which pods back the Service is `kube-proxy`'s business on each Node.
+Any annotation change triggers a full `EnsureLoadBalancer`, including a change to a key no provider reads. That makes an annotation the way to force a sync by hand. `spec.selector` and labels are not on the list.
 
-Failed syncs go back on the queue with a per-Service backoff that starts at 5s and doubles up to 300s. `--concurrent-service-syncs` sets the number of workers and defaults to 1. With the default, a provider whose `EnsureLoadBalancer` blocks for minutes while the cloud provisions holds up every Service behind it, deletions included.
+Nothing re-ensures a load balancer on a timer. The Service handler asks its informer for a resync every 30s, but a resync hands the handler the same stored object as old and new, so `needsUpdate` is `false`. A listener deleted in the cloud console stays deleted until a field on the list changes, the CCM restarts or leadership moves.
 
-Node changes use a second queue with a single worker. `--node-sync-period` still parses, and its deprecation message reads "This flag is currently no-op and will be deleted."
+The resync re-queues one kind of Service: one for which `needsCleanup` is `true`. A Service stuck in `Terminating` is retried about every 30s, whatever its backoff says.
+
+### Workers, retries and the Node queue
+
+The controller has two queues with separate workers.
+
+![Two columns. Left: Service events feed the Service queue, whose workers, one by default, call EnsureLoadBalancer or EnsureLoadBalancerDeleted. Right: Node events feed the Node queue, whose single worker calls UpdateLoadBalancer for every cached Service whose Node set changed. A dashed arrow shows a failed update going back to the Service queue. No lock ties the two columns together.](./images/service-lb-two-queues.svg)
+
+*A failed `UpdateLoadBalancer` comes back as a full `EnsureLoadBalancer`.*
+
+**The Service queue** has `--concurrent-service-syncs` workers, 1 by default, and a worker is held for the whole provider call. With the default, an `EnsureLoadBalancer` that blocks for minutes while the cloud provisions holds up every Service behind it, deletions included. A failed sync returns to the queue with a per-Service backoff that starts at 5s and doubles up to 300s. A `RetryError` replaces that delay with its own.
+
+A CCM start refills that queue. The informer delivers each existing Service as an add, so a new leader runs a full `EnsureLoadBalancer` for every LoadBalancer Service without a class. A burst of `EnsuringLoadBalancer` and `EnsuredLoadBalancer` events after a restart is that pass, and with one worker a new Service waits behind it.
+
+**The Node queue** has one worker. Each Node event is one key, and each key is one pass over every cached Service. The pass compares each Service's Node set with the one last sent, by Node name and `spec.providerID`, and skips Services whose set is unchanged. The rest get `UpdateLoadBalancer`, up to `--concurrent-service-syncs` at a time. A Service whose update fails goes on the Service queue.
+
+No lock ties the two paths together. Even with one Service worker, a provider can see `EnsureLoadBalancer` and `UpdateLoadBalancer` for the same Service at the same time. `UpdateLoadBalancer` gets the Service as cached at its last sync, and `context.TODO()` in place of the controller's context.
 
 ## Which Nodes become backends
 
-The provider does not pick the Nodes. `EnsureLoadBalancer` and `UpdateLoadBalancer` receive every Node that passes three predicates:
-
-- **Not being deleted.** The Node has no deletion timestamp.
-- **Not excluded by label.** The value of the label below is parsed as a boolean. `true` excludes the Node, and so does a value that does not parse, the empty string included. `false` keeps the Node in.
-- **Not tainted `ToBeDeletedByClusterAutoscaler`.** Cluster Autoscaler adds that taint before it removes a Node. [Inside Cluster Autoscaler and Karpenter](/blog/inside-cluster-autoscaler-and-karpenter/) covers that side.
+The shared controller picks the candidate set, and a CCM provider can only narrow it. `EnsureLoadBalancer` and `UpdateLoadBalancer` receive every Node that passes three predicates. One of them reads this label:
 
 ```text
 node.kubernetes.io/exclude-from-external-load-balancers
 ```
 
-`Ready` is not on the list. The file defines a `nodeReadyPredicate`, and no code path in the controller calls it. A `NotReady` Node stays registered, and the cloud load balancer's health check decides whether it gets traffic.
+- **Not being deleted.** The Node has no deletion timestamp.
+- **Not excluded by the label.** The value is parsed as a boolean. `true` excludes the Node, and so does a value that does not parse, the empty string included. `false` keeps the Node in.
+- **Not tainted `ToBeDeletedByClusterAutoscaler`.** Cluster Autoscaler adds that taint before it removes a Node.
 
-The events that trigger a Node sync are a different, shorter list: a Node is added, a Node is deleted, its exclude label changes, or its `spec.providerID` changes. The autoscaler taint filters the set and does not trigger a sync. Per the source comment, "if any other situation causes an LB sync, tainted nodes will be excluded at that time". That other situation is usually the Node's own deletion.
+The `mark-control-plane` phase of `kubeadm` ([Inside Cluster API and kubeadm](/blog/inside-cluster-api-and-kubeadm/)) puts the label, with an empty value, on every control plane Node. The controller has no control plane predicate, so the label is what keeps `kubeadm` control plane Nodes out. Karpenter sets the label to `karpenter` on a Node it is draining, a value that does not parse. [Inside Cluster Autoscaler and Karpenter](/blog/inside-cluster-autoscaler-and-karpenter/) covers when each autoscaler marks a Node.
 
-On a Node sync the controller compares each Service's new Node set with the one it last sent, by Node name and `providerID`. Services whose set is unchanged are skipped, and the rest get `UpdateLoadBalancer`, up to `--concurrent-service-syncs` at a time.
+The parsing arrived in `k8s.io/cloud-provider` `v0.34.0`. Before that, the label's presence excluded the Node whatever its value. The Azure provider still works that way in `v1.37.7`, so `false` does not bring a Node back on Azure. Removing the label is the one spelling that means "include" everywhere.
+
+Providers narrow the set further. AWS drops Nodes with an empty or unparsable `spec.providerID` and applies its `target-node-labels` annotation. Azure drops control plane Nodes (`excludeMasterFromStandardLB`, default `true`) and Nodes it does not manage. OCI applies the label selector in `oci.oraclecloud.com/node-label-selector`.
+
+`Ready` is not a predicate. [KEP-3458](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/3458-remove-transient-node-predicates-from-service-controller), stable in v1.30, removed it, and the `nodeReadyPredicate` left in the file is never called. A `NotReady` Node stays registered, and the cloud load balancer's health check decides whether it gets traffic.
+
+A Node sync has four triggers: a Node is added, a Node is deleted, the label predicate's result changes, or `spec.providerID` changes. The autoscaler taint filters the set and does not trigger a sync. A tainted Node leaves the backend set at the next sync that something else causes. Karpenter's label does trigger one.
+
+What drains a tainted Node sooner is the health check, where the provider probes `kube-proxy`. Its `/healthz` on port 10256 answers 503 once the Node carries the taint or a deletion timestamp. Under `externalTrafficPolicy: Cluster` the GCP and OCI providers probe that port. The AWS and Azure providers probe the Service's NodePort by default, which says nothing about the taint, and offer the 10256 probe as a cloud config option.
+
+The controller never watches pods. `kube-proxy` stops sending to a pod that is not ready, and the cloud load balancer's backend list does not change.
 
 ## Service fields that shape the load balancer
 
-Seven fields in the Service API change what gets built. The shared controller decides on one of them, and the provider or `kube-proxy` reads the rest.
+Most Service fields pass through the shared controller to the CCM provider, which reads them in its own way. The cloud's firewall or security group rules come from `spec.loadBalancerSourceRanges`, and with nothing set the shared helper returns `0.0.0.0/0`. The AWS provider rejects the deprecated `spec.loadBalancerIP` with "LoadBalancerIP cannot be specified for AWS ELB", and skips a port that has no NodePort because `spec.allocateLoadBalancerNodePorts` is `false`. Two fields matter more, because `kube-proxy` on each Node reads them too.
 
-- **`spec.loadBalancerClass`** (stable since v1.24). The one field the controller itself reads. When it is set, `wantsLoadBalancer` is `false` and the Service never reaches the provider. It cannot be changed once set.
-- **`spec.externalTrafficPolicy`** with **`spec.healthCheckNodePort`**. `Local` makes the API allocate a health check port. `kube-proxy` on every Node serves `/healthz` on it: 200 when the Node has a local endpoint for the Service, 503 when it has none. The provider has to point the cloud's health check at that port. All four providers below do, through the shared helper `GetServiceHealthCheckPathPort`.
-- **`spec.allocateLoadBalancerNodePorts`**. `false` stops NodePort allocation, for implementations that send traffic straight to pods. A provider that needs NodePorts has nothing to forward to. The AWS provider logs "Ignoring port without NodePort defined" and skips the port.
-- **`spec.loadBalancerSourceRanges`**. The provider turns it into the cloud's firewall or security group rules. With nothing set, the shared helper returns `0.0.0.0/0`.
-- **`spec.loadBalancerIP`**. Deprecated in v1.24. The API comment reads "This field was under-specified and its meaning varies across implementations." The AWS provider rejects it with "LoadBalancerIP cannot be specified for AWS ELB". The Azure provider reads it only when its own IP annotation is absent.
-- **`status.loadBalancer.ingress[].ipMode`** ([KEP-1860](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/1860-kube-proxy-IP-node-binding), stable since v1.32). The provider sets it in the status it returns. `VIP` is the default: packets reach the Node still addressed to the load balancer's IP, and `kube-proxy` handles that IP on the Node. With `Proxy`, packets arrive addressed to the Node or the pod, and `kube-proxy` leaves the IP to the load balancer.
+- **`spec.externalTrafficPolicy`** with **`spec.healthCheckNodePort`**. `Local` makes the API allocate a health check port. `kube-proxy` on every Node serves `/healthz` on it: 200 when the Node has a local endpoint for the Service and `kube-proxy` is healthy, 503 otherwise. The provider has to point the cloud's health check at that port, and all four below do, through the shared helper `GetServiceHealthCheckPathPort`.
+- **`status.loadBalancer.ingress[].ipMode`** ([KEP-1860](https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/1860-kube-proxy-IP-node-binding), stable since v1.32). The provider sets it in the status it returns, next to an `ip`. `VIP` is the default: `kube-proxy` programs the load balancer's IP on every Node, so in-cluster traffic to that IP never reaches the load balancer. With `Proxy`, for a cloud that delivers packets addressed to the Node or the pod, `kube-proxy` skips the address and in-cluster clients go through the load balancer.
 
-![Two panels showing the data path of a LoadBalancer Service. Under externalTrafficPolicy Cluster the load balancer sends to any Node that passes its health check, and kube-proxy on a Node without a pod forwards to a pod on another Node and rewrites the source address. Under externalTrafficPolicy Local the load balancer health checks spec.healthCheckNodePort on every Node, a Node without a local pod answers 503, a Node with one answers 200, traffic goes only to that Node and the pod sees the client's source address.](./images/service-lb-traffic-policy.svg)
+![Two panels. Under externalTrafficPolicy Cluster the load balancer sends to any Node that passes its health check, on a NodePort or on kube-proxy port 10256. On a Node without a pod, kube-proxy forwards to another Node and rewrites the source address. Under Local the load balancer health checks spec.healthCheckNodePort. A Node without a local pod answers 503, a Node with one answers 200 and gets the traffic, and the pod sees the client's source address.](./images/service-lb-traffic-policy.svg)
 
 *The controller passes the same Node list under both policies. The health check is what narrows it under `Local`.*
 
 ## How four providers implement it
 
-The five methods are the same everywhere, and what they build is not. Each entry below is what the provider's source does at the version named.
+The five methods are the same everywhere, and what they build is not. Each entry gives the resource, the backends, the status address and any lock the CCM provider takes.
 
-- **AWS** (`cloud-provider-aws` `v1.38.0`). A Classic Load Balancer by default, and a Network Load Balancer with the type annotation set to `nlb`. Backends are instances on the Service's NodePort. The address is a hostname. The values `external` and `nlb-ip` make every method step aside, with `ImplementedElsewhere` from the two that can return it. That is how a Service is handed to [`aws-load-balancer-controller`](https://kubernetes-sigs.github.io/aws-load-balancer-controller/) (`v3.8.0` docs). That controller also claims Services whose `spec.loadBalancerClass` is `service.k8s.aws/nlb`, and it can register pod IPs as targets.
-- **Azure** (`cloud-provider-azure` `v1.37.7`). A Standard SKU Azure Load Balancer shared by the cluster's Services, named after `--cluster-name` by default, with a second one suffixed `-internal`. The backend pool holds the VMs' network interfaces by default. Rules use a floating IP by default, so packets reach the Node addressed to the load balancer's IP and the Service port, not the NodePort. All three mutating methods take one lock, so a higher `--concurrent-service-syncs` does not run them in parallel.
-- **GCP** (`cloud-provider-gcp` at commit `32874fd0d904`). An external load balancer is a forwarding rule, a target pool of instances, a firewall rule and a static IP. An internal one uses instance groups behind a backend service. Under `Cluster` the health check targets `kube-proxy` on port 10256. On a new external Service, the annotation `cloud.google.com/l4-rbs: enabled` makes the provider return `ImplementedElsewhere`. The binary also registers `gke-service-lb-controller`, off by default, which handles only Services with one of two legacy classes.
-- **OCI** (`oci-cloud-controller-manager` `v1.36.0`). An OCI Load Balancer by default and a Network Load Balancer with the type annotation set to `nlb`. Backends are Node internal IPs on the NodePort. It is the only one of the four that sets `ipMode`, from the annotation `oci.oraclecloud.com/ingress-ip-mode`. `loadBalancer.disabled` in the cloud config makes `LoadBalancer()` return `false`.
+- **AWS** (`cloud-provider-aws` `v1.38.0`). A Classic Load Balancer, or a Network Load Balancer with the type annotation set to `nlb`. Backends: instances on the Service's NodePort. Status: a hostname, so no `ipMode`.
+- **Azure** (`cloud-provider-azure` `v1.37.7`). Rules on a Standard SKU Azure Load Balancer shared by the cluster's Services and named after `--cluster-name` by default, with a second one suffixed `-internal`. Backends: the VMs' network interfaces. Rules use a floating IP by default, so packets reach the Node addressed to the load balancer's IP and the Service port, not the NodePort. Status: an IP. Lock: one for all three mutating methods, so a higher `--concurrent-service-syncs` does not run them in parallel.
+- **GCP** (`cloud-provider-gcp` at commit `32874fd0d904`). External: a forwarding rule, a target pool of instances, a firewall rule and a static IP. Internal: instance groups behind a backend service. Status: an IP.
+- **OCI** (`oci-cloud-controller-manager` `v1.36.0`). An OCI Load Balancer, or a Network Load Balancer with the type annotation set to `nlb`. Backends: Node internal IPs on the NodePort. Status: an IP, with `ipMode` from the annotation `oci.oraclecloud.com/ingress-ip-mode`. No other provider here sets it. Lock: one per Service, not waited for. A second call for the same Service fails with "An operation for the service is already in progress." and is retried. `loadBalancer.disabled` in the cloud config makes `LoadBalancer()` return `false`.
 
-The annotations those entries refer to, with the cloud config key that changes Azure's backend type:
+The annotations and cloud config keys this post refers to:
 
 ```text
 # AWS: nlb, or external / nlb-ip to hand the Service off
 service.beta.kubernetes.io/aws-load-balancer-type: nlb
 service.beta.kubernetes.io/aws-load-balancer-internal: "true"
+service.beta.kubernetes.io/aws-load-balancer-target-node-labels: pool=edge
 # Azure
 service.beta.kubernetes.io/azure-load-balancer-internal: "true"
-service.beta.kubernetes.io/azure-load-balancer-ipv4: 10.0.0.10
 service.beta.kubernetes.io/azure-disable-load-balancer-floating-ip: "true"
 # Azure cloud config: nodeIPConfiguration (default), nodeIP, podIP
 loadBalancerBackendPoolConfigurationType: nodeIPConfiguration
+# Cloud config on AWS (value Shared) and Azure (value shared): probe 10256
+clusterServiceLoadBalancerHealthProbeMode: shared
 # GCP
 networking.gke.io/load-balancer-type: Internal
 # GCP legacy classes, set in spec.loadBalancerClass
 networking.gke.io/l4-regional-external-legacy
 networking.gke.io/l4-regional-internal-legacy
-# OCI
-oci.oraclecloud.com/load-balancer-type: nlb
+# OCI Load Balancer (the default type)
 service.beta.kubernetes.io/oci-load-balancer-internal: "true"
+# OCI Network Load Balancer
+oci.oraclecloud.com/load-balancer-type: nlb
+oci-network-load-balancer.oraclecloud.com/internal: "true"
 ```
 
-All four put Nodes behind the load balancer and rely on `kube-proxy` for the last hop. Azure's config comment marks its `podIP` backend type as "not supported yet". Pod IP backends need pods with addresses from the cloud's own network. The AWS controller's docs list that as a prerequisite for its `ip` target type. [Inside pod networking on a cloud](/blog/inside-pod-networking-on-a-cloud/) covers which network models give pods such addresses.
+By default all four put Nodes behind the load balancer and rely on `kube-proxy` for the last hop. The Azure provider at `v1.37.7` accepts the `podIP` backend type when `serviceGatewayEnabled: true` and `loadBalancerSku: service` are set with it, and fails to initialise on a partial combination. Its config comment still says "not supported yet". Pod IP backends need pods with addresses from the cloud's own network, and [Inside pod networking on a cloud](/blog/inside-pod-networking-on-a-cloud/) covers which network models provide them.
 
-Nothing validates an annotation written for another cloud or another controller. For an internal load balancer on AWS, the kubernetes.io Service page shows the annotation `aws-load-balancer-scheme` with the value `internal`. `cloud-provider-aws` `v1.38.0` has no code that reads that key. It belongs to `aws-load-balancer-controller`, and the CCM reads `aws-load-balancer-internal`. A Service that carries only the `scheme` annotation and is reconciled by the CCM is not internal.
+Nothing validates an annotation written for another cloud, another controller or another load balancer type. For an internal load balancer on AWS, the kubernetes.io Service page shows the annotation `aws-load-balancer-scheme` with the value `internal`. That key belongs to `aws-load-balancer-controller`. `cloud-provider-aws` `v1.38.0` has no code that reads it and reads `aws-load-balancer-internal`. A Service that carries only the `scheme` annotation and is reconciled by the CCM is not internal. OCI has the same trap inside one provider: an `nlb` Service that carries only the `service.beta.kubernetes.io` key is public.
 
-## What this controller leaves to others
+## What a cloud has to write
 
-The controller handles one kind of object, and the work around it belongs to other components:
+A new CCM provider implements the five methods. The calling code is stricter than their comments, and in one place it contradicts them.
 
-- **Ingress and Gateway API.** Layer 7 routing needs a separate controller per cloud.
-- **DNS.** The controller writes an IP or a hostname to the Service status and creates no record for it.
-- **Pods and endpoints.** It watches Services and Nodes only. `kube-proxy` on the Nodes stops sending to a pod that is not ready, and the cloud load balancer's backend list does not change.
+- **Not found is `(nil, false, nil)`.** The interface comment says `GetLoadBalancer` "must return a NotFound error". The tear down path treats any error from it as a failed sync and keeps the finalizer, so a provider that follows the comment blocks every delete. The AWS and OCI providers return `nil, false, nil`.
+- **Never return an empty status.** A status with no ingress entries is accepted. The controller records `EnsuredLoadBalancer`, finds nothing to patch and forgets the key. Nothing retries, and the Service shows `<pending>` until its next change.
+- **`RetryError` works from `EnsureLoadBalancer` only.** That path wraps the error with `%w` and the delete path with `%v`, so the same value from `EnsureLoadBalancerDeleted` gets exponential backoff. Every retry also emits a `Warning` event `SyncLoadBalancerFailed`, so an alert on that reason fires during normal provisioning. None of the four providers above calls `api.NewRetryError`.
+- **`UpdateLoadBalancer` can come first, or overlap.** The controller caches the Service and its Node set before the provider call. A Node event during a slow or failed create brings an update for a load balancer that does not exist yet. On an error the controller asks `GetLoadBalancer` and drops the error when `exists` is `false`. A provider needs its own lock per Service.
+- **Delete before stepping aside.** The interface comment forbids `ImplementedElsewhere` from `EnsureLoadBalancerDeleted`. The controller tolerates it, removes the finalizer and records `DeletedLoadBalancer`. Whatever the provider built for that Service stays in the cloud.
 
 ## When it does not work
 
 These checks follow from the code paths above. I have not run them against a broken cluster for this post.
 
 ```bash
-# What did the controller last say about this Service?
+# The controller's events for this Service
 kubectl describe service web
 
 # Every failed sync in the cluster
 kubectl get events -A --field-selector reason=SyncLoadBalancerFailed
 
-# Is another implementation supposed to own it?
+# The class, if another implementation owns the Service
 kubectl get service web -o jsonpath='{.spec.loadBalancerClass}'
 
-# Which Nodes carry the exclude label?
-kubectl get nodes -l node.kubernetes.io/exclude-from-external-load-balancers
+# The UID the cloud resource's name is built from
+kubectl get service web -o jsonpath='{.metadata.uid}'
+
+# Nodes that carry the exclude label, with its value
+L=node.kubernetes.io/exclude-from-external-load-balancers
+kubectl get nodes -l "$L" -L "$L"
+
+# The taint keys on one Node
+kubectl get node <name> -o jsonpath='{.spec.taints[*].key}'
+
+# What kube-proxy answers to a health check under Cluster
+curl -i http://<node-ip>:10256/healthz
+
+# What it answers for one Service under Local
+curl -i http://<node-ip>:<healthCheckNodePort>/healthz
 ```
 
-- **`<pending>` and no events.** Nothing picked the Service up. Either no CCM runs, `--controllers` excludes `service`, the provider declined load balancers (search the CCM log for `Failed to start service controller`), or `spec.loadBalancerClass` names a class no installed controller watches. The field is immutable, so the fix for the last case is a new Service.
-- **`<pending>` after `EnsuringLoadBalancer`, with no later event.** The call is still running, or the provider returned `ImplementedElsewhere` and the controller it deferred to is not installed.
-- **`<pending>` with `SyncLoadBalancerFailed`.** The message is "Error syncing load balancer: failed to ensure load balancer:" followed by the provider's error, verbatim. A quota limit or a missing permission surfaces here. The CCM log has `error processing service` with the key.
-- **A Service stuck in `Terminating`.** The finalizer is still on it. With a running CCM there is a `SyncLoadBalancerFailed` event whose message contains "failed to delete load balancer" or "failed to check if load balancer exists before cleanup". With no CCM there is no event at all. Removing the finalizer by hand frees the Service and leaves the cloud load balancer behind.
-- **Traffic reaches a `NotReady` Node.** That Node is still a backend by design. Look at the health check the provider configured. Under `Cluster`, the AWS and Azure providers default to probing the Service's NodePort and offer a shared probe of `kube-proxy` on port 10256 as a cloud config option.
-- **One slow Service delays the others.** `--concurrent-service-syncs` is 1. Raise it, unless the provider serializes its own calls as Azure's does.
-- **`UnAvailableLoadBalancer`.** The Node set was empty after the three predicates. For an external load balancer the GCE provider then fails the sync with "cannot EnsureLoadBalancer() with no hosts".
-- **`UpdateLoadBalancerFailed`.** A Node change could not be pushed to one Service's load balancer. The message lists the Node names.
-- **An annotation has no effect.** It is spelled for another cloud or another controller, and no component reports that.
+**No address**, in order of how far the sync got:
 
-The controller registers four metrics, all alpha:
+- **`<pending>` and no events.** Nothing picked the Service up: no CCM runs, or one of the cases in [Who reconciles a Service](#who-reconciles-a-service) applies. Search the CCM log for `Failed to start service controller`. A class that no installed controller watches is fixed by a new Service, or by a round trip through another type.
+- **`<pending>` after `EnsuringLoadBalancer`, with no later event.** The call is still running, or the CCM provider returned `ImplementedElsewhere` and the controller it deferred to is not installed.
+- **`<pending>` with `SyncLoadBalancerFailed`.** The message is "Error syncing load balancer: failed to ensure load balancer:" followed by the provider's error, verbatim. A quota limit or a missing cloud permission surfaces here. "failed to add load balancer cleanup finalizer" is the controller's own patch failing, before any cloud call: check its RBAC.
+- **`<pending>` with `EnsuredLoadBalancer`.** The provider returned a status with no ingress entries.
+
+**Will not delete.** The finalizer is still on the Service. With a running CCM there is a `SyncLoadBalancerFailed` event that names one of the three tear down steps. With no CCM there is no event at all. Removing the finalizer by hand frees the Service and leaves the cloud load balancer behind.
+
+**Has an address, wrong backends:**
+
+- **Traffic reaches a `NotReady` or draining Node.** That Node is still a backend by design. Look at which health check the provider configured under `Cluster`.
+- **`UnAvailableLoadBalancer`.** This `Warning` event means the Node set was empty after the three predicates, as on a `kubeadm` cluster with only control plane Nodes. `EnsureLoadBalancer` is still called, with zero Nodes. For an external load balancer the GCP provider then fails the sync with "cannot EnsureLoadBalancer() with no hosts".
+- **`UpdateLoadBalancerFailed`.** A Node change could not be pushed to one Service's load balancer. The message lists up to 20 Node names, the total count and the provider's error.
+
+**One slow Service delays the others.** `--concurrent-service-syncs` is 1. Raise it, as OCI's example manifest does with `--concurrent-service-syncs=3`, unless the provider serializes its own calls as Azure's does.
+
+To find the cloud resource behind an event, start from the Service UID. `cloudprovider.DefaultLoadBalancerName` is `a` plus the UID without dashes, cut to 32 characters. AWS and GCP use it as the load balancer's name, and AWS adds the tag `kubernetes.io/service-name` with `<namespace>/<name>`. On Azure it prefixes the Service's rules on the shared load balancer. OCI names a Load Balancer after the UID and a Network Load Balancer `<namespace>/<name>/<uid>`. In the CCM log, a failed sync is `error processing service` with the key. At `--v=2`, a create or update starts with `Ensuring load balancer for service`.
+
+The controller registers four metrics of its own, all alpha, and all four measure the Node-driven path:
 
 ```text
 service_controller_loadbalancer_sync_total
@@ -231,14 +298,22 @@ service_controller_nodesync_latency_seconds
 service_controller_update_loadbalancer_host_latency_seconds
 ```
 
-All four measure the Node-driven path. The shared controller has no metric for how long `EnsureLoadBalancer` takes or how often it fails, so the events are the signal to alert on.
+The Service path shows up in the work queue metrics, because the queue is named `service`. The AWS, Azure and GCP binaries import the package that registers them:
+
+```text
+workqueue_work_duration_seconds{name="service"}
+workqueue_retries_total{name="service"}
+workqueue_longest_running_processor_seconds{name="service"}
+```
+
+The first is the time one sync takes. Its largest bucket is 10s, so a longer provider call lands in `+Inf`. The second rises on every failed sync and every `RetryError`. The third shows a worker stuck in one call.
 
 ## Where each reader goes next
 
-The sync loop, the Node predicates and the events are the same code under every provider. What each reader does with that differs.
+The loop is one code path under every CCM provider, so each reader's next step is on their own side of the interface.
 
-- **Platform teams.** Keep one list per cloud of the annotations in use, set `--concurrent-service-syncs` above 1 where the provider allows it, and alert on `SyncLoadBalancerFailed`. Then read [Inside pod networking on a cloud](/blog/inside-pod-networking-on-a-cloud/) to see whether pod IP backends are an option on each cloud.
-- **Neoclouds.** Make `EnsureLoadBalancer` idempotent and return `api.RetryError` while the cloud provisions. Return `nil` from `EnsureLoadBalancerDeleted` for a load balancer that is already gone, and point the health check at `spec.healthCheckNodePort` under `Local`. [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) shows how the provider package becomes a binary.
-- **Hyperscaler engineers.** When a Service behaves differently across clouds, the difference is in the provider's five methods or in a second controller, not in the loop. [Inside Cluster Autoscaler and Karpenter](/blog/inside-cluster-autoscaler-and-karpenter/) covers the taint that this controller filters on.
+- **Platform teams.** Keep one list per cloud of the annotations in use and of which controller owns each Service, and alert on `SyncLoadBalancerFailed`. Then read [Inside pod networking on a cloud](/blog/inside-pod-networking-on-a-cloud/) to see whether pod IP backends are an option on each cloud.
+- **Neoclouds.** Work through the list in [What a cloud has to write](#what-a-cloud-has-to-write) before the first `EnsureLoadBalancer` reaches a real cloud API. [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) shows how the provider package becomes a binary.
+- **Hyperscaler engineers.** Check whether the provider returns `ImplementedElsewhere` from `EnsureLoadBalancerDeleted`, as the GCP provider does. Check whether it carries its own copy of the loop, as `cloud-provider-gcp` does under `pkg/controller/service`. [Inside Cluster Autoscaler and Karpenter](/blog/inside-cluster-autoscaler-and-karpenter/) covers who sets the taint and the label this controller filters on.
 
-The names in this post were checked against `k8s.io/cloud-provider` `v0.38.0`, `k8s.io/api` `v0.38.0`, `cloud-provider-aws` `v1.38.0`, `cloud-provider-azure` `v1.37.7`, `cloud-provider-gcp` at commit `32874fd0d904`, `oci-cloud-controller-manager` `v1.36.0`, the `aws-load-balancer-controller` `v3.8.0` docs and the kubernetes.io Service docs on 2026-12-24. Nothing here was run on a live cluster for this post. If a provider behaves differently from what is described, I'd like to hear about it in `#sig-cloud-provider` on Kubernetes Slack.
+The names in this post were checked against `k8s.io/cloud-provider` `v0.38.0`, `k8s.io/api` `v0.38.0`, Kubernetes `v1.38.0`, Karpenter `v1.16.0`, `cloud-provider-aws` `v1.38.0`, `cloud-provider-azure` `v1.37.7`, `cloud-provider-gcp` at commit `32874fd0d904`, `oci-cloud-controller-manager` `v1.36.0`, the `aws-load-balancer-controller` `v3.8.0` docs and the kubernetes.io Service docs on 2026-12-26. Nothing here was run on a live cluster for this post. If a provider behaves differently from what is described, I'd like to hear about it in `#sig-cloud-provider` on Kubernetes Slack.

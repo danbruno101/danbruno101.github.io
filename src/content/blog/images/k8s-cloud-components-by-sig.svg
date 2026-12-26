@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="632" viewBox="0 0 720 632" role="img" aria-labelledby="t d">
 <title id="t">Which SIG owns which of the eight components</title>
-<desc id="d">SIG Cloud Provider: the cloud controller manager&#x27;s node controllers and service controller, the API server network proxy and the kubelet credential provider. SIG Cluster Lifecycle: Cluster API and kubeadm. Outside the Kubernetes SIGs: the CNI plugin. SIG Storage and SIG Cloud Provider: the CSI driver and sidecars. SIG Autoscaling: Cluster Autoscaler and Karpenter.</desc>
+<desc id="d">SIG Cloud Provider: the cloud controller manager&#x27;s node controllers and Service controller, the API server network proxy and the kubelet credential provider. SIG Cluster Lifecycle: Cluster API and kubeadm. Outside the Kubernetes SIGs: the CNI plugin. SIG Storage and SIG Cloud Provider: the CSI driver and sidecars. SIG Autoscaling: Cluster Autoscaler and Karpenter.</desc>
 <style>
 .bg{fill:#ffffff}
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
@@ -67,13 +67,13 @@ text{fill:#e5e7eb}
 <text x="70" y="129" class="b">Node identity and cleanup</text>
 <rect class="pill" x="44" y="140" width="165.0" height="22" rx="5"/>
 <text x="54" y="155" class="m">CCM node controllers</text>
-<text x="44" y="178" class="s mu">providerID, zone labels, deletes gone Nodes.</text>
+<text x="44" y="178" class="s mu">spec.providerID, zone labels, deletes gone Nodes.</text>
 <rect class="box" x="366" y="100" width="322" height="88" rx="8"/>
 <circle class="num" cx="388" cy="124" r="9"/>
 <text x="388" y="128" class="numt" text-anchor="middle">3</text>
 <text x="406" y="129" class="b">Load balancers</text>
 <rect class="pill" x="380" y="140" width="179.5" height="22" rx="5"/>
-<text x="390" y="155" class="m">CCM service controller</text>
+<text x="390" y="155" class="m">CCM Service controller</text>
 <text x="380" y="178" class="s mu">A type: LoadBalancer Service gets an address.</text>
 <line class="ln" x1="191.0" y1="188" x2="191.0" y2="202"/>
 <line class="ln" x1="527.0" y1="188" x2="527.0" y2="202"/>

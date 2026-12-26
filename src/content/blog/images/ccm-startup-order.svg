@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="520" viewBox="0 0 720 520" role="img" aria-labelledby="t d">
+<title id="t">What a cloud controller manager does at start, in order</title>
+<desc id="d">Every replica runs the provider factory, starts its HTTPS server and joins the leader election. Only the replica that wins the Lease calls Initialize on the provider, runs each controller&#x27;s init function and starts the informers. Each step is shown with the log line or exit it produces.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="520"/>
+<text x="16" y="26" class="b">Step</text>
+<text x="378" y="26" class="b">What the log shows</text>
+<rect class="core" x="16" y="38" width="688" height="232" rx="10"/>
+<text x="32" y="60" class="b">Every replica</text>
+<rect class="box" x="28" y="70" width="664" height="74" rx="6"/>
+<circle class="num" cx="48" cy="90" r="9"/>
+<text x="48" y="94" class="numt" text-anchor="middle">1</text>
+<text x="66" y="94" class="b">Provider factory runs</text>
+<text x="66" y="112" class="s mu">cloudInitializer, before the election</text>
+<text x="378" y="94" class="m">Cloud provider could not be initialized</text>
+<text x="378" y="111" class="m">Cloud provider is nil</text>
+<text x="378" y="128" class="m">no ClusterID found</text>
+<rect class="box" x="28" y="152" width="664" height="50" rx="6"/>
+<circle class="num" cx="48" cy="172" r="9"/>
+<text x="48" y="176" class="numt" text-anchor="middle">2</text>
+<text x="66" y="176" class="b">HTTPS server starts</text>
+<text x="66" y="194" class="s mu">--secure-port, default 10258</text>
+<text x="378" y="176" class="m">/healthz  /metrics  /configz</text>
+<rect class="box" x="28" y="210" width="664" height="50" rx="6"/>
+<circle class="num" cx="48" cy="230" r="9"/>
+<text x="48" y="234" class="numt" text-anchor="middle">3</text>
+<text x="66" y="234" class="b">Leader election</text>
+<text x="66" y="252" class="s mu">Lease kube-system/cloud-controller-manager</text>
+<text x="378" y="234" class="s mu">standbys wait here</text>
+<line class="ln" x1="360" y1="272" x2="360" y2="288" marker-end="url(#a)"/>
+<rect class="cp" x="16" y="290" width="688" height="214" rx="10"/>
+<text x="32" y="312" class="b cpt">The leader only</text>
+<rect class="box" x="28" y="322" width="664" height="50" rx="6"/>
+<circle class="num" cx="48" cy="342" r="9"/>
+<text x="48" y="346" class="numt" text-anchor="middle">4</text>
+<text x="66" y="346" class="b">cloud.Initialize, then SetInformers</text>
+<text x="66" y="364" class="s mu">the provider gets its Kubernetes clients</text>
+<text x="378" y="346" class="s mu">a provider&#x27;s own goroutines start here</text>
+<rect class="box" x="28" y="380" width="664" height="58" rx="6"/>
+<circle class="num" cx="48" cy="400" r="9"/>
+<text x="48" y="404" class="numt" text-anchor="middle">5</text>
+<text x="66" y="404" class="b">Each controller&#x27;s init function</text>
+<text x="66" y="422" class="s mu">one per entry in the controller map</text>
+<text x="378" y="404" class="m">Started &quot;cloud-node-controller&quot;</text>
+<text x="378" y="421" class="m">Skipping &quot;node-route-controller&quot;</text>
+<rect class="box" x="28" y="446" width="664" height="50" rx="6"/>
+<circle class="num" cx="48" cy="466" r="9"/>
+<text x="48" y="470" class="numt" text-anchor="middle">6</text>
+<text x="66" y="470" class="b">Informers start, controllers run</text>
+<text x="66" y="488" class="s mu">until the Lease cannot be renewed</text>
+<text x="378" y="470" class="m">leaderelection lost  (exit code 1)</text>
+</svg>

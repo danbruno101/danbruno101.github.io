@@ -52,7 +52,7 @@ text{fill:#e5e7eb}
 <rect class="bg" width="720" height="592"/>
 <rect class="box" x="16" y="14" width="688" height="164" rx="10"/>
 <text x="32" y="37" class="b">Controller Deployment</text>
-<text x="688" y="37" class="s mu" text-anchor="end">ebs-csi-controller in kube-system, one leader per sidecar</text>
+<text x="688" y="37" class="s mu" text-anchor="end">ebs-csi-controller in kube-system, a leader per csi-* sidecar</text>
 <rect class="core" x="28" y="50" width="124" height="30" rx="6"/>
 <text x="90" y="70" class="m" text-anchor="middle">csi-provisioner</text>
 <rect class="core" x="160" y="50" width="124" height="30" rx="6"/>

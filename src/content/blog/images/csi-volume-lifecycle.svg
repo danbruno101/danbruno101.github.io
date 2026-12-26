@@ -101,12 +101,12 @@ text{fill:#e5e7eb}
 <line class="ln" x1="442" y1="445.0" x2="464" y2="445.0" marker-end="url(#a)"/>
 <rect class="cp" x="468" y="418" width="236" height="54" rx="8"/>
 <text x="480" y="442" class="m">ControllerPublishVolume</text>
-<text x="480" y="461" class="s mu">disk attached to the instance</text>
+<text x="480" y="461" class="s mu">disk attached to the VM</text>
 <rect class="core" x="16" y="481" width="424" height="54" rx="8"/>
 <circle class="num" cx="36" cy="501" r="9"/>
 <text x="36" y="505" class="numt" text-anchor="middle">8</text>
 <text x="54" y="505" class="b">kubelet</text>
-<text x="117.80000000000001" y="505" class="s mu">stages the volume once per Node</text>
+<text x="117.80000000000001" y="505" class="s mu">waits for Node status.volumesAttached, then stages</text>
 <text x="54" y="524" class="m xs mu">.../kubernetes.io/csi/&lt;driver&gt;/&lt;hash&gt;/globalmount</text>
 <line class="ln" x1="442" y1="508.0" x2="464" y2="508.0" marker-end="url(#a)"/>
 <rect class="cp" x="468" y="481" width="236" height="54" rx="8"/>
