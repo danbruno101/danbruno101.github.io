@@ -52,7 +52,7 @@ text{fill:#e5e7eb}
 <rect class="bg" width="720" height="592"/>
 <rect class="box" x="16" y="14" width="688" height="164" rx="10"/>
 <text x="32" y="37" class="b">Controller Deployment</text>
-<text x="688" y="37" class="s mu" text-anchor="end">ebs-csi-controller in kube-system, one leader per sidecar</text>
+<text x="688" y="37" class="s mu" text-anchor="end">ebs-csi-controller in kube-system, a leader per csi-* sidecar</text>
 <rect class="core" x="28" y="50" width="124" height="30" rx="6"/>
 <text x="90" y="70" class="m" text-anchor="middle">csi-provisioner</text>
 <rect class="core" x="160" y="50" width="124" height="30" rx="6"/>
@@ -71,7 +71,7 @@ text{fill:#e5e7eb}
 <text x="486" y="74" class="m">ebs-plugin controller</text>
 <text x="486" y="96" class="s mu">Identity + Controller services</text>
 <text x="28" y="142" class="s">One Unix socket in an emptyDir, mounted into every container:</text>
-<text x="28" y="161" class="m xs mu">/var/lib/csi/sockets/pluginproxy/csi.sock</text>
+<text x="28" y="161" class="m xs mu">/var/lib/csi/sockets/pluginproxy/csi.sock  (liveness-probe mounts it at /csi/csi.sock)</text>
 <line class="ln" x1="222" y1="182" x2="222" y2="222" marker-start="url(#a)" marker-end="url(#a)"/>
 <text x="234" y="207" class="s mu">watch and update API objects</text>
 <line class="ln" x1="581" y1="122" x2="581" y2="222" marker-end="url(#a)"/>

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="474" viewBox="0 0 720 474" role="img" aria-labelledby="t d">
+<title id="t">Four places a proxied dial fails, with the log line and metric for each</title>
+<desc id="d">One dial travels from kube-apiserver to the proxy server, to a proxy agent, to the address. It can fail reaching the server, when the server has no agent, when the agent&#x27;s stream closes while the dial is pending, and when the agent cannot open the TCP connection. Each failure has its own log line and metric label.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="474"/>
+<rect class="core" x="16" y="14" width="148" height="50" rx="8"/>
+<text x="90.0" y="35" class="b" text-anchor="middle">kube-apiserver</text>
+<text x="90.0" y="52" class="xs mu" text-anchor="middle">egress selection: cluster</text>
+<rect class="cp" x="196" y="14" width="148" height="50" rx="8"/>
+<text x="270.0" y="35" class="b" text-anchor="middle">proxy-server</text>
+<text x="270.0" y="52" class="xs mu" text-anchor="middle">control plane network</text>
+<rect class="cp" x="376" y="14" width="148" height="50" rx="8"/>
+<text x="450.0" y="35" class="b" text-anchor="middle">proxy-agent</text>
+<text x="450.0" y="52" class="xs mu" text-anchor="middle">node network</text>
+<rect class="core" x="556" y="14" width="148" height="50" rx="8"/>
+<text x="630.0" y="35" class="b" text-anchor="middle">address</text>
+<text x="630.0" y="52" class="xs mu" text-anchor="middle">kubelet, pod or Service</text>
+<line class="ln" x1="166" y1="46" x2="193" y2="46" marker-end="url(#a)"/>
+<line class="ln" x1="346" y1="46" x2="373" y2="46" marker-end="url(#a)"/>
+<line class="ln" x1="526" y1="46" x2="553" y2="46" marker-end="url(#a)"/>
+<circle class="num" cx="180" cy="28" r="9"/>
+<text x="180" y="32" class="numt" text-anchor="middle">1</text>
+<circle class="num" cx="270" cy="64" r="9"/>
+<text x="270" y="68" class="numt" text-anchor="middle">2</text>
+<circle class="num" cx="360" cy="28" r="9"/>
+<text x="360" y="32" class="numt" text-anchor="middle">3</text>
+<circle class="num" cx="540" cy="28" r="9"/>
+<text x="540" y="32" class="numt" text-anchor="middle">4</text>
+<rect class="box" x="16" y="90" width="688" height="70" rx="6"/>
+<circle class="num" cx="36" cy="110" r="9"/>
+<text x="36" y="114" class="numt" text-anchor="middle">1</text>
+<text x="54" y="114" class="b">kube-apiserver cannot reach the proxy server</text>
+<text x="54" y="136" class="xs mu">kube-apiserver log (GRPC)</text>
+<text x="204" y="136" class="m">failed to create connection to uds name &lt;socket&gt;, error: ...</text>
+<text x="54" y="154" class="xs mu">kube-apiserver metric</text>
+<text x="204" y="154" class="m">apiserver_egress_dialer_dial_failure_count{stage=&quot;connect&quot;}</text>
+<rect class="box" x="16" y="168" width="688" height="70" rx="6"/>
+<circle class="num" cx="36" cy="188" r="9"/>
+<text x="36" y="192" class="numt" text-anchor="middle">2</text>
+<text x="54" y="192" class="b">The server has no agent to give the dial to</text>
+<text x="54" y="214" class="xs mu">server log</text>
+<text x="204" y="214" class="m">&quot;Failed to get a backend&quot; err=&quot;No agent available&quot;</text>
+<text x="54" y="232" class="xs mu">server metric</text>
+<text x="204" y="232" class="m">dial_failure_count{reason=&quot;no_agent&quot;}</text>
+<rect class="box" x="16" y="246" width="688" height="70" rx="6"/>
+<circle class="num" cx="36" cy="266" r="9"/>
+<text x="36" y="270" class="numt" text-anchor="middle">3</text>
+<text x="54" y="270" class="b">The agent&#x27;s stream closes while the dial is pending</text>
+<text x="54" y="292" class="xs mu">server log (-v=2)</text>
+<text x="204" y="292" class="m">&quot;Agent connection closed, failing pending dial&quot;</text>
+<text x="54" y="310" class="xs mu">server metric</text>
+<text x="204" y="310" class="m">dial_failure_count{reason=&quot;backend_close&quot;}</text>
+<rect class="box" x="16" y="324" width="688" height="88" rx="6"/>
+<circle class="num" cx="36" cy="344" r="9"/>
+<text x="36" y="348" class="numt" text-anchor="middle">4</text>
+<text x="54" y="348" class="b">The agent cannot open the TCP connection to the address</text>
+<text x="54" y="370" class="xs mu">server log</text>
+<text x="204" y="370" class="m">&quot;DIAL_RSP contains failure&quot; err=&quot;&lt;the agent&#x27;s dial error&gt;&quot;</text>
+<text x="54" y="388" class="xs mu">server metric</text>
+<text x="204" y="388" class="m">dial_failure_count{reason=&quot;error_response&quot;}</text>
+<text x="54" y="406" class="xs mu">agent metric</text>
+<text x="204" y="406" class="m">endpoint_dial_failure_total{reason=&quot;timeout&quot;} or {reason=&quot;unknown&quot;}</text>
+<text x="16" y="434" class="xs mu">Server metrics carry the prefix konnectivity_network_proxy_server_, agent metrics konnectivity_network_proxy_agent_.</text>
+<text x="16" y="451" class="xs mu">Failures 2, 3 and 4 travel back in DIAL_RSP.error. kube-apiserver counts them under the same counter as 1, with stage=&quot;proxy&quot;.</text>
+</svg>

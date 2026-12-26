@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="452" viewBox="0 0 720 452" role="img" aria-labelledby="t d">
+<title id="t">One pass of the route controller and what each failure leaves behind</title>
+<desc id="d">Four steps in order: ListRoutes, compare the routes with every Node&#x27;s pod CIDRs, DeleteRoute and CreateRoute under one limit of 200 calls, then patch NetworkUnavailable on each Node. A ListRoutes failure stops the pass and leaves only a log line and the error outcome of the metric. A DeleteRoute failure leaves a log line. A CreateRoute failure leaves a FailedToCreateRoute event and the NoRouteCreated reason.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="452"/>
+<text x="16" y="26" class="s b">The pass</text>
+<text x="372" y="26" class="s b">What a failure leaves behind</text>
+<rect class="cp" x="16" y="38" width="330" height="84" rx="8"/>
+<circle class="num" cx="38" cy="58" r="9"/>
+<text x="38" y="62" class="numt" text-anchor="middle">1</text>
+<text x="56" y="63" class="b">ListRoutes</text>
+<text x="32" y="84" class="s mu">Every route the provider holds for the</text>
+<text x="32" y="100" class="s mu">cluster named by --cluster-name.</text>
+<rect class="warn" x="372" y="38" width="332" height="84" rx="6"/>
+<text x="386" y="59" class="s">ListRoutes fails: the pass stops here.</text>
+<text x="386" y="76" class="m">Couldn&#x27;t reconcile node routes</text>
+<text x="386" y="93" class="s mu">in the CCM log, outcome=&quot;error&quot; in the metric.</text>
+<text x="386" y="110" class="s mu">No event, no condition change.</text>
+<line class="ln dash" x1="348" y1="80.0" x2="369" y2="80.0"/>
+<line class="ln" x1="76" y1="124" x2="76" y2="146" marker-end="url(#a)"/>
+<rect class="core" x="16" y="148" width="330" height="84" rx="8"/>
+<circle class="num" cx="38" cy="168" r="9"/>
+<text x="38" y="172" class="numt" text-anchor="middle">2</text>
+<text x="56" y="173" class="b">Compare with spec.podCIDRs</text>
+<text x="32" y="194" class="s mu">Per Node CIDR: keep, add or update.</text>
+<text x="32" y="210" class="s mu">A route that matches no Node: remove.</text>
+<rect class="box" x="372" y="148" width="332" height="84" rx="6"/>
+<text x="386" y="169" class="s">The controller treats a route as its own</text>
+<text x="386" y="186" class="s">when its CIDR starts or ends inside</text>
+<text x="386" y="203" class="s">--cluster-cidr. A Blackhole route in that</text>
+<text x="386" y="220" class="s">range is removed as well.</text>
+<line class="ln dash" x1="348" y1="190.0" x2="369" y2="190.0"/>
+<line class="ln" x1="76" y1="234" x2="76" y2="256" marker-end="url(#a)"/>
+<rect class="cp" x="16" y="258" width="330" height="84" rx="8"/>
+<circle class="num" cx="38" cy="278" r="9"/>
+<text x="38" y="282" class="numt" text-anchor="middle">3</text>
+<text x="56" y="283" class="b">DeleteRoute, CreateRoute</text>
+<text x="32" y="304" class="s mu">Deletes start first. One limit of 200</text>
+<text x="32" y="320" class="s mu">calls in flight covers both.</text>
+<rect class="warn" x="372" y="258" width="332" height="84" rx="6"/>
+<text x="386" y="279" class="s">DeleteRoute fails: a log line only,</text>
+<text x="386" y="296" class="m">Could not delete route</text>
+<text x="386" y="313" class="s">CreateRoute fails: a Warning event on the</text>
+<text x="386" y="330" class="s">Node, reason FailedToCreateRoute.</text>
+<line class="ln dash" x1="348" y1="300.0" x2="369" y2="300.0"/>
+<line class="ln" x1="76" y1="344" x2="76" y2="366" marker-end="url(#a)"/>
+<rect class="core" x="16" y="368" width="330" height="68" rx="8"/>
+<circle class="num" cx="38" cy="388" r="9"/>
+<text x="38" y="392" class="numt" text-anchor="middle">4</text>
+<text x="56" y="393" class="b">Patch NetworkUnavailable</text>
+<text x="32" y="414" class="s mu">False, RouteCreated or True, NoRouteCreated.</text>
+<rect class="box" x="372" y="368" width="332" height="68" rx="6"/>
+<text x="386" y="389" class="s">After step 1 the pass returns no error, so</text>
+<text x="386" y="406" class="s">the metric records changed or noop even</text>
+<text x="386" y="423" class="s">when a create failed.</text>
+<line class="ln dash" x1="348" y1="402.0" x2="369" y2="402.0"/>
+</svg>

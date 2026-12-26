@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="500" viewBox="0 0 720 500" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="516" viewBox="0 0 720 516" role="img" aria-labelledby="t d">
 <title id="t">Order in which the components come up on a new cluster</title>
-<desc id="d">Six steps from machines to autoscaling, each with what starts working after it.</desc>
+<desc id="d">Six install steps from the node image to the autoscaler, each with what starts working after it. The cloud controller manager and the pod network can come up in either order unless a Node cannot become Ready without the CCM.</desc>
 <style>
 .bg{fill:#ffffff}
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
@@ -49,61 +49,62 @@ text{fill:#e5e7eb}
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
 </defs>
-<rect class="bg" width="720" height="500"/>
+<rect class="bg" width="720" height="516"/>
 <text x="28" y="30" class="b">Install</text>
 <text x="392" y="30" class="b">What works afterwards</text>
-<rect class="core" x="16" y="44" width="332" height="62" rx="8"/>
-<circle class="num" cx="36" cy="66" r="9"/>
-<text x="36" y="70" class="numt" text-anchor="middle">1</text>
-<text x="54" y="71" class="b">Machines and node image</text>
-<text x="54" y="88" class="m xs mu">kubelet --cloud-provider=external</text>
-<text x="54" y="101" class="m xs mu">credential provider binary</text>
+<rect class="cl" x="16" y="44" width="332" height="62" rx="8"/>
+<text x="32" y="69" class="b">Node image and machines</text>
+<text x="336" y="69" class="xs mu" text-anchor="end">sections 1, 7</text>
+<text x="32" y="87" class="m xs mu">kubelet --cloud-provider=external</text>
+<text x="32" y="100" class="m xs mu">credential provider binary and config</text>
 <line class="ln" x1="352" y1="75.0" x2="380" y2="75.0" marker-end="url(#a)"/>
-<text x="392" y="71.0" class="s">Nodes register, tainted</text>
-<text x="392" y="88.0" class="m xs">node.cloudprovider.kubernetes.io/uninitialized</text>
+<text x="392" y="62.0" class="s">Nodes register NotReady with two taints:</text>
+<text x="392" y="79.0" class="m xs">node.cloudprovider.kubernetes.io/uninitialized</text>
+<text x="392" y="96.0" class="m xs">node.kubernetes.io/not-ready</text>
 <line class="ln" x1="182" y1="108" x2="182" y2="117" marker-end="url(#a)"/>
 <rect class="cp" x="16" y="120" width="332" height="62" rx="8"/>
-<circle class="num" cx="36" cy="142" r="9"/>
-<text x="36" y="146" class="numt" text-anchor="middle">2</text>
-<text x="54" y="147" class="b">Cloud controller manager</text>
-<text x="54" y="164" class="m xs mu">tolerates the taint</text>
-<text x="54" y="177" class="m xs mu">host network</text>
+<text x="32" y="145" class="b">Cloud controller manager</text>
+<text x="336" y="145" class="xs mu" text-anchor="end">sections 2, 3</text>
+<text x="32" y="163" class="m xs mu">tolerates uninitialized, host network</text>
+<text x="32" y="176" class="m xs mu">also not-ready if Node Ready needs the CCM</text>
 <line class="ln" x1="352" y1="151.0" x2="380" y2="151.0" marker-end="url(#a)"/>
-<text x="392" y="147.0" class="s">providerID and zone labels set, taint removed</text>
-<text x="392" y="164.0" class="s">type: LoadBalancer Services get an address</text>
-<line class="ln" x1="182" y1="184" x2="182" y2="193" marker-end="url(#a)"/>
-<rect class="box" x="16" y="196" width="332" height="62" rx="8"/>
-<circle class="num" cx="36" cy="218" r="9"/>
-<text x="36" y="222" class="numt" text-anchor="middle">3</text>
-<text x="54" y="223" class="b">Pod network</text>
-<text x="54" y="240" class="m xs mu">CNI plugin, or the CCM&#x27;s routes</text>
-<line class="ln" x1="352" y1="227.0" x2="380" y2="227.0" marker-end="url(#a)"/>
-<text x="392" y="223.0" class="s">NetworkUnavailable=False, Nodes Ready</text>
-<text x="392" y="240.0" class="s">ordinary pods schedule</text>
-<line class="ln" x1="182" y1="260" x2="182" y2="269" marker-end="url(#a)"/>
-<rect class="cp" x="16" y="272" width="332" height="62" rx="8"/>
-<circle class="num" cx="36" cy="294" r="9"/>
-<text x="36" y="298" class="numt" text-anchor="middle">4</text>
-<text x="54" y="299" class="b">API server network proxy</text>
-<text x="54" y="316" class="m xs mu">only when the networks are split</text>
-<line class="ln" x1="352" y1="303.0" x2="380" y2="303.0" marker-end="url(#a)"/>
-<text x="392" y="299.0" class="s">kubectl logs and exec</text>
-<text x="392" y="316.0" class="s">webhooks and aggregated APIs in pods</text>
-<line class="ln" x1="182" y1="336" x2="182" y2="345" marker-end="url(#a)"/>
-<rect class="cp" x="16" y="348" width="332" height="62" rx="8"/>
-<circle class="num" cx="36" cy="370" r="9"/>
-<text x="36" y="374" class="numt" text-anchor="middle">5</text>
-<text x="54" y="375" class="b">CSI driver</text>
-<text x="54" y="392" class="m xs mu">controller Deployment, node DaemonSet</text>
-<line class="ln" x1="352" y1="379.0" x2="380" y2="379.0" marker-end="url(#a)"/>
-<text x="392" y="375.0" class="s">PersistentVolumeClaims bind</text>
-<text x="392" y="392.0" class="s">volumes follow the pod&#x27;s zone</text>
-<line class="ln" x1="182" y1="412" x2="182" y2="421" marker-end="url(#a)"/>
-<rect class="au" x="16" y="424" width="332" height="62" rx="8"/>
-<circle class="num" cx="36" cy="446" r="9"/>
-<text x="36" y="450" class="numt" text-anchor="middle">6</text>
-<text x="54" y="451" class="b">Autoscaler</text>
-<text x="54" y="468" class="m xs mu">Cluster Autoscaler or Karpenter</text>
-<line class="ln" x1="352" y1="455.0" x2="380" y2="455.0" marker-end="url(#a)"/>
-<text x="392" y="459.0" class="s">node count follows pending pods</text>
+<text x="392" y="138.0" class="s">spec.providerID, addresses, zone labels set</text>
+<text x="392" y="155.0" class="s">uninitialized taint removed</text>
+<text x="392" y="172.0" class="s">LoadBalancer Services get an address</text>
+<line class="ln" x1="36" y1="186" x2="36" y2="206" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="50" y="200" class="xs mu">either order, unless Node Ready needs the CCM</text>
+<rect class="box" x="16" y="210" width="332" height="62" rx="8"/>
+<text x="32" y="235" class="b">Pod network</text>
+<text x="336" y="235" class="xs mu" text-anchor="end">section 4</text>
+<text x="32" y="253" class="m xs mu">CNI plugin, or the CCM&#x27;s routes</text>
+<text x="32" y="266" class="m xs mu">its DaemonSet tolerates both taints</text>
+<line class="ln" x1="352" y1="241.0" x2="380" y2="241.0" marker-end="url(#a)"/>
+<text x="392" y="228.0" class="s">CNI config loaded, Nodes Ready</text>
+<text x="392" y="245.0" class="s">not-ready taint removed</text>
+<text x="392" y="262.0" class="s">both taints gone: ordinary pods schedule</text>
+<line class="ln" x1="182" y1="274" x2="182" y2="283" marker-end="url(#a)"/>
+<rect class="cp" x="16" y="286" width="332" height="62" rx="8"/>
+<text x="32" y="311" class="b">API server network proxy</text>
+<text x="336" y="311" class="xs mu" text-anchor="end">section 5</text>
+<text x="32" y="329" class="m xs mu">only when the networks are split</text>
+<text x="32" y="342" class="m xs mu">agents need initialized, Ready Nodes</text>
+<line class="ln" x1="352" y1="317.0" x2="380" y2="317.0" marker-end="url(#a)"/>
+<text x="392" y="312.5" class="s">kubectl logs and exec</text>
+<text x="392" y="329.5" class="s">webhooks and aggregated APIs in pods</text>
+<line class="ln" x1="182" y1="350" x2="182" y2="359" marker-end="url(#a)"/>
+<rect class="cp" x="16" y="362" width="332" height="62" rx="8"/>
+<text x="32" y="387" class="b">CSI driver</text>
+<text x="336" y="387" class="xs mu" text-anchor="end">section 6</text>
+<text x="32" y="405" class="m xs mu">controller Deployment, node DaemonSet</text>
+<line class="ln" x1="352" y1="393.0" x2="380" y2="393.0" marker-end="url(#a)"/>
+<text x="392" y="388.5" class="s">PersistentVolumeClaims bind</text>
+<text x="392" y="405.5" class="s">volumes follow the pod&#x27;s zone</text>
+<line class="ln" x1="182" y1="426" x2="182" y2="435" marker-end="url(#a)"/>
+<rect class="au" x="16" y="438" width="332" height="62" rx="8"/>
+<text x="32" y="463" class="b">Autoscaler</text>
+<text x="336" y="463" class="xs mu" text-anchor="end">section 8</text>
+<text x="32" y="481" class="m xs mu">Cluster Autoscaler or Karpenter</text>
+<text x="32" y="494" class="m xs mu">finds Nodes by spec.providerID</text>
+<line class="ln" x1="352" y1="469.0" x2="380" y2="469.0" marker-end="url(#a)"/>
+<text x="392" y="473.0" class="s">node count follows pending pods</text>
 </svg>

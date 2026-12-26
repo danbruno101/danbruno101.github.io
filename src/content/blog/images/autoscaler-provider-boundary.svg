@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="580" viewBox="0 0 720 580" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="588" viewBox="0 0 720 588" role="img" aria-labelledby="t d">
 <title id="t">What the core does and what a cloud writes, for each autoscaler</title>
-<desc id="d">Cluster Autoscaler core calls the CloudProvider and NodeGroup interfaces, which a cloud implements as a provider package or as a gRPC server for the externalgrpc provider, on top of a node group API. Karpenter core calls its own CloudProvider interface, which a cloud implements in a provider binary together with a NodeClass resource, on top of a single-instance API.</desc>
+<desc id="d">Cluster Autoscaler core calls the CloudProvider and NodeGroup interfaces, which a cloud implements as a provider package or as a gRPC server for the externalgrpc provider, or not at all when the clusterapi provider drives Cluster API, on top of a node group API. Karpenter core calls its own CloudProvider interface, which a cloud implements in a provider binary together with a NodeClass resource, on top of a single-VM API.</desc>
 <style>
 .bg{fill:#ffffff}
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
@@ -49,7 +49,7 @@ text{fill:#e5e7eb}
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
 </defs>
-<rect class="bg" width="720" height="580"/>
+<rect class="bg" width="720" height="588"/>
 <text x="186" y="30" class="b aut" text-anchor="middle">Cluster Autoscaler</text>
 <rect class="au" x="16" y="42" width="340" height="118" rx="8"/>
 <text x="30" y="63" class="b">Core</text>
@@ -62,24 +62,25 @@ text{fill:#e5e7eb}
 <rect class="box" x="16" y="180" width="340" height="186" rx="8"/>
 <text x="30" y="201" class="b">CloudProvider and NodeGroup</text>
 <text x="342" y="201" class="xs mu" text-anchor="end">Go interface</text>
-<text x="30" y="224" class="m xs">NodeGroups()</text>
+<text x="30" y="224" class="m xs">NodeGroups(), Refresh()</text>
 <text x="30" y="240" class="m xs">NodeGroupForNode(node)</text>
-<text x="30" y="256" class="m xs">Refresh()</text>
-<text x="30" y="272" class="m xs">TargetSize()</text>
+<text x="30" y="256" class="m xs">Id(), Exist()</text>
+<text x="30" y="272" class="m xs">MaxSize(), MinSize(), TargetSize()</text>
 <text x="30" y="288" class="m xs">IncreaseSize(delta)</text>
 <text x="30" y="304" class="m xs">DeleteNodes(nodes)</text>
 <text x="30" y="320" class="m xs">DecreaseTargetSize(delta)</text>
 <text x="30" y="336" class="m xs">Nodes()   // []Instance, Id is required</text>
 <text x="30" y="352" class="m xs">TemplateNodeInfo()   // optional, scale from zero</text>
 <line class="ln" x1="186" y1="366" x2="186" y2="384" marker-end="url(#a)"/>
-<rect class="cp" x="16" y="386" width="340" height="84" rx="8"/>
+<rect class="cp" x="16" y="386" width="340" height="92" rx="8"/>
 <text x="30" y="407" class="b cpt">A cloud writes</text>
-<text x="30" y="428" class="s">One provider package in kubernetes/autoscaler,</text>
-<text x="30" y="445" class="s">or a gRPC server behind --cloud-provider=externalgrpc</text>
-<line class="ln" x1="186" y1="470" x2="186" y2="488" marker-end="url(#a)"/>
-<rect class="core" x="16" y="490" width="340" height="48" rx="8"/>
-<text x="30" y="510" class="b">Node group API</text>
-<text x="30" y="527" class="m xs mu">a group with a target size and a member list</text>
+<text x="30" y="428" class="s">A provider package in kubernetes/autoscaler,</text>
+<text x="30" y="445" class="s">or a gRPC server for the externalgrpc provider,</text>
+<text x="30" y="462" class="s">or nothing: clusterapi drives Cluster API</text>
+<line class="ln" x1="186" y1="478" x2="186" y2="496" marker-end="url(#a)"/>
+<rect class="core" x="16" y="498" width="340" height="48" rx="8"/>
+<text x="30" y="518" class="b">Node group API</text>
+<text x="30" y="535" class="m xs mu">a group with a target size and a member list</text>
 <text x="534" y="30" class="b aut" text-anchor="middle">Karpenter</text>
 <rect class="au" x="364" y="42" width="340" height="118" rx="8"/>
 <text x="378" y="63" class="b">Core</text>
@@ -102,13 +103,13 @@ text{fill:#e5e7eb}
 <text x="378" y="336" class="m xs">RepairPolicies()</text>
 <text x="378" y="352" class="m xs">GetSupportedNodeClasses()</text>
 <line class="ln" x1="534" y1="366" x2="534" y2="384" marker-end="url(#a)"/>
-<rect class="cp" x="364" y="386" width="340" height="84" rx="8"/>
+<rect class="cp" x="364" y="386" width="340" height="92" rx="8"/>
 <text x="378" y="407" class="b cpt">A cloud writes</text>
 <text x="378" y="428" class="s">A provider binary that imports the core module,</text>
 <text x="378" y="445" class="s">a NodeClass API, and the instance type catalogue</text>
-<line class="ln" x1="534" y1="470" x2="534" y2="488" marker-end="url(#a)"/>
-<rect class="core" x="364" y="490" width="340" height="48" rx="8"/>
-<text x="378" y="510" class="b">Instance API</text>
-<text x="378" y="527" class="m xs mu">create, describe, list and delete for one VM</text>
-<text x="16" y="564" class="xs mu">Amber: SIG Autoscaling code.  Blue: code a cloud writes.  White: the interface.  Grey: the cloud API.</text>
+<line class="ln" x1="534" y1="478" x2="534" y2="496" marker-end="url(#a)"/>
+<rect class="core" x="364" y="498" width="340" height="48" rx="8"/>
+<text x="378" y="518" class="b">Single-VM API</text>
+<text x="378" y="535" class="m xs mu">create, describe, list and delete for one VM</text>
+<text x="16" y="572" class="xs mu">Amber: SIG Autoscaling code.  Blue: code a cloud writes.  White: the interface.  Grey: the cloud API.</text>
 </svg>

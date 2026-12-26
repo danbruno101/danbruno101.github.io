@@ -76,7 +76,7 @@ text{fill:#e5e7eb}
 <line class="ln" x1="28" y1="360" x2="42" y2="360" marker-end="url(#a)"/>
 <rect class="warn" x="44" y="338" width="304" height="44" rx="8"/>
 <text x="56" y="359" class="s b">Error</text>
-<text x="56" y="377" class="xs">event SyncLoadBalancerFailed, retry with backoff</text>
+<text x="56" y="377" class="xs">event SyncLoadBalancerFailed, backoff or RetryError</text>
 <line class="ln" x1="28" y1="412" x2="42" y2="412" marker-end="url(#a)"/>
 <rect class="box" x="44" y="390" width="304" height="44" rx="8"/>
 <text x="56" y="411" class="s b">ImplementedElsewhere</text>
@@ -90,14 +90,14 @@ text{fill:#e5e7eb}
 <text x="386" y="201" class="xs mu">only if it exists, after event DeletingLoadBalancer</text>
 <line class="ln" x1="538.0" y1="213" x2="538.0" y2="222" marker-end="url(#a)"/>
 <rect class="box" x="372" y="224" width="332" height="50" rx="8"/>
-<text x="386" y="245" class="s">Remove the finalizer</text>
-<text x="386" y="263" class="xs mu">event DeletedLoadBalancer</text>
+<text x="386" y="245" class="s">Remove the finalizer, event DeletedLoadBalancer</text>
+<text x="386" y="263" class="xs mu">kube-apiserver can now delete the Service</text>
 <line class="ln" x1="538.0" y1="275" x2="538.0" y2="284" marker-end="url(#a)"/>
 <rect class="ok" x="372" y="286" width="332" height="44" rx="8"/>
 <text x="386" y="307" class="s b">Patch status.loadBalancer to empty</text>
-<text x="386" y="325" class="xs">the API server can now delete the Service</text>
+<text x="386" y="325" class="xs">a NotFound here is ignored: the Service may be gone</text>
 <rect class="warn" x="372" y="360" width="332" height="74" rx="8"/>
-<text x="386" y="381" class="s b">Error at any step above</text>
+<text x="386" y="381" class="s b">Error before the finalizer is removed</text>
 <text x="386" y="399" class="xs">event SyncLoadBalancerFailed, retry with backoff</text>
 <text x="386" y="415" class="xs">the finalizer stays, so the Service stays Terminating</text>
 <text x="16" y="458" class="xs mu">Blue: calls into the provider&#x27;s LoadBalancer implementation.  Everything else is k8s.io/cloud-provider.</text>
