@@ -69,7 +69,7 @@ text{fill:#e5e7eb}
 <rect class="core" x="16" y="140" width="428" height="52" rx="8"/>
 <text x="32" y="162" class="b">Node</text>
 <text x="32" y="181" class="m">spec.providerID: aws:///&lt;zone&gt;/&lt;instance-id&gt;</text>
-<text x="460" y="162" class="s mu">The API server rejects a change</text>
+<text x="460" y="162" class="s mu">kube-apiserver rejects a change</text>
 <text x="460" y="179" class="s mu">once the field is set.</text>
 <line class="ln" x1="40" y1="194" x2="40" y2="232" marker-end="url(#a)"/>
 <text x="56" y="218" class="b">Read by</text>
@@ -80,8 +80,8 @@ text{fill:#e5e7eb}
 <text x="216" y="272" class="m xs">Waiting for a Node with spec.providerID &lt;id&gt; to exist</text>
 <rect class="au" x="16" y="292" width="688" height="50" rx="8"/>
 <text x="32" y="314" class="b">Cluster Autoscaler</text>
-<text x="216" y="313" class="s">matches Instance.Id. The VM counts as unregistered and is deleted</text>
-<text x="216" y="330" class="m xs">after --max-node-provision-time (default 15m)</text>
+<text x="216" y="313" class="s">matches Instance.Id. The VM counts as unregistered and is deleted after</text>
+<text x="216" y="330" class="m xs">--max-node-provision-time (default 15m), unless its group is at min size</text>
 <rect class="au" x="16" y="350" width="688" height="50" rx="8"/>
 <text x="32" y="372" class="b">Karpenter</text>
 <text x="216" y="371" class="s">matches the NodeClaim&#x27;s status.providerID. Registered stays Unknown:</text>

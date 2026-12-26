@@ -30,27 +30,36 @@ It is the first post in a series of nine. The other eight each take one componen
 
 This post is written for three groups. The eight components are the same for all of them, and the work differs:
 
-- **Platform teams** porting their own Kubernetes to a cloud provider, often to more than one, so they control the cluster themselves. The components already exist, and the work is installing what the managed service used to install. For each target cloud, go through the eight components and write down what fills each one. Machines, the pod network and capacity are choices. Node identity, load balancers, volumes and image pulls have one answer per cloud. The network proxy applies only where the control plane cannot reach the node network.
-- **Neoclouds** building a managed Kubernetes offering. The work is writing the per-cloud half of the components: a cloud controller manager (one Go interface), a CSI driver, a Cluster API infrastructure provider, and either a Cluster Autoscaler provider or a Karpenter provider. The network proxy, the CSI sidecars and both autoscaler cores are reused as they are.
+- **Platform teams** porting their own Kubernetes to a cloud provider, often to more than one, so they control the cluster themselves. The components already exist, and the work is installing what the managed service used to install. For each target cloud, go through the eight components and write down what fills each one. Machines, the pod network and capacity are choices. Node identity, load balancers, volumes and image pulls have one answer per cloud. The network proxy applies only where the control plane cannot reach the node network. Start with [Inside Cluster API and kubeadm](/blog/inside-cluster-api-and-kubeadm/) and read on in order.
+- **Neoclouds** building a managed Kubernetes offering. The work is writing the per-cloud half of the components: a cloud controller manager (one Go interface), a CSI driver, a Cluster API infrastructure provider, and either a Cluster Autoscaler provider or a Karpenter provider. The network proxy, the CSI sidecars and both autoscaler cores are reused as they are. Start with [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/), then "What a cloud has to write" in each post that has one.
 - **Hyperscaler engineers** on the GKE, AKS, EKS and OKE teams. The service already does all eight jobs, and the work is finding the upstream project and the SIG behind the ones it does with upstream code. Node identity, load balancers, disks and image pulls each map to one upstream repo, listed per cloud below. Start with [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) for how the other providers implement the same interface.
 
 ## Eight components
 
-Eight components connect upstream Kubernetes to a cloud. The map below names the job each one does and groups them by the SIG that owns them, because the owner decides where a bug report or a design question goes.
+The map below names the job each of the eight components does and groups them by the SIG that owns them, because the owner decides where a bug report or a design question goes.
 
 ![Eight component cards grouped by owning SIG. SIG Cloud Provider has four: the cloud controller manager's node controllers for node identity and cleanup, its Service controller for load balancers, the API server network proxy for control plane to node traffic, and the kubelet credential provider for image pulls. SIG Cluster Lifecycle has Cluster API and kubeadm for machines. Outside the Kubernetes SIGs is the CNI plugin, or the CCM's routes, for the pod network. SIG Storage and SIG Cloud Provider share the CSI driver and its sidecars for volumes. SIG Autoscaling has Cluster Autoscaler and Karpenter for capacity.](./images/k8s-cloud-components-by-sig.svg)
 
 *Each component and the job it does, grouped by owner. The numbers are the section numbers below. Ownership as listed in [`sigs.yaml`](https://github.com/kubernetes/community/blob/master/sigs.yaml) in `kubernetes/community`.*
 
-Components 2 and 3 are two sets of controllers in one binary, the cloud controller manager (CCM), so there are seven things to install. Only `kubeadm` ships in a Kubernetes release. Everything else on the map is installed separately.
+Components 2 and 3 are two sets of controllers in one binary, the cloud controller manager (CCM), so there are seven things to install. Only `kubeadm` ships in a Kubernetes release.
 
-SIG Cloud Provider owns four of the eight: both sets of CCM controllers, with the shared library and the per-cloud repos they live in, the network proxy and the credential provider plugins. It shares volumes with SIG Storage: the per-cloud CSI drivers are SIG Cloud Provider subprojects, and the sidecars they run with are SIG Storage's. A question about any of those goes to `#sig-cloud-provider` on Kubernetes Slack, or to `#sig-storage` for the sidecars. Machines go to SIG Cluster Lifecycle (`#cluster-api`, `#kubeadm`) and capacity to SIG Autoscaling (`#sig-autoscaling`, `#karpenter`).
+SIG Cloud Provider owns four of the eight and shares volumes with SIG Storage: the per-cloud CSI drivers are SIG Cloud Provider subprojects, and the sidecars are SIG Storage's. A question about any of those goes to `#sig-cloud-provider` on Kubernetes Slack, or to `#sig-storage` for the sidecars. Machines go to SIG Cluster Lifecycle (`#cluster-api`, `#kubeadm`) and capacity to SIG Autoscaling (`#sig-autoscaling`, `#karpenter`).
 
 ## 1. Machines
 
 Something has to create the VMs, install a kubelet on them and join them to the cluster. The kubelet comes with the node image. `kubeadm` does the joining. [Cluster API](https://cluster-api.sigs.k8s.io/) does the creating, through one infrastructure provider per cloud.
 
-One kubelet flag decides whether the rest of this map applies. `--cloud-provider=external` tells the kubelet that another component will fill in the cloud details. With `kubeadm` (`v1beta4` config) it is set per node, as one entry in `nodeRegistration.kubeletExtraArgs`.
+One kubelet flag decides whether the rest of this map applies. `--cloud-provider=external` tells the kubelet that another component will fill in the cloud details. With `kubeadm` (`v1beta4` config) it is set per node, as one entry in `nodeRegistration.kubeletExtraArgs`, a list of name and value pairs:
+
+```yaml
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: JoinConfiguration
+nodeRegistration:
+  kubeletExtraArgs:
+  - name: cloud-provider
+    value: external
+```
 
 A neocloud writing its own Cluster API provider implements the [`InfraMachine` contract](https://cluster-api.sigs.k8s.io/developer/providers/contracts/infra-machine) (contract version `v1beta2`). One of its rules reaches the rest of this map: the infrastructure provider sets `spec.providerID`, which "must match the provider ID as seen on the node object corresponding to this machine".
 
@@ -68,7 +77,7 @@ spec:
     effect: NoSchedule
 ```
 
-The scheduler places only pods that tolerate the taint on that Node until a CCM removes it. So the flag and the CCM come as a pair: with the flag and no CCM, every Node stays tainted and ordinary pods sit in `Pending`. The CCM's `cloud-node-controller` looks the VM up in the cloud's API, writes what it finds onto the Node, and then removes the taint. Afterwards the Node looks like this:
+The scheduler places only pods that tolerate the taint on that Node until a CCM removes it. So the flag and the CCM come as a pair: with the flag and no CCM, every Node stays tainted and ordinary pods sit in `Pending`. The CCM's `cloud-node-controller` looks the VM up in the cloud's API, writes what it finds onto the Node, and removes the taint. Afterwards the Node looks like this:
 
 ```yaml
 apiVersion: v1
@@ -84,19 +93,25 @@ status:
   addresses: [...]                                      # CCM
 ```
 
-Topology spread constraints and zonal volume placement read the labels. The other components find the VM by `spec.providerID`, which has its own section below.
+Topology spread constraints and zonal volume placement read the labels. `spec.providerID` has its own section below.
 
 The CCM also cleans up. When the VM behind a Node is gone from the cloud, its `cloud-node-lifecycle-controller` deletes the Node object.
 
-Each cloud ships its own CCM on a shared library, [`k8s.io/cloud-provider`](https://github.com/kubernetes/cloud-provider). The four this series reads are listed per cloud below, and CCMs also exist for OpenStack, vSphere, Alibaba Cloud and Huawei Cloud.
+Each cloud ships its own CCM on a shared library, [`k8s.io/cloud-provider`](https://github.com/kubernetes/cloud-provider). Four are listed per cloud below, and CCMs also exist for OpenStack, vSphere, Alibaba Cloud and Huawei Cloud.
 
-A cloud with no CCM yet writes one Go interface, `cloudprovider.Interface`, and reuses the controllers. [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) covers the interface, the two Node controllers' loops and how the AWS, Azure, GCP and OCI providers differ.
+A cloud with no CCM yet writes one Go interface, `cloudprovider.Interface`, and reuses the controllers. [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) covers the interface, the two Node controllers' loops and how four providers differ.
 
 ## 3. Load balancers
 
 A Service of `type: LoadBalancer` asks for an address that clients outside the cluster can reach, and no upstream binary creates one.
 
-The CCM does this job as well, with `service-lb-controller` in the same binary, so there is nothing more to install. For each such Service it has the cloud create a load balancer with the cluster's Nodes behind it, then writes the address to the Service's `status.loadBalancer.ingress`. It also adds a finalizer, which keeps the Service object in the API until the cloud load balancer is deleted. While the Service exists, the Service controller updates the load balancer's backends each time a Node joins or leaves.
+The CCM does this job as well, with `service-lb-controller` in the same binary, so there is nothing more to install. For each such Service it has the cloud create a load balancer with the cluster's Nodes behind it, then writes the address to the Service's `status.loadBalancer.ingress`. While the Service exists, the Service controller updates the load balancer's backends each time a Node joins or leaves. It also adds a finalizer, which keeps the Service object in the API until the cloud load balancer is deleted:
+
+```yaml
+metadata:
+  finalizers:
+  - service.kubernetes.io/load-balancer-cleanup
+```
 
 Two things differ per cloud. The first is annotations. Whether the load balancer is internal, and which kind the cloud creates, is set by an annotation that one CCM provider reads, such as these two:
 
@@ -119,7 +134,7 @@ Pods on one node have to reach pods on another, and the cloud's network only kno
 
 The second and third turn the route controller off with one CCM flag. `--configure-cloud-routes` defaults to `true`, and the AWS example manifest ships with `--configure-cloud-routes=false`.
 
-The CNI plugin is the one component on this map that no Kubernetes SIG ships. The CNI specification is its own project, and the plugins come from vendors and from the clouds.
+The CNI plugin is the one component on this map that no Kubernetes SIG ships. The CNI specification is its own project, and the plugins come from vendors and the clouds.
 
 [Inside pod networking on a cloud](/blog/inside-pod-networking-on-a-cloud/) covers who calls a CNI plugin, where pod CIDRs come from and what each of the three models costs.
 
@@ -135,11 +150,11 @@ Unlike the CCM, there is one implementation for every cloud and nothing to write
 
 A `PersistentVolumeClaim` whose `StorageClass` names a driver that is not running stays `Pending`. Cloud disks come from a CSI driver, which is two workloads: a controller that calls the cloud's API to create and attach disks, and a node plugin that mounts them. The Kubernetes-facing half is shared. SIG Storage's [`kubernetes-csi`](https://kubernetes-csi.github.io/docs/sidecar-containers.html) maintains the sidecar containers. Four watch the API and call the driver (`external-provisioner`, `external-attacher`, `external-resizer`, `external-snapshotter`), `node-driver-registrar` registers the driver with the kubelet, and `livenessprobe` reports its health.
 
-The per-cloud half is a SIG Cloud Provider subproject on AWS, Azure and GCP. OCI's driver ships from the same repo as its CCM. What a user sees is a `StorageClass` whose `provisioner` names the driver, such as `ebs.csi.aws.com`.
+The per-cloud half is a SIG Cloud Provider subproject on AWS, Azure and GCP. What a user sees is a `StorageClass` whose `provisioner` names the driver, such as `ebs.csi.aws.com`.
 
-With `volumeBindingMode: WaitForFirstConsumer` the disk is held back until the scheduler has picked a Node for the pod, so it is created in that Node's zone. The zone comes from labels the kubelet writes from the driver's `NodeGetInfo` answer. The CCM comes into it as well. A node plugin with no instance metadata reads the zone from the label the CCM wrote: OCI's only path, the EBS driver's fallback. And when the driver and the CCM both write `topology.kubernetes.io/zone`, the values have to be equal or the kubelet refuses to register the driver.
+With `volumeBindingMode: WaitForFirstConsumer` the disk is held back until the scheduler has picked a Node for the pod, so it is created in that Node's zone. The driver and the CCM have to agree on the zone string.
 
-[Inside a CSI driver](/blog/inside-a-csi-driver/) follows one volume from the claim to the mount and names the call at each step.
+[Inside a CSI driver](/blog/inside-a-csi-driver/) follows one volume from the claim to the mount, names the call at each step and covers where each side gets its zone.
 
 ## 7. Image pulls
 
@@ -157,32 +172,59 @@ Nothing in upstream Kubernetes adds a node when pods do not fit. SIG Autoscaling
 
 [Karpenter](https://github.com/kubernetes-sigs/karpenter) creates VMs itself, choosing each one from the pending pods' requirements. The core is a library, and each cloud implements its `CloudProvider` interface: create, delete, get and list VMs, and return the catalogue of instance types. Its README links providers for fifteen targets, each in its own repo.
 
-The autoscalers and the CCM meet on the Node. Cluster Autoscaler taints a Node `ToBeDeletedByClusterAutoscaler` before it removes it, and Karpenter labels a Node it is draining for exclusion from external load balancers. The Service controller leaves both out of the set it sends to the cloud, but only the label triggers a sync. [Inside the service load balancer controller](/blog/inside-the-service-load-balancer-controller/) covers when a tainted Node leaves.
+The autoscalers and the CCM meet on the Node. Cluster Autoscaler taints a Node `ToBeDeletedByClusterAutoscaler` before removing it, and Karpenter labels a draining Node for exclusion from external load balancers. The Service controller leaves both out of the set it sends to the cloud, but only the label triggers a sync. [Inside the service load balancer controller](/blog/inside-the-service-load-balancer-controller/) covers when a tainted Node leaves.
 
 [Inside Cluster Autoscaler and Karpenter](/blog/inside-cluster-autoscaler-and-karpenter/) covers both loops and the interface a cloud implements for each.
 
 ## What fills each component on four clouds
 
-This is the list from the introduction, written down for the four clouds this series reads. The network proxy and an overlay pod network are the same on all four and are left out.
+This is the introduction's list for the four clouds this series reads. The network proxy and an overlay pod network are the same on all four and left out.
 
-- **AWS.** Machines: `cluster-api-provider-aws`. CCM: `aws-cloud-controller-manager`, from [`cloud-provider-aws`](https://github.com/kubernetes/cloud-provider-aws). Pod addresses from the VPC: `amazon-vpc-cni-k8s`. Volumes: `ebs.csi.aws.com`, from `aws-ebs-csi-driver`. Image pulls: `ecr-credential-provider`. Capacity: Cluster Autoscaler's `aws` provider, or `karpenter-provider-aws`.
-- **Azure.** Machines: `cluster-api-provider-azure`. CCM: `cloud-controller-manager` and `cloud-node-manager`, from [`cloud-provider-azure`](https://github.com/kubernetes-sigs/cloud-provider-azure). Pod addresses from the VNet: `azure-container-networking`. Volumes: `disk.csi.azure.com`, from `azuredisk-csi-driver`. Image pulls: `acr-credential-provider`. Capacity: the `azure` provider, or `karpenter-provider-azure`.
-- **GCP.** Machines: `cluster-api-provider-gcp`. CCM: `cloud-controller-manager`, from [`cloud-provider-gcp`](https://github.com/kubernetes/cloud-provider-gcp), registered as `gce`. Pod addresses from the VPC: alias IP ranges, through the CCM's `node-ipam-controller`. Volumes: `pd.csi.storage.gke.io`, from `gcp-compute-persistent-disk-csi-driver`. Image pulls: `auth-provider-gcp`. Capacity: the `gce` provider, or `karpenter-provider-gcp`.
-- **OCI.** Machines: `cluster-api-provider-oci`. CCM: [`oci-cloud-controller-manager`](https://github.com/oracle/oci-cloud-controller-manager), in Oracle's org. Volumes: `blockvolume.csi.oraclecloud.com`, from the CCM repo. Image pulls: no plugin in the CCM repo at `v1.36.0`. Capacity: the `oci` provider, or `karpenter-provider-oci`.
+### AWS
+
+- Machines: `cluster-api-provider-aws`.
+- CCM: `aws-cloud-controller-manager`, from [`cloud-provider-aws`](https://github.com/kubernetes/cloud-provider-aws).
+- Pod addresses from the VPC: `amazon-vpc-cni-k8s`.
+- Volumes: `ebs.csi.aws.com`, from `aws-ebs-csi-driver`.
+- Image pulls: `ecr-credential-provider`.
+- Capacity: Cluster Autoscaler's `aws` provider, or `karpenter-provider-aws`.
+
+### Azure
+
+- Machines: `cluster-api-provider-azure`.
+- CCM: `cloud-controller-manager`, and the `cloud-node-manager` DaemonSet that removes `uninitialized`, from [`cloud-provider-azure`](https://github.com/kubernetes-sigs/cloud-provider-azure).
+- Pod addresses from the VNet: `azure-container-networking`.
+- Volumes: `disk.csi.azure.com`, from `azuredisk-csi-driver`.
+- Image pulls: `acr-credential-provider`.
+- Capacity: Cluster Autoscaler's `azure` provider, or `karpenter-provider-azure`.
+
+### GCP
+
+- Machines: `cluster-api-provider-gcp`.
+- CCM: `cloud-controller-manager`, from [`cloud-provider-gcp`](https://github.com/kubernetes/cloud-provider-gcp), registered as `gce`.
+- Pod addresses from the VPC: alias IP ranges, through the CCM's `node-ipam-controller`.
+- Volumes: `pd.csi.storage.gke.io`, from `gcp-compute-persistent-disk-csi-driver`.
+- Image pulls: `auth-provider-gcp`.
+- Capacity: Cluster Autoscaler's `gce` provider, or `karpenter-provider-gcp`.
+
+### OCI
+
+- Machines: `cluster-api-provider-oci`.
+- CCM: [`oci-cloud-controller-manager`](https://github.com/oracle/oci-cloud-controller-manager), in Oracle's org.
+- Pod addresses: not listed. This series read no CNI plugin for OCI.
+- Volumes: `blockvolume.csi.oraclecloud.com`, from the CCM repo.
+- Image pulls: no plugin in the CCM repo at `v1.36.0`.
+- Capacity: Cluster Autoscaler's `oci` provider, or `karpenter-provider-oci`.
 
 ## One field joins the components
 
-`spec.providerID` on the Node is how the other components find the VM behind it. Two components can write the field and five read it.
+`spec.providerID` on the Node is how the other components find the VM behind it. Two components can write the field and at least five read it.
 
-![Writers and readers of a Node's spec.providerID. Writers: a kubelet started with --provider-id, when the Node registers, or the CCM's cloud-node-controller, only while the field is empty. With no ID from either, the taint stays and the CCM logs an error. Readers, and what each shows when no Node matches: Cluster API keeps the Machine at Provisioned. Cluster Autoscaler counts the VM as unregistered and deletes it after --max-node-provision-time, default 15m. Karpenter leaves the NodeClaim's Registered condition Unknown, reason NodeNotFound. The CCM's node lifecycle controller finds the VM by it. The Service controller resyncs every load balancer when the value changes.](./images/k8s-cloud-provider-id.svg)
+![Writers and readers of a Node's spec.providerID. Writers: a kubelet started with --provider-id, when the Node registers, or the CCM's cloud-node-controller, only while the field is empty. With no ID from either, the taint stays and the CCM logs: cloud provider does not set node provider ID for node NAME. Readers, and what each shows when no Node matches: Cluster API keeps the Machine at Provisioned. Cluster Autoscaler counts the VM as unregistered and deletes it after --max-node-provision-time, default 15m, unless its node group is at its minimum size. Karpenter leaves the NodeClaim's Registered condition Unknown, reason NodeNotFound. The CCM's node lifecycle controller finds the VM by it. The Service controller resyncs every load balancer when the value changes.](./images/k8s-cloud-provider-id.svg)
 
 *Who writes `spec.providerID`, who reads it, and what each reader shows when no Node matches.*
 
-`kube-apiserver` rejects a change to the field once it is set, so the first writer wins. With no ID from either writer, and a CCM provider that implements `InstancesV2`, the CCM leaves the `uninitialized` taint on and logs an error that ends with:
-
-```text
-cloud provider does not set node provider ID for node <name>
-```
+`kube-apiserver` rejects a change to the field once it is set, so the first writer wins.
 
 The format is per cloud: `aws:///<zone>/<instance-id>` on AWS, `oci://` and the instance OCID on OCI. A neocloud fixes its format first. Its Cluster API infrastructure provider, CCM provider, autoscaler provider and any `--provider-id` flag have to produce the same bytes.
 
@@ -190,29 +232,31 @@ The format is per cloud: `aws:///<zone>/<instance-id>` on AWS, `oci://` and the 
 
 A new Node carries two `NoSchedule` taints, and each later component waits for something an earlier one writes.
 
-![Six install steps in order, each with what works afterwards. Node image and machines, sections 1 and 7: Nodes register NotReady with the uninitialized and not-ready taints. Cloud controller manager, sections 2 and 3: spec.providerID, addresses and zone labels set, uninitialized taint removed, LoadBalancer Services get an address. Pod network, section 4: CNI config loaded, Nodes Ready, not-ready taint removed, ordinary pods schedule. Those two come up in either order unless Node Ready needs the CCM. API server network proxy, section 5, only when the networks are split: kubectl logs and exec, webhooks and aggregated APIs in pods. CSI driver, section 6: PersistentVolumeClaims bind. Autoscaler, section 8: node count follows pending pods.](./images/k8s-cloud-bringup-order.svg)
+![Six install steps in order, each with what works afterwards. Node image and machines: Nodes register NotReady with the uninitialized and not-ready taints. Cloud controller manager: spec.providerID, addresses and zone labels set, uninitialized taint removed, LoadBalancer Services get an address. Pod network: CNI config loaded, Nodes Ready, not-ready taint removed, ordinary pods schedule. Those two come up in either order unless Node Ready needs the CCM. API server network proxy, only when the networks are split: kubectl logs and exec, webhooks and aggregated APIs in pods. CSI driver: PersistentVolumeClaims bind. Autoscaler: node count follows pending pods.](./images/k8s-cloud-bringup-order.svg)
 
 *What to install, in order, and what starts working after each step.*
 
 The kubelet adds `uninitialized`, and the CCM removes it. `kube-apiserver` adds `node.kubernetes.io/not-ready` to every new Node through the `TaintNodesByCondition` admission plugin, on by default. `kube-controller-manager` removes it when the Node is `Ready`, which needs a CNI config on the node. So the CCM and the pod network both start on a tainted Node, and their tolerations decide which goes first.
 
-The [upstream example CCM manifest](https://kubernetes.io/docs/tasks/administer-cluster/running-cloud-controller/) tolerates `uninitialized`, with the comment "this is required so CCM can bootstrap itself". The AWS, Azure, GCP and OCI example manifests set `hostNetwork: true`, so the CCM does not wait for a pod address. With the one toleration the CCM starts after a CNI config has made the Node `Ready`. That is enough unless the Node cannot become `Ready` without the CCM. GCP is the example: the CCM's node IPAM controller sets the Node's pod CIDR, and a CNI config rendered from that CIDR waits for it. So GCP's manifest tolerates `not-ready` too. Under cloud routes either order works, because the Node becomes `Ready` without its route.
+A CCM that tolerates only `uninitialized` starts after a CNI config has made the Node `Ready`. GCP's manifest tolerates `not-ready` too, because there the CNI config waits for a pod CIDR the CCM sets.
 
-A CCM DaemonSet missing a toleration gets no pod on that Node, not a `Pending` one. [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) covers running it. A CNI plugin's DaemonSet has to tolerate both taints and run on the host network, as Flannel's does.
+A CCM DaemonSet missing a toleration gets no pod on that Node, not a `Pending` one. [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/#running-it) compares four clouds' manifests. A CNI plugin's DaemonSet has to tolerate both taints and run on the host network, as Flannel's does.
 
-The rest wait for Nodes that are initialized and `Ready`. The proxy's agent DaemonSet in the kubernetes.io setup files is off the host network and tolerates only `CriticalAddonsOnly`. OCI's CSI node plugin reads its zone from the label the CCM wrote. Both autoscalers find a new Node by `spec.providerID`.
+The proxy agent waits for Nodes that are initialized and `Ready`, and both autoscalers wait for `spec.providerID`. A CSI node DaemonSet can start earlier, but a node plugin that does not get its zone from instance metadata waits for the label the CCM writes.
 
-Three more start-up taints depend on what else is installed, and a DaemonSet meant for every new Node tolerates those too:
+Three more start-up taints depend on what else is installed, and a DaemonSet for every new Node tolerates them too. Each component's post says who adds and removes its own:
 
-- **`node.kubernetes.io/network-unavailable`.** `kube-controller-manager` adds it while the `NetworkUnavailable` condition is `True` and removes it afterwards. The CCM's route controller writes that condition.
-- **`node.cluster.x-k8s.io/uninitialized`.** Cluster API's kubeadm bootstrap provider adds it to a worker's join configuration. The Machine controller removes it once it has matched the Node.
-- **`karpenter.sh/unregistered`**, effect `NoExecute`. The Karpenter provider has the kubelet register with it. Karpenter removes it once it has matched the Node to its `NodeClaim`.
+```text
+node.kubernetes.io/network-unavailable   # pod network
+node.cluster.x-k8s.io/uninitialized      # Cluster API
+karpenter.sh/unregistered                # Karpenter
+```
 
 ## When it does not work
 
 These checks follow from the code paths above. I have not run them against a broken cluster for this post.
 
-Each symptom points at one component, and that component's post has the checks:
+Each symptom points at one component, whose post has the checks:
 
 - **Nodes keep the `uninitialized` taint and have no `spec.providerID`.** No CCM is running, or its provider cannot find the VM: [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/).
 - **Cluster API Machines stay at `Provisioned`.** The same cause, or a provider ID in another format: [Inside Cluster API and kubeadm](/blog/inside-cluster-api-and-kubeadm/).
@@ -225,9 +269,9 @@ Each symptom points at one component, and that component's post has the checks:
 
 ## What this map leaves out
 
-A production cluster needs four more things that this post does not cover:
+A production cluster needs four more things:
 
-- **Credentials for the components themselves.** The CCM, the CSI controller and the autoscaler each call the cloud's API and need an identity there. How they get one is per cloud, and [Inside a CSI driver](/blog/inside-a-csi-driver/) shows it for one controller.
+- **Credentials for the components themselves.** The CCM, the CSI controller and the autoscaler each call the cloud's API and need an identity there. How they get one is per cloud. [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/#running-it) lists the CCM's options, and [Inside a CSI driver](/blog/inside-a-csi-driver/) shows one controller's.
 - **Ingress and Gateway API controllers.** The CCM handles Services only. Layer 7 needs a separate controller per cloud, such as `aws-load-balancer-controller` in SIG Cloud Provider's AWS subproject.
 - **DNS records.** `external-dns` is a SIG Network subproject.
 - **GPUs and other devices.** Device plugins and DRA drivers come from the hardware vendors.

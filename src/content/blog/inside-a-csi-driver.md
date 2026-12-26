@@ -35,8 +35,6 @@ A CSI driver is one binary that serves gRPC on a Unix socket. The [CSI spec](htt
 - **`Controller`**, the half that calls the cloud's API from any machine. `ControllerGetCapabilities` and `ValidateVolumeCapabilities` are required. Each pair after that sits behind a capability: `CreateVolume` and `DeleteVolume` (`CREATE_DELETE_VOLUME`), `ControllerPublishVolume` and `ControllerUnpublishVolume` (`PUBLISH_UNPUBLISH_VOLUME`), `ControllerExpandVolume` (`EXPAND_VOLUME`), `CreateSnapshot` and `DeleteSnapshot` (`CREATE_DELETE_SNAPSHOT`).
 - **`Node`**, the half that runs on the machine where the volume is used. `NodeGetCapabilities`, `NodePublishVolume` and `NodeUnpublishVolume` are required. `NodeStageVolume` and `NodeUnstageVolume` (`STAGE_UNSTAGE_VOLUME`) and `NodeExpandVolume` are optional. `NodeGetInfo` is required once the controller has `PUBLISH_UNPUBLISH_VOLUME`.
 
-The callers read the capabilities first. `external-attacher` asks at startup and sends no attach RPC without `PUBLISH_UNPUBLISH_VOLUME`. The kubelet asks before a mount and skips `NodeStageVolume` without `STAGE_UNSTAGE_VOLUME`.
-
 "Publish" is the spec's word for attach on the controller side and for mount on the node side. The spec says of these calls "This operation MUST be idempotent", because the caller retries after a timeout without knowing whether the first call landed.
 
 ## What runs where
@@ -55,19 +53,26 @@ The same binary is deployed twice, as a controller Deployment and as a node Daem
 - `external-snapshotter` watches `VolumeSnapshotContent` and calls `CreateSnapshot` and `DeleteSnapshot`.
 - `livenessprobe` serves `/healthz` by calling `Probe`.
 
-The EBS manifest (`deploy/kubernetes/base/controller.yaml`) puts the socket in an `emptyDir` and runs two replicas with `--leader-election=true` on the four controller sidecars, so one copy of each acts.
+The EBS manifest (`deploy/kubernetes/base/controller.yaml`) names the first four containers `csi-provisioner`, `csi-attacher`, `csi-resizer` and `csi-snapshotter`, and runs two replicas with `--leader-election=true` on those four, so one copy of each acts.
 
-**The node DaemonSet** holds the driver in node mode, `node-driver-registrar` and `livenessprobe`. Two `hostPath` volumes, shown at the bottom of the diagram, put the driver's socket and the registration socket where the kubelet can reach them.
+**The node DaemonSet** holds the driver in node mode, `node-driver-registrar` and `livenessprobe`. Two `hostPath` volumes put the driver's socket and the registration socket where the kubelet can reach them. From the EBS `node.yaml`, environment variables inlined:
 
-`node-driver-registrar` asks the driver for its name with `GetPluginInfo` and creates `<driver name>-reg.sock` in the kubelet's plugin registration directory, `plugins_registry` under the kubelet root (`/var/lib/kubelet` by default). The kubelet's plugin watcher finds the socket, learns the driver's own socket path from it, and calls `NodeGetInfo` there. It writes the answer to the Node first (the annotation `csi.volume.kubernetes.io/nodeid` and the topology labels), then to the Node's `CSINode`.
+```yaml
+- name: node-driver-registrar
+  args:
+  - --csi-address=/csi/csi.sock
+  - --kubelet-registration-path=/var/lib/kubelet/plugins/ebs.csi.aws.com/csi.sock
+```
+
+Both flags name the driver's socket: `--csi-address` by its path inside the registrar's container, `--kubelet-registration-path` by its path on the host.
+
+`node-driver-registrar` asks the driver for its name with `GetPluginInfo` and creates `<driver name>-reg.sock` in the kubelet's plugin registration directory, `plugins_registry` under the kubelet root (`/var/lib/kubelet` by default). The kubelet's plugin watcher finds the socket, is given the host path, and calls `NodeGetInfo` there. It writes the answer to the Node first (the annotation `csi.volume.kubernetes.io/nodeid` and the topology labels), then to the Node's `CSINode`.
 
 The kubelet reports the result back over the registration socket. On a failure the registrar logs "Registration process failed with error, restarting registration container" with the kubelet's reason and exits, and the driver gets no entry in `CSINode`.
 
-That gives the division of work. `kube-controller-manager` and `kube-scheduler` never open a driver socket and never call a cloud: they write API objects and a sidecar reacts. The kubelet is the one upstream binary that speaks CSI, and only to the `Node` service on its own machine.
+`kube-controller-manager` and `kube-scheduler` never open a driver socket or call a cloud: they write API objects and a sidecar reacts. The kubelet is the one upstream binary that speaks CSI, and only to the `Node` service on its own machine.
 
 The node container runs `privileged: true` with `/var/lib/kubelet` mounted `mountPropagation: Bidirectional`, because the mounts it makes have to appear on the host.
-
-In [`sigs.yaml`](https://github.com/kubernetes/community/blob/master/sigs.yaml) the sidecars are SIG Storage's `kubernetes-csi` subproject, and the EBS, Azure Disk and GCP PD drivers are SIG Cloud Provider subprojects. OCI's driver is not listed: it is built from `oracle/oci-cloud-controller-manager`, the same repo as OCI's cloud controller manager (CCM).
 
 ## The objects a driver registers
 
@@ -89,8 +94,9 @@ spec:
 
 - `attachRequired: true` is why steps 6 and 7 of the walk below exist. When `false`, no `VolumeAttachment` is created and the kubelet goes straight to mounting. With no `CSIDriver` object at all, attach is not skipped.
 - `nodeAllocatableUpdatePeriodSeconds`: how often the kubelet refreshes the attach limit in `CSINode`. The minimum is 10.
-- `fsGroupPolicy` (default `ReadWriteOnceWithFSType`) decides whether the kubelet changes the volume's ownership to the pod's `fsGroup`.
-- `podInfoOnMount`: when `true`, the kubelet adds the pod's name, namespace, UID and service account name to the volume context of `NodePublishVolume`.
+- `fsGroupPolicy`: `ReadWriteOnceWithFSType` (the default), `File` or `None`. It decides whether the kubelet changes the volume's ownership to the pod's `fsGroup`.
+- `podInfoOnMount`: when `true`, the kubelet adds five keys to the volume context of `NodePublishVolume`: the pod's name, namespace, UID and service account name, and `csi.storage.k8s.io/ephemeral`.
+- `storageCapacity`: when `true`, the scheduler checks `CSIStorageCapacity` objects before it picks a Node.
 
 **`CSINode`** is one object per Node, with the Node's name. The kubelet writes it from the `NodeGetInfo` answer:
 
@@ -111,7 +117,7 @@ spec:
       count: 25                     # max_volumes_per_node, value illustrative
 ```
 
-`nodeID` is what `external-attacher` passes to `ControllerPublishVolume`. `topologyKeys` names the Node labels the provisioner reads. `allocatable.count` is the attach limit the scheduler's `NodeVolumeLimits` plugin enforces. It passes a Node whose `CSINode` does not list the driver, so a pod can land on a new Node before the node plugin registers. `preventPodSchedulingIfMissing: true` in the `CSIDriver` (default `false`) makes the scheduler reject that Node.
+`nodeID` goes to `ControllerPublishVolume`, and `topologyKeys` names the Node labels the provisioner reads. `allocatable.count` is the attach limit the scheduler's `NodeVolumeLimits` plugin enforces. It passes a Node whose `CSINode` does not list the driver, so a pod can land on a new Node before the node plugin registers. `preventPodSchedulingIfMissing: true` in the `CSIDriver` (default `false`) makes the scheduler reject that Node. It needs the `VolumeLimitScaling` feature gate (beta, on by default from v1.37).
 
 **`VolumeAttachment`** is one object per volume and Node pair. The attach/detach controller in `kube-controller-manager` creates it and `external-attacher` completes it. `spec` holds `attacher` (the driver name), `nodeName` and `source.persistentVolumeName`. `status` holds `attached`, `attachmentMetadata` (what `ControllerPublishVolume` returned), `attachError` and `detachError`.
 
@@ -136,7 +142,7 @@ allowedTopologies:
     values: ["eu-west-1a", "eu-west-1b"]
 ```
 
-`provisioner` has to equal the name the driver returns from `GetPluginInfo`. `volumeBindingMode` defaults to `Immediate` and `reclaimPolicy` to `Delete`. `parameters` is the driver's own API. `allowedTopologies` limits which Nodes qualify, by label.
+`provisioner` has to equal the name the driver returns from `GetPluginInfo`. `volumeBindingMode` defaults to `Immediate` and `reclaimPolicy` to `Delete`. `parameters` is the driver's own API.
 
 ![Nine numbered steps from claim to mount, each with the actor and what it writes. Four steps send an RPC to the driver: external-provisioner calls CreateVolume, external-attacher calls ControllerPublishVolume, and the kubelet calls NodeStageVolume and then NodePublishVolume.](./images/csi-volume-lifecycle.svg)
 
@@ -144,10 +150,26 @@ allowedTopologies:
 
 1. A user creates a claim that names the class and a pod that mounts it. Under `WaitForFirstConsumer` the PV controller only records an event: `WaitForFirstConsumer`, or `WaitForPodScheduled` once it sees the pod.
 2. `kube-scheduler` picks a Node for the pod, and its `VolumeBinding` plugin annotates the claim with `volume.kubernetes.io/selected-node`.
-3. The PV controller sees that annotation, sets `volume.kubernetes.io/storage-provisioner` to the driver's name, and records the `ExternalProvisioning` event from the top of this post.
-4. `external-provisioner` sees a claim annotated with its driver's name and calls `CreateVolume` with the name `pvc-<claim UID>`, the size, the class's `parameters` and a topology requirement. It then writes a `PersistentVolume` with the same name, the disk's ID in `spec.csi.volumeHandle` and a `spec.nodeAffinity` for the zone the driver used.
+3. The PV controller sees that annotation, sets `volume.kubernetes.io/storage-provisioner` to the driver's name, and records the `ExternalProvisioning` event.
+4. `external-provisioner` sees its driver's name on the claim and calls `CreateVolume` with the name `pvc-<claim UID>`, the size, the class's `parameters` and a topology requirement. It then writes a `PersistentVolume` with the same name:
+
+   ```yaml
+   spec:
+     csi:
+       driver: ebs.csi.aws.com
+       volumeHandle: vol-0def5678abc123456
+     persistentVolumeReclaimPolicy: Delete
+     nodeAffinity:
+       required:
+         nodeSelectorTerms:
+         - matchExpressions:
+           - key: topology.kubernetes.io/zone
+             operator: In
+             values: ["eu-west-1a"]
+   ```
+
 5. The PV controller binds claim and volume, and the scheduler binds the pod to the Node.
-6. The attach/detach controller creates a `VolumeAttachment` named `csi-` plus a SHA-256 of the volume handle, driver name and Node name, and waits up to 2 minutes for its status.
+6. The attach/detach controller creates a `VolumeAttachment` named `csi-` plus a SHA-256 hash, and waits up to 2 minutes for its status.
 7. `external-attacher` reads `nodeID` from the Node's `CSINode`, puts its finalizer on the `VolumeAttachment`, calls `ControllerPublishVolume`, and sets `status.attached: true`. The attach/detach controller then lists the volume in the Node's `status.volumesAttached`.
 8. The kubelet waits for the volume to appear there, reads the `VolumeAttachment`, and calls `NodeStageVolume` with a staging path under `plugins/kubernetes.io/csi/<driver>/` in its root directory. The EBS driver formats the device if it has no filesystem and mounts it there.
 9. The kubelet calls `NodePublishVolume` with a path under the pod's own directory, the driver bind-mounts the staged filesystem onto it, and the container starts.
@@ -173,7 +195,7 @@ external-provisioner.volume.kubernetes.io/finalizer  # DeleteVolume has not succ
 
 ## Topology
 
-A cloud disk lives in one zone and attaches only to VMs in that zone. So the zone has to travel from the Node into `CreateVolume` and back onto the volume. This is where a CSI driver depends on the CCM.
+A cloud disk lives in one zone and attaches only to VMs in that zone. The zone has to travel from the Node into `CreateVolume` and back onto the volume. This is where a CSI driver depends on the cloud controller manager (CCM).
 
 ![How a Node's zone reaches the disk. The cloud controller manager and the kubelet both write topology.kubernetes.io/zone on the Node, and the kubelet lists the driver's keys in CSINode. external-provisioner reads them and calls CreateVolume with a requisite and a preferred list. The driver creates the disk in the first preferred zone, and the PersistentVolume gets a matching node affinity.](./images/csi-zone-topology.svg)
 
@@ -181,13 +203,16 @@ A cloud disk lives in one zone and attaches only to VMs in that zone. So the zon
 
 The CCM writes `topology.kubernetes.io/zone` when it initializes the Node, which [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/) covers. The kubelet writes the topology segments the driver returns from `NodeGetInfo`. Drivers began with a key of their own: `topology.ebs.csi.aws.com/zone`, `topology.disk.csi.azure.com/zone`, `topology.gke.io/zone`. The EBS driver at `v1.70.0` reports its own key and `topology.kubernetes.io/zone` together, marks its own key deprecated, and returns only the well-known key on the volume.
 
-`external-provisioner` reads the keys from the selected Node's `CSINode` and their values from Node labels. It sends two lists as `accessibility_requirements`. The first, `requisite`, holds every zone the volume may go in: the class's `allowedTopologies`, or else every zone where the driver has registered on a Node. The second, `preferred`, holds the same zones with the selected Node's first. Only with `--strict-topology` (default `false`) does the request carry the selected Node's zone alone. The spec tells the driver to try `preferred` in order and to fail the call when nothing in `requisite` works. A driver that takes `requisite[0]` can put the disk in a zone the selected Node is not in.
+`external-provisioner` reads the keys from the selected Node's `CSINode` and their values from Node labels, and sends two lists as `accessibility_requirements`. The `requisite` list holds every zone the volume may go in: the class's `allowedTopologies`, or else every zone where the driver has registered on a Node. The `preferred` list holds the same zones with the selected Node's first. Only with `--strict-topology` (default `false`) does the request carry the selected Node's zone alone. The spec tells the driver to try `preferred` in order and to fail the call when nothing in `requisite` works. A driver that takes `requisite[0]` can put the disk in a zone the selected Node is not in.
 
-The driver answers with the zone it used, and the provisioner turns that into `spec.nodeAffinity`. From then on the scheduler places a pod that uses the claim only on a Node whose labels match.
+The zone the driver answers with becomes the volume's `spec.nodeAffinity`. From then on the scheduler places a pod that uses the claim only on a Node whose labels match.
 
 The CCM is involved in three places:
 
-- **Where the node plugin learns its zone.** The EBS node container tries instance metadata first and falls back to the Node object (`--metadata-sources`, default `imds,kubernetes`). The base manifest sets `hostNetwork: false`, and the install doc says such a pod cannot reach IMDSv2 at its default hop limit of 1. The fallback needs `spec.providerID` and the instance type, region and zone labels, which the doc says the AWS CCM typically sets. The DaemonSet tolerates every taint, so its pod can start before the CCM has initialized a new Node. Without IMDS, the `ebs-plugin` container then logs `Retrieving Kubernetes metadata failed` with a reason such as `node providerID empty, cannot parse`, and exits. OCI's node driver has only the Node path. It reads the zone label there, and without one fails `NodeGetInfo` with "Failed to get availability domain of node from kube api server."
+- **Where the node plugin learns its zone.**
+  - **EBS.** With the base manifest (`hostNetwork: false`) the node plugin cannot reach IMDSv2 at its default hop limit of 1, the install doc says, so it depends on what the CCM writes. It falls back to the Node object (`--metadata-sources`, default `imds,kubernetes`). There it needs `spec.providerID` and the instance type, region and zone labels, which the same doc says the AWS CCM typically sets.
+  - **EBS on a Node the CCM has not initialized.** The DaemonSet tolerates every taint, so its pod can start that early. Without IMDS, the `ebs-plugin` container logs `Retrieving Kubernetes metadata failed` with a reason such as `node providerID empty, cannot parse`, and exits.
+  - **OCI.** The node driver reads only the Node. Without a zone label there it fails `NodeGetInfo` with "Failed to get availability domain of node from kube api server."
 - **Agreement on the string.** The kubelet refuses a registration whose topology value differs from a label already on the Node, with `detected topology value collision`. It checks only against a label that exists, and the CCM sets its label at initialization whatever is there. So a driver that registers first with a different string succeeds, the CCM overwrites the label, and the collision appears at the next registration, after a driver or kubelet restart.
 - **`allowedTopologies`.** The scheduler matches it against Node labels, so a class keyed on the well-known label matches nothing on Nodes no CCM has labeled.
 
@@ -197,19 +222,24 @@ Both features are one more sidecar calling optional RPCs.
 
 **Resize** needs `allowVolumeExpansion: true` on the class. Raising `spec.resources.requests.storage` on a bound claim makes `external-resizer` record `Resizing` and call `ControllerExpandVolume`, which grows the disk in the cloud. A failure is `VolumeResizeFailed` with the driver's error. When the answer has `node_expansion_required` set, the resizer records `FileSystemResizeRequired` and puts the `FileSystemResizePending` condition on the claim. The kubelet then calls `NodeExpandVolume` and records `FileSystemResizeSuccessful` or `FileSystemResizeFailed`. The kubelet acts only on a Node where a pod uses the volume, so a claim no pod uses keeps the condition. Without node expansion the resizer finishes alone, with `VolumeResizeSuccessful`.
 
-**Snapshots** are not in the core API. The `external-snapshotter` repo ships the `VolumeSnapshotClass`, `VolumeSnapshot` and `VolumeSnapshotContent` CRDs in `snapshot.storage.k8s.io` and a `snapshot-controller`. Both are installed once per cluster, whatever drivers it has, and the README asks distributors to bundle them. `snapshot-controller` watches `VolumeSnapshot` and `VolumeSnapshotContent`. The `csi-snapshotter` sidecar in each driver's controller pod watches only the content objects.
+**Snapshots** are not in the core API. The `external-snapshotter` repo ships the `VolumeSnapshotClass`, `VolumeSnapshot` and `VolumeSnapshotContent` CRDs in `snapshot.storage.k8s.io` and a `snapshot-controller`. Both are installed once per cluster, and the README asks distributors to bundle them. `snapshot-controller` watches `VolumeSnapshot` and `VolumeSnapshotContent`, and the sidecar watches only the content objects.
 
 ## Credentials
 
-Only the controller changes anything in the cloud, so only it needs a cloud identity. The EBS docs say "Only the controller (`ebs-csi-controller-sa`) needs AWS credentials" and list EKS Pod Identity, IAM roles for service accounts and a `Secret` as ways to supply them. The node DaemonSet needs no cloud credentials, only the identity of its own VM.
+Only the controller changes anything in the cloud, so only it needs a cloud identity. The EBS docs say "Only the controller (`ebs-csi-controller-sa`) needs AWS credentials" and list EKS Pod Identity, IAM roles for service accounts and a `Secret` as ways to supply them. The node DaemonSet needs no cloud credentials, only the identity of its own VM. [Running it](/blog/inside-the-cloud-controller-manager/#running-it) lists where each cloud's CCM gets its identity.
 
 ## What a cloud has to write
 
-A neocloud writes the three services against its own disk API. Everything grey in the first diagram is reused as it is.
+A neocloud writes the three services against its own disk API and reuses everything grey in the first diagram.
 
 - **The smallest useful driver.** `Identity`, the two required controller calls, the create and delete pair, the controller publish pair, `NodeGetCapabilities`, the node stage and publish pairs, and `NodeGetInfo`. That last call returns a node ID the controller can map to a VM, a zone segment and `max_volumes_per_node`. A value of 0 means no limit: the kubelet writes no `allocatable` and the scheduler does not count.
 - **One zone string.** Report the zone under `topology.kubernetes.io/zone` with the value the CCM writes. A key of the driver's own has to sit under the driver's domain, as `topology.ebs.csi.aws.com/zone` does. The kubelet writes the labels, and the `NodeRestriction` admission plugin rejects a `kubernetes.io` or `k8s.io` key that is not on the kubelet's own list.
-- **Deadlines.** Each caller gives an RPC a time limit: by default 10s in `external-provisioner` and `external-resizer`, 15s in `external-attacher`, 1m in `csi-snapshotter` and 2 minutes in the kubelet. The EBS manifest sets 60s, 60s and 6m on the first three. When the limit passes, the cloud operation may still be running. The sidecar sends the same request again, backing off from `--retry-interval-start` (1s) to `--retry-interval-max` (5m by default, 30m in the EBS manifest for all but the attacher).
+- **Deadlines.** Each caller gives an RPC a time limit: 2 minutes in the kubelet, `--timeout` in each sidecar. The EBS manifest raises three of the defaults:
+  - `external-provisioner`: 10s, raised to 60s.
+  - `external-resizer`: 10s, raised to 60s. The 10s is `--resize-timeout`. An explicit `--timeout` overrides it.
+  - `external-attacher`: 15s, raised to 6m.
+  - `external-snapshotter`: 1m, unchanged.
+- **Retries.** When the limit passes, the sidecar sends the same request again, backing off from `--retry-interval-start` (1s) to `--retry-interval-max` (5m by default, 30m in the EBS manifest for all but the attacher).
 - **`CreateVolume` by gRPC code.** What `external-provisioner` does next depends on the code the driver returns:
   - `DeadlineExceeded`, `Unavailable`, `Aborted` or `Canceled`: the operation may still be running, so the same request comes again with the same `name`. The second call has to return the volume the first one started.
   - `ResourceExhausted`, for a topology-aware driver and a claim with a selected Node: the provisioner removes `volume.kubernetes.io/selected-node` and the scheduler picks again. This is the code for a zone that is out of capacity.
@@ -217,6 +247,8 @@ A neocloud writes the three services against its own disk API. Everything grey i
   - Any other code: this attempt is over, and the provisioner retries with backoff.
 - **Attach and detach.** `external-attacher` handles every failed `ControllerPublishVolume` the same way: it writes `status.attachError`, keeps its finalizer and retries with backoff. When a `VolumeAttachment` that carries the finalizer is deleted, it calls `ControllerUnpublishVolume` whether or not the attach finished. That call has to succeed for a volume that never attached and for a VM that is gone. The spec says the plugin "MUST reply `0 OK`" when the volume is not attached to that node.
 - **The manifests.** A Deployment, a DaemonSet, the `CSIDriver` object and RBAC for each sidecar.
+
+In [`sigs.yaml`](https://github.com/kubernetes/community/blob/master/sigs.yaml), every sidecar in this post is under SIG Storage's `kubernetes-csi` subproject, and the kubelet's CSI client in `pkg/volume` is under its `volumes` subproject. `aws-ebs-csi-driver`, `azuredisk-csi-driver` and `gcp-compute-persistent-disk-csi-driver` are under SIG Cloud Provider's `provider-aws`, `provider-azure` and `provider-gcp` subprojects. OCI's driver is not listed: it is built from `oracle/oci-cloud-controller-manager`, the same repo as OCI's CCM.
 
 ## When it does not work
 
@@ -242,9 +274,7 @@ kubectl -n kube-system get lease
 kubectl -n kube-system logs <holder pod> -c csi-attacher
 ```
 
-Each symptom is keyed to a step of the walk above.
-
-- **Before step 1: the node plugin is not registered.** `kubectl get csinode <node>` has no entry for the driver. Either `node-driver-registrar` is in `CrashLoopBackOff` and its log has the kubelet's reason, or the driver's node container never came up (see the EBS metadata failure under [Topology](#topology)).
+- **Check first: the node plugin is not registered.** `kubectl get csinode <node>` has no entry for the driver. Either `node-driver-registrar` is in `CrashLoopBackOff` and its log has the kubelet's reason, or the driver's node container never came up (see the EBS metadata failure under [Topology](#topology)).
 - **Step 1: claim `Pending`, `WaitForFirstConsumer`.** Not a failure: no pod uses the claim yet. With `WaitForPodScheduled`, read the pod's `FailedScheduling` event.
 - **Step 3: claim `Pending`, only `ExternalProvisioning` events.** Nothing answers to that provisioner name. The driver is not installed, its controller pod is not running, or `provisioner` in the class differs from the driver's name. A working provisioner adds a `Provisioning` event.
 - **Step 4: claim `Pending`, `ProvisioningFailed`.** The message is the driver's error, which is where a missing cloud permission shows. `no topology key found for node` comes from the provisioner: the selected Node's `CSINode` lists no keys for this driver.
@@ -297,8 +327,8 @@ Deleting the Node also settles the first check:
 
 Each reader meets the driver at a different point: installing it, writing it or supporting it.
 
-- **Platform teams.** Where the node plugin reads its zone from the Node, as OCI's does and the EBS driver does without IMDS, install the driver after the CCM: the zone labels and `spec.providerID` have to be on the Node first. Its images are pulled like any others, so on a private registry read [Inside the kubelet credential provider](/blog/inside-the-kubelet-credential-provider/) next.
-- **Neoclouds.** Write `NodeGetInfo` and `CreateVolume` against the zone string the CCM uses, return the gRPC codes the sidecars act on, and reuse the sidecars unchanged. A pending pod whose claim is bound to a disk in one zone needs a new Node in that zone, and [Inside Cluster Autoscaler and Karpenter](/blog/inside-cluster-autoscaler-and-karpenter/) covers what each autoscaler knows about volumes.
+- **Platform teams.** Install the driver after the CCM unless its node plugin can reach instance metadata. With the EBS base manifest it cannot, and OCI's node driver reads only the Node. The zone labels and `spec.providerID` have to be on the Node first. Its images are pulled like any others, so on a private registry read [Inside the kubelet credential provider](/blog/inside-the-kubelet-credential-provider/) next.
+- **Neoclouds.** Write `NodeGetInfo` and `CreateVolume` against the zone string the CCM uses, return the gRPC codes the sidecars act on, and reuse the sidecars unchanged. [Inside Cluster Autoscaler and Karpenter](/blog/inside-cluster-autoscaler-and-karpenter/) covers what each autoscaler knows about volumes.
 - **Hyperscaler engineers.** Start from the event reason, find its step under [When it does not work](#when-it-does-not-work), and read the log of the sidecar that owns it. The labels and the Node deletion the driver depends on are in [Inside the cloud controller manager](/blog/inside-the-cloud-controller-manager/).
 
 The names in this post were checked against the CSI spec `v1.14.0`, Kubernetes `v1.38.0`, `k8s.io/cloud-provider` `v0.38.0`, `external-provisioner` `v6.4.1` with `sig-storage-lib-external-provisioner` `v13.1.0`, `external-attacher` `v4.13.1`, `external-resizer` `v2.3.1`, `external-snapshotter` `v8.7.1`, `node-driver-registrar` `v2.18.1`, `livenessprobe` `v2.20.1`, `aws-ebs-csi-driver` `v1.70.0`, `azuredisk-csi-driver` `v1.36.4`, `gcp-compute-persistent-disk-csi-driver` `v1.30.1`, `oci-cloud-controller-manager` `v1.36.0`, Cluster API `v1.15.1` and Karpenter `v1.16.0` on 2026-12-26. Nothing here was run on a live cluster for this post. If a driver behaves differently from what is described, I'd like to hear about it in `#sig-storage` on Kubernetes Slack.

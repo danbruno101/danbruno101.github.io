@@ -71,7 +71,7 @@ text{fill:#e5e7eb}
 <text x="486" y="74" class="m">ebs-plugin controller</text>
 <text x="486" y="96" class="s mu">Identity + Controller services</text>
 <text x="28" y="142" class="s">One Unix socket in an emptyDir, mounted into every container:</text>
-<text x="28" y="161" class="m xs mu">/var/lib/csi/sockets/pluginproxy/csi.sock</text>
+<text x="28" y="161" class="m xs mu">/var/lib/csi/sockets/pluginproxy/csi.sock  (liveness-probe mounts it at /csi/csi.sock)</text>
 <line class="ln" x1="222" y1="182" x2="222" y2="222" marker-start="url(#a)" marker-end="url(#a)"/>
 <text x="234" y="207" class="s mu">watch and update API objects</text>
 <line class="ln" x1="581" y1="122" x2="581" y2="222" marker-end="url(#a)"/>
