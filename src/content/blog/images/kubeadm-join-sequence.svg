@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="600" viewBox="0 0 720 600" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="614" viewBox="0 0 720 614" role="img" aria-labelledby="t d">
 <title id="t">What kubeadm join does on a worker: discovery, then the kubelet&#x27;s TLS bootstrap</title>
-<desc id="d">kubeadm join reads the cluster-info ConfigMap without credentials, checks its signature with the bootstrap token and pins the CA, then reads the cluster configuration. It writes the kubelet&#x27;s files and starts the kubelet. The kubelet sends a CertificateSigningRequest with the token, receives a client certificate and registers the Node. kubeadm then deletes the bootstrap kubeconfig.</desc>
+<desc id="d">kubeadm join reads the cluster-info ConfigMap without credentials, checks its signature with the bootstrap token and pins the CA, then reads the kubeadm-config and kubelet-config ConfigMaps. It writes the kubelet&#x27;s files and starts the kubelet. The kubelet sends a CertificateSigningRequest with the token, receives a client certificate once the kube-controller-manager approves the request, and registers the Node. kubeadm then deletes the bootstrap kubeconfig.</desc>
 <style>
 .bg{fill:#ffffff}
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
@@ -49,16 +49,16 @@ text{fill:#e5e7eb}
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
 </defs>
-<rect class="bg" width="720" height="600"/>
-<line class="life" x1="124" y1="62" x2="124" y2="580"/>
+<rect class="bg" width="720" height="614"/>
+<line class="life" x1="124" y1="62" x2="124" y2="594"/>
 <rect class="cl" x="34.0" y="14" width="180" height="48" rx="8"/>
 <text x="124" y="34" class="b" text-anchor="middle">kubeadm join</text>
 <text x="124" y="51" class="m xs mu" text-anchor="middle">on the new VM</text>
-<line class="life" x1="363" y1="62" x2="363" y2="580"/>
+<line class="life" x1="363" y1="62" x2="363" y2="594"/>
 <rect class="core" x="273.0" y="14" width="180" height="48" rx="8"/>
 <text x="363" y="34" class="b" text-anchor="middle">kube-apiserver</text>
 <text x="363" y="51" class="m xs mu" text-anchor="middle">control plane endpoint</text>
-<line class="life" x1="602" y1="62" x2="602" y2="580"/>
+<line class="life" x1="602" y1="62" x2="602" y2="594"/>
 <rect class="core" x="512.0" y="14" width="180" height="48" rx="8"/>
 <text x="602" y="34" class="b" text-anchor="middle">kubelet</text>
 <text x="602" y="51" class="m xs mu" text-anchor="middle">on the new VM</text>
@@ -78,8 +78,8 @@ text{fill:#e5e7eb}
 <line class="ln" x1="126" y1="242" x2="360" y2="242" marker-end="url(#a)"/>
 <circle class="num" cx="140" cy="218.5" r="9"/>
 <text x="140" y="222.5" class="numt" text-anchor="middle">3</text>
-<text x="156" y="219" class="s">cluster-info again over verified</text>
-<text x="156" y="234" class="s">TLS, then kubeadm-config</text>
+<text x="156" y="219" class="s">cluster-info over verified TLS,</text>
+<text x="156" y="234" class="s">kubeadm-config, kubelet-config</text>
 <line class="life" x1="24" y1="266" x2="696" y2="266"/>
 <text x="696" y="260" class="m xs mu" text-anchor="end">phase kubelet-start</text>
 <rect class="box" x="22.0" y="282" width="204" height="62" rx="6"/>
@@ -95,18 +95,19 @@ text{fill:#e5e7eb}
 <text x="379" y="390.5" class="numt" text-anchor="middle">5</text>
 <text x="395" y="387" class="s">CertificateSigningRequest,</text>
 <text x="395" y="402" class="s">signed in with the token</text>
-<line class="ln dash" x1="365" y1="446" x2="599" y2="446" marker-end="url(#a)"/>
-<circle class="num" cx="379" cy="430.0" r="9"/>
-<text x="379" y="434.0" class="numt" text-anchor="middle">6</text>
-<text x="395" y="438" class="s">client certificate</text>
-<line class="ln" x1="600" y1="496" x2="366" y2="496" marker-end="url(#a)"/>
-<circle class="num" cx="379" cy="472.5" r="9"/>
-<text x="379" y="476.5" class="numt" text-anchor="middle">7</text>
-<text x="395" y="473" class="s">create the Node, with the</text>
-<text x="395" y="488" class="s">taints from the kubelet flags</text>
-<rect class="box" x="22.0" y="514" width="204" height="46" rx="6"/>
-<circle class="num" cx="22.0" cy="514" r="9"/>
-<text x="22.0" y="518" class="numt" text-anchor="middle">8</text>
-<text x="124" y="532" class="s" text-anchor="middle">kubelet.conf exists: delete</text>
-<text x="124" y="548" class="s" text-anchor="middle">bootstrap-kubelet.conf</text>
+<line class="ln dash" x1="365" y1="460" x2="599" y2="460" marker-end="url(#a)"/>
+<circle class="num" cx="379" cy="436.5" r="9"/>
+<text x="379" y="440.5" class="numt" text-anchor="middle">6</text>
+<text x="395" y="437" class="s">client certificate, once</text>
+<text x="395" y="452" class="s">kube-controller-manager approves</text>
+<line class="ln" x1="600" y1="510" x2="366" y2="510" marker-end="url(#a)"/>
+<circle class="num" cx="379" cy="486.5" r="9"/>
+<text x="379" y="490.5" class="numt" text-anchor="middle">7</text>
+<text x="395" y="487" class="s">create the Node, with the</text>
+<text x="395" y="502" class="s">taints from the kubelet flags</text>
+<rect class="box" x="22.0" y="528" width="204" height="46" rx="6"/>
+<circle class="num" cx="22.0" cy="528" r="9"/>
+<text x="22.0" y="532" class="numt" text-anchor="middle">8</text>
+<text x="124" y="546" class="s" text-anchor="middle">wait for kubelet.conf, then</text>
+<text x="124" y="562" class="s" text-anchor="middle">delete bootstrap-kubelet.conf</text>
 </svg>

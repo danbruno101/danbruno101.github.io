@@ -79,7 +79,7 @@ text{fill:#e5e7eb}
 <text x="559" y="138" class="numt" text-anchor="middle">2</text>
 <circle class="num" cx="42" cy="230" r="9"/>
 <text x="42" y="234" class="numt" text-anchor="middle">1</text>
-<text x="58" y="234" class="s">The load balancer sends to any Node that passes its health check.</text>
+<text x="58" y="234" class="s">The load balancer sends to any Node that passes its health check: a NodePort or kube-proxy on 10256.</text>
 <circle class="num" cx="42" cy="252" r="9"/>
 <text x="42" y="256" class="numt" text-anchor="middle">2</text>
 <text x="58" y="256" class="s">kube-proxy on Node A forwards to a pod on Node B and rewrites the source address.</text>

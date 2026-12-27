@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="470" viewBox="0 0 720 470" role="img" aria-labelledby="t d">
-<title id="t">What a provider writes and what the shared libraries supply in a cloud controller manager</title>
-<desc id="d">A cloud controller manager binary is a provider package and a main function on top of k8s.io/cloud-provider and k8s.io/controller-manager.</desc>
+<title id="t">What a cloud writes and what the shared libraries supply in a cloud controller manager</title>
+<desc id="d">A cloud controller manager binary is a provider package and a main function on top of k8s.io/cloud-provider, which holds the four controllers and the leader election loop, and k8s.io/controller-manager, which holds the --controllers flag, the healthz handler and the client builders.</desc>
 <style>
 .bg{fill:#ffffff}
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
@@ -64,7 +64,7 @@ text{fill:#e5e7eb}
 <line class="ln" x1="360" y1="216" x2="360" y2="232" marker-end="url(#a)"/>
 <rect class="core" x="16" y="234" width="688" height="128" rx="8"/>
 <text x="32" y="257" class="b">k8s.io/cloud-provider</text>
-<text x="688" y="257" class="s mu" text-anchor="end">four controllers under controllers/</text>
+<text x="688" y="257" class="s mu" text-anchor="end">four controllers, and the leader election loop</text>
 <rect class="box" x="32" y="270" width="324" height="34" rx="6"/>
 <text x="44" y="292" class="m">cloud-node-controller</text>
 <rect class="box" x="364" y="270" width="324" height="34" rx="6"/>
@@ -76,6 +76,6 @@ text{fill:#e5e7eb}
 <line class="ln" x1="360" y1="364" x2="360" y2="380" marker-end="url(#a)"/>
 <rect class="core" x="16" y="382" width="688" height="70" rx="8"/>
 <text x="32" y="405" class="b">k8s.io/controller-manager</text>
-<text x="32" y="426" class="s">leader election on Lease kube-system/cloud-controller-manager,</text>
-<text x="32" y="443" class="s">healthz, metrics, the --controllers flag</text>
+<text x="32" y="426" class="s">the --controllers flag, the /healthz handler,</text>
+<text x="32" y="443" class="s">client builders for per-controller service accounts</text>
 </svg>

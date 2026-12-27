@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="532" viewBox="0 0 720 532" role="img" aria-labelledby="t d">
+<title id="t">Who writes and who reads a Node&#x27;s spec.providerID</title>
+<desc id="d">A kubelet started with --provider-id or the CCM&#x27;s cloud-node-controller writes the field. Cluster API, Cluster Autoscaler, Karpenter, the CCM&#x27;s node lifecycle controller and its Service controller read it.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="532"/>
+<text x="16" y="28" class="b">Written by</text>
+<rect class="core" x="16" y="40" width="200" height="78" rx="8"/>
+<text x="32" y="62" class="b">kubelet</text>
+<text x="32" y="80" class="m xs">--provider-id=&lt;id&gt;</text>
+<text x="32" y="98" class="s mu">when the Node registers</text>
+<rect class="cp" x="228" y="40" width="216" height="78" rx="8"/>
+<text x="244" y="62" class="b">CCM node controller</text>
+<text x="244" y="80" class="m xs">cloud-node-controller</text>
+<text x="244" y="98" class="s mu">only while the field is empty</text>
+<rect class="warn" x="456" y="40" width="248" height="78" rx="8"/>
+<text x="472" y="62" class="b">Neither has an ID</text>
+<text x="472" y="79" class="s">the taint stays and the CCM logs</text>
+<text x="472" y="95" class="m xs">cloud provider does not set node</text>
+<text x="472" y="108" class="m xs">provider ID for node &lt;name&gt;</text>
+<line class="ln" x1="116" y1="120" x2="116" y2="138" marker-end="url(#a)"/>
+<line class="ln" x1="336" y1="120" x2="336" y2="138" marker-end="url(#a)"/>
+<rect class="core" x="16" y="140" width="428" height="52" rx="8"/>
+<text x="32" y="162" class="b">Node</text>
+<text x="32" y="181" class="m">spec.providerID: aws:///&lt;zone&gt;/&lt;instance-id&gt;</text>
+<text x="460" y="162" class="s mu">kube-apiserver rejects a change</text>
+<text x="460" y="179" class="s mu">once the field is set.</text>
+<line class="ln" x1="40" y1="194" x2="40" y2="232" marker-end="url(#a)"/>
+<text x="56" y="218" class="b">Read by</text>
+<text x="112" y="218" class="s mu">and what each shows when no Node has a matching value</text>
+<rect class="cl" x="16" y="234" width="688" height="50" rx="8"/>
+<text x="32" y="256" class="b">Cluster API</text>
+<text x="216" y="255" class="s">matches the Machine&#x27;s spec.providerID. The Machine stays Provisioned:</text>
+<text x="216" y="272" class="m xs">Waiting for a Node with spec.providerID &lt;id&gt; to exist</text>
+<rect class="au" x="16" y="292" width="688" height="50" rx="8"/>
+<text x="32" y="314" class="b">Cluster Autoscaler</text>
+<text x="216" y="313" class="s">matches Instance.Id. The VM counts as unregistered and is deleted after</text>
+<text x="216" y="330" class="m xs">--max-node-provision-time (default 15m), unless its group is at min size</text>
+<rect class="au" x="16" y="350" width="688" height="50" rx="8"/>
+<text x="32" y="372" class="b">Karpenter</text>
+<text x="216" y="371" class="s">matches the NodeClaim&#x27;s status.providerID. Registered stays Unknown:</text>
+<text x="216" y="388" class="m xs">reason NodeNotFound, Node not registered with cluster</text>
+<rect class="cp" x="16" y="408" width="688" height="50" rx="8"/>
+<text x="32" y="430" class="b">CCM, node lifecycle</text>
+<text x="216" y="429" class="s">finds the VM by it, and deletes the Node once the VM is gone</text>
+<text x="216" y="446" class="m xs">cloud-node-lifecycle-controller, InstanceExists</text>
+<rect class="cp" x="16" y="466" width="688" height="50" rx="8"/>
+<text x="32" y="488" class="b">CCM, Service controller</text>
+<text x="216" y="487" class="s">resyncs every load balancer when a Node&#x27;s value changes</text>
+<text x="216" y="504" class="m xs">service-lb-controller</text>
+</svg>

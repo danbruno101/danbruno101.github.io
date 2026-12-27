@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="520" viewBox="0 0 720 520" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="546" viewBox="0 0 720 546" role="img" aria-labelledby="t d">
 <title id="t">Removing a Node: the taints each autoscaler writes, in order</title>
-<desc id="d">Cluster Autoscaler soft-taints an unneeded Node with DeletionCandidateOfClusterAutoscaler, then after the unneeded time taints it ToBeDeletedByClusterAutoscaler, evicts the pods and calls DeleteNodes on the node group. Karpenter marks a NodeClaim Consolidatable, taints the Node karpenter.sh/disrupted, waits for replacements, drains, waits for volume detachment and calls CloudProvider.Delete.</desc>
+<desc id="d">Cluster Autoscaler soft-taints an unneeded Node with DeletionCandidateOfClusterAutoscaler, then after the unneeded time taints it ToBeDeletedByClusterAutoscaler, evicts the pods and calls DeleteNodes on the node group. Karpenter marks a NodeClaim Consolidatable, taints the Node karpenter.sh/disrupted, waits for replacements, sets the exclude-from-external-load-balancers label, drains, waits for volume detachment and calls CloudProvider.Delete. The CCM deletes the Node object after a Cluster Autoscaler removal. Karpenter removes its own finalizer.</desc>
 <style>
 .bg{fill:#ffffff}
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
@@ -49,7 +49,7 @@ text{fill:#e5e7eb}
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
 </defs>
-<rect class="bg" width="720" height="520"/>
+<rect class="bg" width="720" height="546"/>
 <text x="186" y="30" class="b aut" text-anchor="middle">Cluster Autoscaler</text>
 <text x="186" y="47" class="s mu" text-anchor="middle">unit of removal: a Node in a node group</text>
 <rect class="au" x="16" y="60" width="340" height="50" rx="8"/>
@@ -86,7 +86,7 @@ text{fill:#e5e7eb}
 <circle class="num" cx="36" cy="415.0" r="9"/>
 <text x="36" y="419.0" class="numt" text-anchor="middle">6</text>
 <text x="54" y="411" class="b">NodeGroup.DeleteNodes(nodes)</text>
-<text x="54" y="429" class="m xs mu">the provider removes that instance</text>
+<text x="54" y="429" class="m xs mu">the provider removes that VM</text>
 <text x="534" y="30" class="b aut" text-anchor="middle">Karpenter</text>
 <text x="534" y="47" class="s mu" text-anchor="middle">unit of removal: a NodeClaim</text>
 <rect class="au" x="364" y="60" width="340" height="50" rx="8"/>
@@ -116,15 +116,21 @@ text{fill:#e5e7eb}
 <rect class="au" x="364" y="324" width="340" height="50" rx="8"/>
 <circle class="num" cx="384" cy="349.0" r="9"/>
 <text x="384" y="353.0" class="numt" text-anchor="middle">5</text>
-<text x="402" y="345" class="b">Drain, wait for VolumeAttachments</text>
-<text x="402" y="363" class="m xs mu">Drained=True, VolumesDetached=True</text>
+<text x="402" y="345" class="b">Label, drain, wait for volumes</text>
+<text x="402" y="363" class="m xs mu">exclude-from-external-load-balancers label</text>
 <line class="ln" x1="534" y1="374" x2="534" y2="388" marker-end="url(#a)"/>
 <rect class="cp" x="364" y="390" width="340" height="50" rx="8"/>
 <circle class="num" cx="384" cy="415.0" r="9"/>
 <text x="384" y="419.0" class="numt" text-anchor="middle">6</text>
 <text x="402" y="411" class="b">CloudProvider.Delete(NodeClaim)</text>
 <text x="402" y="429" class="m xs mu">repeated until NodeClaimNotFoundError</text>
-<rect class="box" x="16" y="452" width="688" height="30" rx="6"/>
-<text x="360" y="472" class="s" text-anchor="middle">The instance is gone. The Node object is removed after it.</text>
-<text x="16" y="504" class="xs mu">Amber: SIG Autoscaling code.  Blue: code a cloud writes.  Yellow: a taint on the Node.</text>
+<line class="ln" x1="186" y1="440" x2="186" y2="454" marker-end="url(#a)"/>
+<rect class="core" x="16" y="456" width="340" height="46" rx="8"/>
+<text x="186" y="475" class="b" text-anchor="middle">The CCM deletes the Node object</text>
+<text x="186" y="492" class="m xs mu" text-anchor="middle">cloud-node-lifecycle-controller</text>
+<line class="ln" x1="534" y1="440" x2="534" y2="454" marker-end="url(#a)"/>
+<rect class="core" x="364" y="456" width="340" height="46" rx="8"/>
+<text x="534" y="475" class="b" text-anchor="middle">Karpenter removes its finalizer</text>
+<text x="534" y="492" class="m xs mu" text-anchor="middle">karpenter.sh/termination, then the Node goes</text>
+<text x="16" y="528" class="xs mu">Amber: SIG Autoscaling code.  Blue: code a cloud writes.  Yellow: a taint on the Node.  Grey: what removes the Node object.</text>
 </svg>

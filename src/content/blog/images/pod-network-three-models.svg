@@ -103,12 +103,12 @@ text{fill:#e5e7eb}
 <rect class="core" x="490" y="252" width="204" height="30" rx="4"/>
 <text x="592.0" y="271" class="m xs" text-anchor="middle">payload</text>
 <text x="592.0" y="304" class="s mu" text-anchor="middle">Pod addresses are subnet</text>
-<text x="592.0" y="321" class="s mu" text-anchor="middle">addresses of the instances.</text>
+<text x="592.0" y="321" class="s mu" text-anchor="middle">addresses of the VMs.</text>
 <line class="life" x1="16" y1="374" x2="704" y2="374"/>
 <text x="16" y="392" class="s b">What the cloud&#x27;s network has to be told</text>
 <rect class="cp" x="16" y="400" width="224" height="62" rx="6"/>
 <text x="28" y="420" class="s">One route per Node:</text>
-<text x="28" y="437" class="m xs">10.244.2.0/24 → instance B</text>
+<text x="28" y="437" class="m xs">10.244.2.0/24 → VM B</text>
 <text x="28" y="454" class="m xs mu">CreateRoute</text>
 <rect class="box" x="248" y="400" width="224" height="62" rx="6"/>
 <text x="260" y="420" class="s">Nothing about pods.</text>
@@ -116,7 +116,7 @@ text{fill:#e5e7eb}
 <text x="260" y="454" class="s">between Nodes.</text>
 <rect class="box" x="480" y="400" width="224" height="62" rx="6"/>
 <text x="492" y="420" class="s">Every pod address, attached</text>
-<text x="492" y="437" class="s">to the instance&#x27;s interface</text>
+<text x="492" y="437" class="s">to the VM&#x27;s interface</text>
 <text x="492" y="454" class="s">before a pod can use it.</text>
 <line class="life" x1="16" y1="476" x2="704" y2="476"/>
 <text x="16" y="494" class="s b">What it costs</text>
@@ -130,7 +130,7 @@ text{fill:#e5e7eb}
 <text x="260" y="556" class="s">deliver to a pod address.</text>
 <rect class="warn" x="480" y="502" width="224" height="62" rx="6"/>
 <text x="492" y="522" class="s">Pods per Node capped by</text>
-<text x="492" y="539" class="s">the instance type. Pods</text>
+<text x="492" y="539" class="s">the VM type. Pods</text>
 <text x="492" y="556" class="s">use up the subnet.</text>
 <line class="life" x1="16" y1="578" x2="704" y2="578"/>
 <text x="16" y="596" class="s b">Who provides it</text>

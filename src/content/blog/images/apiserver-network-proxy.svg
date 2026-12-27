@@ -59,7 +59,7 @@ text{fill:#e5e7eb}
 <text x="173" y="102" class="m mu" text-anchor="middle">--egress-selector-config-file</text>
 <rect class="box" x="402" y="52" width="141" height="72" rx="8"/>
 <text x="472.5" y="74" class="b" text-anchor="middle">kubelet</text>
-<text x="472.5" y="92" class="s mu" text-anchor="middle">logs, attach,</text>
+<text x="472.5" y="92" class="s mu" text-anchor="middle">logs, exec, attach,</text>
 <text x="472.5" y="108" class="s mu" text-anchor="middle">port-forward</text>
 <rect class="box" x="551" y="52" width="141" height="72" rx="8"/>
 <text x="621.5" y="74" class="b" text-anchor="middle">Pods and Services</text>

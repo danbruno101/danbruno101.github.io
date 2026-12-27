@@ -63,8 +63,8 @@ text{fill:#e5e7eb}
 <text x="90" y="109" class="m xs">RunPodSandbox</text>
 <rect class="core" x="16" y="122" width="330" height="76" rx="8"/>
 <text x="32" y="146" class="b">containerd, CRI plugin</text>
-<text x="32" y="166" class="s mu">Creates the network namespace, loads the</text>
-<text x="32" y="182" class="s mu">config, runs each plugin in the list.</text>
+<text x="32" y="166" class="s mu">Creates the network namespace and runs</text>
+<text x="32" y="182" class="s mu">each plugin in the config it has loaded.</text>
 <rect class="box" x="372" y="122" width="332" height="76" rx="6"/>
 <text x="386" y="143" class="m">/etc/cni/net.d/</text>
 <text x="386" y="160" class="s mu">first config file in name order</text>
@@ -80,9 +80,9 @@ text{fill:#e5e7eb}
 <text x="32" y="306" class="s mu">Creates the pod&#x27;s interface and its routes.</text>
 <rect class="box" x="372" y="246" width="332" height="76" rx="6"/>
 <text x="386" y="267" class="m">CNI_NETNS, CNI_IFNAME=eth0,</text>
-<text x="386" y="284" class="m">CNI_CONTAINERID</text>
-<text x="386" y="301" class="s mu">Environment variables set by the</text>
-<text x="386" y="318" class="s mu">runtime for this one pod.</text>
+<text x="386" y="284" class="m">CNI_CONTAINERID, CNI_ARGS</text>
+<text x="386" y="301" class="s mu">CNI_ARGS carries K8S_POD_NAMESPACE,</text>
+<text x="386" y="318" class="s mu">K8S_POD_NAME and K8S_POD_UID.</text>
 <line class="ln dash" x1="348" y1="284.0" x2="369" y2="284.0"/>
 <line class="ln" x1="76" y1="324" x2="76" y2="368" marker-end="url(#a)"/>
 <text x="90" y="342" class="m xs">delegates: exec, or gRPC</text>
@@ -99,8 +99,8 @@ text{fill:#e5e7eb}
 <text x="386" y="391" class="s">Result on stdout, as JSON:</text>
 <text x="386" y="408" class="m">&quot;ips&quot;: [{&quot;address&quot;:</text>
 <text x="386" y="425" class="m">  &quot;10.244.1.5/24&quot;}]</text>
-<text x="386" y="442" class="s mu">The runtime returns it over CRI and the</text>
-<text x="386" y="459" class="s mu">kubelet writes it to status.podIPs.</text>
+<text x="386" y="442" class="s mu">The kubelet reads it with PodSandboxStatus</text>
+<text x="386" y="459" class="s mu">and writes it to status.podIPs.</text>
 <text x="386" y="476" class="s mu">On failure: FailedCreatePodSandBox.</text>
 <line class="ln dash" x1="348" y1="436.0" x2="369" y2="436.0"/>
 </svg>

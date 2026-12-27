@@ -59,7 +59,7 @@ text{fill:#e5e7eb}
 <rect class="cp" x="236" y="54" width="292" height="400" rx="10"/>
 <rect class="box" x="12" y="66" width="200" height="82" rx="8"/>
 <text x="24" y="88" class="b">New Node</text>
-<text x="24" y="106" class="s mu">providerID, addresses set</text>
+<text x="24" y="106" class="s mu">spec.providerID, addresses set</text>
 <text x="24" y="122" class="s mu">zone, region, type labels set</text>
 <text x="24" y="138" class="s mu">uninitialized taint removed</text>
 <rect class="box" x="248" y="66" width="268" height="82" rx="8"/>
@@ -70,7 +70,7 @@ text{fill:#e5e7eb}
 <line class="ln" x1="518" y1="107.0" x2="553" y2="107.0" marker-end="url(#a)"/>
 <rect class="box" x="12" y="164" width="200" height="82" rx="8"/>
 <text x="24" y="186" class="b">Node that is not Ready</text>
-<text x="24" y="204" class="s mu">deleted if the instance is gone</text>
+<text x="24" y="204" class="s mu">deleted if the VM is gone</text>
 <text x="24" y="220" class="s mu">shutdown taint if it is stopped</text>
 <rect class="box" x="248" y="164" width="268" height="82" rx="8"/>
 <text x="260" y="188" class="b">Node cleanup</text>
@@ -102,8 +102,9 @@ text{fill:#e5e7eb}
 <text x="632.0" y="152.0" class="b" text-anchor="middle">Instances</text>
 <text x="632.0" y="170.0" class="s mu" text-anchor="middle">read, never created</text>
 <rect class="box" x="556" y="262" width="152" height="82" rx="8"/>
-<text x="632.0" y="299" class="b" text-anchor="middle">Load balancers</text>
-<text x="632.0" y="317" class="s mu" text-anchor="middle">one per Service</text>
+<text x="632.0" y="291" class="b" text-anchor="middle">Load balancers</text>
+<text x="632.0" y="309" class="s mu" text-anchor="middle">one per Service,</text>
+<text x="632.0" y="325" class="s mu" text-anchor="middle">or one shared</text>
 <rect class="box" x="556" y="360" width="152" height="82" rx="8"/>
 <text x="632.0" y="397" class="b" text-anchor="middle">Route tables</text>
 <text x="632.0" y="415" class="s mu" text-anchor="middle">one route per pod CIDR</text>
