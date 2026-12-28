@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="284" viewBox="0 0 720 284" role="img" aria-labelledby="t d">
 <title id="t">Hadolint&#x27;s 74 DL rules by default severity</title>
-<desc id="d">Bar chart: 14 error, 46 warning, 11 info, 1 style, 2 ignore. With the default failure-threshold of info, a finding from the first three groups makes the exit status 1.</desc>
+<desc id="d">Bar chart: 14 error, 46 warning, 11 info, 1 style, 2 ignore. With the default failure-threshold of info, a finding from the first three groups makes the exit code 1.</desc>
 <style>
 .bg{fill:#ffffff}
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
@@ -63,13 +63,13 @@ text{fill:#e5e7eb}
 <text x="98" y="191" class="m" text-anchor="end">style</text>
 <rect class="core" x="110" y="172" width="9.0" height="28" rx="4"/>
 <text x="129.0" y="191" class="b">1</text>
-<text x="153.0" y="191" class="s mu">printed; exit status stays 0</text>
+<text x="153.0" y="191" class="s mu">printed; exit code stays 0</text>
 <text x="98" y="231" class="m" text-anchor="end">ignore</text>
 <rect class="core" x="110" y="212" width="18.0" height="28" rx="4"/>
 <text x="138.0" y="231" class="b">2</text>
 <text x="162.0" y="231" class="s mu">not reported: DL1001, DL3057</text>
 <path class="ln" d="M600 54 L612 54 L612 158 L600 158"/>
-<text x="620" y="96" class="s">exit status 1</text>
+<text x="620" y="96" class="s">exit code 1</text>
 <text x="620" y="113" class="s">at the default</text>
 <text x="620" y="130" class="s">threshold</text>
 <text x="16" y="270" class="xs mu">Counted from src/Hadolint/Rule/DL*.hs. ShellCheck&#x27;s SC rules are not in this count.</text>

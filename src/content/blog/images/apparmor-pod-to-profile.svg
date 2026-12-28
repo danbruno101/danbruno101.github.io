@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="548" viewBox="0 0 720 548" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="580" viewBox="0 0 720 580" role="img" aria-labelledby="t d">
 <title id="t">From a pod&#x27;s appArmorProfile to a confined process</title>
-<desc id="d">Sequence diagram with four lanes: kubelet, containerd, runc init and the kernel. The kubelet admits the pod only if AppArmor is enabled on the host, then sends the profile in CRI CreateContainer. containerd checks that a Localhost profile is loaded, or loads its default profile, and writes the name into the OCI spec. On StartContainer runc init writes the name to the process&#x27;s exec attribute, and the kernel switches to the profile at execve.</desc>
+<desc id="d">Sequence diagram with four lanes: kubelet, containerd, runc init and the kernel. For a pod that asks for a profile, the kubelet admits it only if AppArmor is enabled on the host, then sends the profile in CRI CreateContainer. containerd checks that a Localhost profile is loaded, or loads its default profile, and writes the name into the OCI spec. On StartContainer runc init writes the name to the process&#x27;s exec attribute; a profile removed in between returns RunContainerError. After runc start the kernel switches to the profile at execve.</desc>
 <style>
 .bg{fill:#ffffff}
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
@@ -49,54 +49,57 @@ text{fill:#e5e7eb}
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
 </defs>
-<rect class="bg" width="720" height="548"/>
+<rect class="bg" width="720" height="580"/>
 <text x="16" y="28" class="b">From a pod&#x27;s appArmorProfile to a confined process</text>
 <rect class="box" x="38" y="44" width="124" height="30" rx="8"/>
 <text x="100" y="64" class="b" text-anchor="middle">kubelet</text>
-<line class="life" x1="100" y1="74" x2="100" y2="532"/>
+<line class="life" x1="100" y1="74" x2="100" y2="564"/>
 <rect class="box" x="228" y="44" width="124" height="30" rx="8"/>
 <text x="290" y="64" class="b" text-anchor="middle">containerd</text>
-<line class="life" x1="290" y1="74" x2="290" y2="532"/>
+<line class="life" x1="290" y1="74" x2="290" y2="564"/>
 <rect class="au" x="418" y="44" width="124" height="30" rx="8"/>
 <text x="480" y="64" class="b" text-anchor="middle">runc init</text>
-<line class="life" x1="480" y1="74" x2="480" y2="532"/>
+<line class="life" x1="480" y1="74" x2="480" y2="564"/>
 <rect class="core" x="578" y="44" width="124" height="30" rx="8"/>
 <text x="640" y="64" class="b" text-anchor="middle">kernel</text>
-<line class="life" x1="640" y1="74" x2="640" y2="532"/>
+<line class="life" x1="640" y1="74" x2="640" y2="564"/>
 <circle class="num" cx="114" cy="100" r="9"/>
 <text x="114" y="104" class="numt" text-anchor="middle">1</text>
-<text x="128" y="104" class="s">admission: is AppArmor</text>
-<text x="128" y="119" class="s">enabled on this host?</text>
-<text x="128" y="136" class="xs aut">no: pod Failed, reason AppArmor</text>
-<circle class="num" cx="114" cy="166" r="9"/>
-<text x="114" y="170" class="numt" text-anchor="middle">2</text>
-<line class="ln" x1="100" y1="180" x2="290" y2="180" marker-end="url(#a)"/>
-<text x="128" y="170" class="s b">CRI CreateContainer</text>
-<text x="128" y="196" class="xs mu">SecurityProfile: type, localhost_ref</text>
-<circle class="num" cx="304" cy="222" r="9"/>
-<text x="304" y="226" class="numt" text-anchor="middle">3</text>
-<text x="318" y="226" class="s">Localhost: name loaded?</text>
-<text x="318" y="241" class="s">RuntimeDefault: load the</text>
-<text x="318" y="256" class="s">template if it is not</text>
-<text x="318" y="272" class="xs mu">sets process.apparmorProfile</text>
-<line class="ln dash" x1="290" y1="294" x2="100" y2="294" marker-end="url(#a)"/>
-<text x="128" y="288" class="xs aut">not loaded: CreateContainerError</text>
-<circle class="num" cx="114" cy="322" r="9"/>
-<text x="114" y="326" class="numt" text-anchor="middle">4</text>
-<line class="ln" x1="100" y1="336" x2="290" y2="336" marker-end="url(#a)"/>
-<text x="128" y="326" class="s b">CRI StartContainer</text>
-<line class="ln" x1="290" y1="362" x2="480" y2="362" marker-end="url(#a)"/>
-<text x="304" y="354" class="s">runc create, config.json</text>
-<circle class="num" cx="494" cy="392" r="9"/>
-<text x="494" y="396" class="numt" text-anchor="middle">5</text>
-<line class="ln" x1="480" y1="406" x2="640" y2="406" marker-end="url(#a)"/>
-<text x="508" y="396" class="s b">write &quot;exec &lt;name&gt;&quot;</text>
-<text x="304" y="400" class="xs mu">into /proc/thread-self/</text>
-<text x="304" y="415" class="xs mu">attr/apparmor/exec</text>
-<circle class="num" cx="494" cy="462" r="9"/>
-<text x="494" y="466" class="numt" text-anchor="middle">6</text>
-<line class="ln" x1="480" y1="476" x2="640" y2="476" marker-end="url(#a)"/>
-<text x="508" y="466" class="s b">execve: entrypoint</text>
-<text x="304" y="470" class="xs mu">the kernel switches the</text>
-<text x="304" y="485" class="xs mu">process to the profile here</text>
+<text x="128" y="104" class="s">admission, for a pod that</text>
+<text x="128" y="119" class="s">asks for a profile: is</text>
+<text x="128" y="134" class="s">AppArmor enabled here?</text>
+<text x="128" y="151" class="xs aut">no: pod Failed, reason AppArmor</text>
+<circle class="num" cx="114" cy="181" r="9"/>
+<text x="114" y="185" class="numt" text-anchor="middle">2</text>
+<line class="ln" x1="100" y1="195" x2="290" y2="195" marker-end="url(#a)"/>
+<text x="128" y="185" class="s b">CRI CreateContainer</text>
+<text x="128" y="211" class="xs mu">SecurityProfile: type, localhost_ref</text>
+<circle class="num" cx="304" cy="237" r="9"/>
+<text x="304" y="241" class="numt" text-anchor="middle">3</text>
+<text x="318" y="241" class="s">Localhost: name loaded?</text>
+<text x="318" y="256" class="s">RuntimeDefault: load the</text>
+<text x="318" y="271" class="s">template if it is not</text>
+<text x="318" y="287" class="xs mu">sets process.apparmorProfile</text>
+<line class="ln dash" x1="290" y1="309" x2="100" y2="309" marker-end="url(#a)"/>
+<text x="128" y="303" class="xs aut">not loaded: CreateContainerError</text>
+<circle class="num" cx="114" cy="337" r="9"/>
+<text x="114" y="341" class="numt" text-anchor="middle">4</text>
+<line class="ln" x1="100" y1="351" x2="290" y2="351" marker-end="url(#a)"/>
+<text x="128" y="341" class="s b">CRI StartContainer</text>
+<line class="ln" x1="290" y1="377" x2="480" y2="377" marker-end="url(#a)"/>
+<text x="304" y="369" class="s">runc create, config.json</text>
+<circle class="num" cx="494" cy="407" r="9"/>
+<text x="494" y="411" class="numt" text-anchor="middle">5</text>
+<line class="ln" x1="480" y1="421" x2="640" y2="421" marker-end="url(#a)"/>
+<text x="508" y="411" class="s b">write &quot;exec &lt;name&gt;&quot;</text>
+<text x="304" y="415" class="xs mu">into /proc/thread-self/</text>
+<text x="304" y="430" class="xs mu">attr/apparmor/exec</text>
+<line class="ln dash" x1="480" y1="463" x2="100" y2="463" marker-end="url(#a)"/>
+<text x="128" y="457" class="xs aut">removed since step 3: RunContainerError</text>
+<circle class="num" cx="494" cy="509" r="9"/>
+<text x="494" y="513" class="numt" text-anchor="middle">6</text>
+<line class="ln" x1="480" y1="523" x2="640" y2="523" marker-end="url(#a)"/>
+<text x="508" y="513" class="s b">execve: entrypoint</text>
+<text x="304" y="517" class="xs mu">after runc start: the kernel</text>
+<text x="304" y="532" class="xs mu">switches to the profile here</text>
 </svg>

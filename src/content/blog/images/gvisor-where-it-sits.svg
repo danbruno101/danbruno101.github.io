@@ -72,7 +72,7 @@ text{fill:#e5e7eb}
 <rect class="cl" x="266" y="170" width="234" height="122" rx="8"/>
 <text x="383" y="192" class="b clt" text-anchor="middle">Sentry</text>
 <text x="383" y="210" class="s" text-anchor="middle">one per pod, a kernel in Go</text>
-<text x="383" y="230" class="s" text-anchor="middle">syscall table: 296 of 385 entries</text>
+<text x="383" y="230" class="s" text-anchor="middle">syscall table: 296 of 385 implemented</text>
 <text x="383" y="247" class="s" text-anchor="middle">netstack: TCP/IP in user space</text>
 <text x="383" y="264" class="s" text-anchor="middle">VFS, memory, signals, /proc</text>
 <text x="383" y="282" class="xs mu" text-anchor="middle">process: runsc-sandbox ... boot</text>

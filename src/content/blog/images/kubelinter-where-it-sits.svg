@@ -95,8 +95,9 @@ text{fill:#e5e7eb}
 <line class="ln" x1="510" y1="104" x2="536" y2="104" marker-end="url(#a)"/>
 <rect class="cl" x="538" y="170" width="166" height="84" rx="8"/>
 <text x="550" y="193" class="b clt">Exit code</text>
-<text x="550" y="213" class="s">0: nothing reported</text>
-<text x="550" y="229" class="s">1: findings or an error</text>
+<text x="550" y="213" class="s">0: no finding, or</text>
+<text x="550" y="229" class="s">nothing was linted</text>
+<text x="550" y="245" class="s">1: findings or an error</text>
 <line class="ln" x1="510" y1="212" x2="536" y2="212" marker-end="url(#a)"/>
 <rect class="core" x="16" y="350" width="200" height="74" rx="8"/>
 <text x="28" y="373" class="b">Where it runs</text>

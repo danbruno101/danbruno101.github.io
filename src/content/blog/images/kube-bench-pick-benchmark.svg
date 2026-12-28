@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="498" viewBox="0 0 720 498" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="722" viewBox="0 0 720 722" role="img" aria-labelledby="t d">
 <title id="t">How kube-bench picks a benchmark</title>
-<desc id="d">The decision kube-bench makes before it runs a check: a benchmark given on the command line, a platform read from the server version, or the Kubernetes version looked up in version_mapping.</desc>
+<desc id="d">The decision kube-bench makes before it runs a check: a benchmark given on the command line, a platform, or the Kubernetes version looked up in version_mapping. Version detection is a branch: after the request to the API server, the presence of kubectl or kubelet on the PATH picks the one command that runs.</desc>
 <style>
 .bg{fill:#ffffff}
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
@@ -49,7 +49,7 @@ text{fill:#e5e7eb}
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
 </defs>
-<rect class="bg" width="720" height="498"/>
+<rect class="bg" width="720" height="722"/>
 <rect class="box" x="64" y="14" width="330" height="44" rx="8"/>
 <text x="78" y="41" class="m">--benchmark given?</text>
 <line class="ln" x1="394" y1="36" x2="454" y2="36" marker-end="url(#a)"/>
@@ -64,40 +64,78 @@ text{fill:#e5e7eb}
 <text x="212" y="111" class="xs mu">(or KUBE_BENCH_VERSION)</text>
 <line class="ln" x1="229" y1="128" x2="229" y2="152" marker-end="url(#a)"/>
 <text x="239" y="145" class="s mu">no</text>
-<rect class="box" x="64" y="154" width="330" height="62" rx="8"/>
-<text x="78" y="176" class="s">Platform suffix in the server&#x27;s gitVersion?</text>
-<text x="78" y="194" class="m">v1.33.4-eks-...  v1.33.4-gke.1</text>
-<text x="78" y="209" class="xs mu">also aks, k3s, rke2r, rancher, ocp and two more</text>
-<line class="ln" x1="394" y1="185" x2="454" y2="185" marker-end="url(#a)"/>
-<text x="425" y="177" class="s mu" text-anchor="middle">yes</text>
-<rect class="cl" x="456" y="154" width="248" height="62" rx="8"/>
-<text x="468" y="174" class="s">A Go switch per platform</text>
-<text x="468" y="191" class="m">eksBenchmark(&quot;1.33&quot;)</text>
-<text x="468" y="208" class="m">returns eks-1.8.0</text>
-<line class="ln" x1="229" y1="216" x2="229" y2="240" marker-end="url(#a)"/>
-<text x="239" y="233" class="s mu">no</text>
-<rect class="box" x="64" y="242" width="330" height="116" rx="8"/>
-<text x="78" y="263" class="s b">Detect the Kubernetes version, first that works</text>
-<text x="78" y="283" class="s">1  /version on the API server, pod&#x27;s token</text>
-<text x="78" y="300" class="s">2  kubectl version -o json</text>
-<text x="78" y="317" class="s">3  kubelet --version</text>
-<text x="78" y="334" class="s">4  find / for a file named kubelet</text>
-<text x="78" y="351" class="s aut">5  none: assume 1.18</text>
-<line class="ln" x1="229" y1="358" x2="229" y2="384" marker-end="url(#a)"/>
-<rect class="cp" x="64" y="386" width="330" height="98" rx="8"/>
-<text x="78" y="407" class="m cpt">version_mapping in cfg/config.yaml</text>
-<text x="78" y="428" class="s">&quot;1.37&quot;   no entry, try one minor lower</text>
-<text x="78" y="445" class="s">&quot;1.36&quot;   no entry, try one minor lower</text>
-<text x="78" y="462" class="s b">&quot;1.35&quot;   cis-2.0</text>
-<text x="78" y="477" class="xs mu">The last entry of the map is &quot;1.35&quot;.</text>
-<line class="ln" x1="394" y1="435" x2="454" y2="435" marker-end="url(#a)"/>
-<rect class="cl" x="456" y="386" width="248" height="98" rx="8"/>
-<text x="468" y="408" class="s b">Benchmark for Kubernetes v1.37</text>
-<text x="468" y="429" class="m">cfg/cis-2.0/</text>
-<text x="468" y="449" class="s">Version 1.18, from step 5,</text>
-<text x="468" y="466" class="s">maps to cfg/cis-1.6/</text>
-<line class="ln" x1="64" y1="106" x2="30" y2="106"/>
-<line class="ln" x1="30" y1="106" x2="30" y2="435"/>
-<line class="ln" x1="30" y1="435" x2="62" y2="435" marker-end="url(#a)"/>
-<text x="36" y="98" class="s mu">yes</text>
+<rect class="box" x="64" y="154" width="330" height="78" rx="8"/>
+<text x="78" y="175" class="s b">A platform found?</text>
+<text x="78" y="193" class="s">a suffix in the server&#x27;s gitVersion: -eks, -gke</text>
+<text x="78" y="209" class="s">a label or annotation on a node: AKS, RKE</text>
+<text x="78" y="225" class="s">oc version: OpenShift</text>
+<line class="ln" x1="394" y1="193" x2="454" y2="193" marker-end="url(#a)"/>
+<text x="425" y="185" class="s mu" text-anchor="middle">yes</text>
+<rect class="cl" x="456" y="154" width="248" height="78" rx="8"/>
+<text x="468" y="178" class="s">A Go switch per platform</text>
+<text x="468" y="198" class="m">eksBenchmark(&quot;1.33&quot;)</text>
+<text x="468" y="216" class="m">returns eks-1.8.0</text>
+<line class="ln" x1="229" y1="232" x2="229" y2="258" marker-end="url(#a)"/>
+<text x="239" y="250" class="s mu">no</text>
+<rect class="core" x="44" y="260" width="660" height="364" rx="8"/>
+<text x="58" y="282" class="b">Detect the Kubernetes version</text>
+<text x="276" y="282" class="s mu">what is on the PATH picks the one command that runs</text>
+<rect class="box" x="64" y="294" width="330" height="48" rx="8"/>
+<text x="78" y="314" class="m">GET kubernetes.default.svc/version</text>
+<text x="78" y="332" class="s">with the pod&#x27;s token: an answer?</text>
+<line class="ln" x1="394" y1="318" x2="454" y2="318" marker-end="url(#a)"/>
+<text x="425" y="310" class="s mu" text-anchor="middle">yes</text>
+<rect class="cl" x="456" y="294" width="236" height="48" rx="8"/>
+<text x="468" y="314" class="s b">The server&#x27;s version</text>
+<text x="468" y="332" class="s">v1.37.4 is read as 1.37</text>
+<line class="ln" x1="229" y1="342" x2="229" y2="364" marker-end="url(#a)"/>
+<text x="239" y="358" class="s mu">no</text>
+<rect class="box" x="64" y="366" width="330" height="48" rx="8"/>
+<text x="78" y="386" class="m">kubectl on the PATH?</text>
+<text x="78" y="404" class="xs mu">The image installs kubectl: a pod stops here.</text>
+<line class="ln" x1="394" y1="390" x2="454" y2="390" marker-end="url(#a)"/>
+<text x="425" y="382" class="s mu" text-anchor="middle">yes</text>
+<rect class="au" x="456" y="366" width="236" height="48" rx="8"/>
+<text x="468" y="386" class="m">kubectl version -o json</text>
+<text x="468" y="404" class="s aut">output that is not JSON: 1.18</text>
+<line class="ln" x1="229" y1="414" x2="229" y2="436" marker-end="url(#a)"/>
+<text x="239" y="430" class="s mu">no</text>
+<rect class="box" x="64" y="438" width="330" height="48" rx="8"/>
+<text x="78" y="458" class="m">kubelet on the PATH?</text>
+<text x="78" y="476" class="xs mu">reached only when kubectl is not there</text>
+<line class="ln" x1="394" y1="462" x2="454" y2="462" marker-end="url(#a)"/>
+<text x="425" y="454" class="s mu" text-anchor="middle">yes</text>
+<rect class="au" x="456" y="438" width="236" height="48" rx="8"/>
+<text x="468" y="458" class="m">kubelet --version</text>
+<text x="468" y="476" class="s aut">no version in the output: 1.18</text>
+<line class="ln" x1="229" y1="486" x2="229" y2="508" marker-end="url(#a)"/>
+<text x="239" y="502" class="s mu">no</text>
+<rect class="box" x="64" y="510" width="330" height="48" rx="8"/>
+<text x="78" y="530" class="m">find / -type f -executable -name kubelet</text>
+<text x="78" y="548" class="s">run with --version: did it run?</text>
+<line class="ln" x1="394" y1="534" x2="454" y2="534" marker-end="url(#a)"/>
+<text x="425" y="526" class="s mu" text-anchor="middle">yes</text>
+<rect class="au" x="456" y="510" width="236" height="48" rx="8"/>
+<text x="468" y="530" class="s">Read like kubelet --version</text>
+<text x="468" y="548" class="s aut">no version in the output: 1.18</text>
+<line class="ln" x1="229" y1="558" x2="229" y2="580" marker-end="url(#a)"/>
+<text x="239" y="574" class="s mu">no</text>
+<rect class="warn" x="64" y="582" width="330" height="30" rx="8"/>
+<text x="78" y="602" class="s">Assume 1.18, with a warning on standard error</text>
+<line class="ln" x1="229" y1="624" x2="229" y2="648" marker-end="url(#a)"/>
+<text x="239" y="641" class="s mu">a version, or 1.18</text>
+<rect class="cp" x="64" y="650" width="330" height="58" rx="8"/>
+<text x="78" y="671" class="m cpt">version_mapping in cfg/config.yaml</text>
+<text x="78" y="689" class="s">No entry for 1.37: the nearest lower one, 1.35</text>
+<text x="78" y="702" class="xs mu">The 1.18 of a failed detection has an entry too.</text>
+<line class="ln" x1="394" y1="679" x2="454" y2="679" marker-end="url(#a)"/>
+<rect class="cl" x="456" y="650" width="248" height="58" rx="8"/>
+<text x="468" y="673" class="m">cfg/cis-2.0/</text>
+<text x="566" y="673" class="s">for a v1.37 cluster</text>
+<text x="468" y="695" class="m">cfg/cis-1.6/</text>
+<text x="566" y="695" class="s aut">after a 1.18</text>
+<line class="ln" x1="64" y1="106" x2="26" y2="106"/>
+<line class="ln" x1="26" y1="106" x2="26" y2="679"/>
+<line class="ln" x1="26" y1="679" x2="62" y2="679" marker-end="url(#a)"/>
+<text x="32" y="98" class="s mu">yes</text>
 </svg>

@@ -95,6 +95,7 @@ text{fill:#e5e7eb}
 <circle class="num" cx="362" cy="352" r="9"/>
 <text x="362" y="356" class="numt" text-anchor="middle">6</text>
 <text x="378" y="357" class="s">connect on vsock port 1024, then CreateSandbox</text>
+<text x="378" y="382" class="xs mu">the dial is retried for up to 10 s by default</text>
 <line class="ln" x1="70" y1="420" x2="205" y2="420" marker-end="url(#a)"/>
 <circle class="num" cx="82" cy="406" r="9"/>
 <text x="82" y="410" class="numt" text-anchor="middle">7</text>

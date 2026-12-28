@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="500" viewBox="0 0 720 500" role="img" aria-labelledby="t d">
 <title id="t">How a sidecar gets its workload certificate</title>
-<desc id="d">Sequence with four lanes: Envoy, the Istio agent, istiod and the Kubernetes API server. 1: the agent makes an RSA 2048 key and a CSR in the pod. 2: it sends the CSR, a requested lifetime of 24 hours and the pod&#x27;s service account token to istiod. 3: istiod sends the token to the API server in a TokenReview with the audience istio-ca. 4: the API server answers with the namespace and the service account. 5: istiod signs a certificate whose URI SAN comes from the token, not from the CSR. 6: it returns the certificate chain and the root. 7: the agent hands key and certificate to Envoy over SDS. 8: at about half the lifetime the agent starts again with a new key. In ambient mode ztunnel does the agent&#x27;s part for every service account on its node.</desc>
+<desc id="d">Sequence with four lanes: Envoy, the Istio agent, istiod and the Kubernetes API server. 1: the agent makes an RSA 2048 key and a CSR in the pod. 2: it sends the CSR, a requested lifetime of 24 hours and the pod&#x27;s ServiceAccount token to istiod. 3: istiod sends the token to the API server in a TokenReview with the audience istio-ca. 4: the API server answers with the namespace and the ServiceAccount. 5: istiod signs a certificate whose URI SAN comes from the token, not from the CSR. 6: it returns the certificate chain and the root. 7: the agent hands key and certificate to Envoy over SDS. 8: at about half the lifetime the agent starts again with a new key. In ambient mode ztunnel does the agent&#x27;s part for every ServiceAccount on its node.</desc>
 <style>
 .bg{fill:#ffffff}
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
@@ -72,7 +72,7 @@ text{fill:#e5e7eb}
 <line class="ln" x1="230" y1="138" x2="470" y2="138" marker-end="url(#a)"/>
 <circle class="num" cx="230" cy="138" r="9"/>
 <text x="230" y="142" class="numt" text-anchor="middle">2</text>
-<text x="350" y="130" class="xs" text-anchor="middle">CSR, lifetime 24 h, service account token</text>
+<text x="350" y="130" class="xs" text-anchor="middle">CSR, lifetime 24 h, ServiceAccount token</text>
 <line class="ln" x1="470" y1="182" x2="650" y2="182" marker-end="url(#a)"/>
 <circle class="num" cx="470" cy="182" r="9"/>
 <text x="470" y="186" class="numt" text-anchor="middle">3</text>
@@ -81,7 +81,7 @@ text{fill:#e5e7eb}
 <line class="ln" x1="650" y1="232" x2="470" y2="232" marker-end="url(#a)"/>
 <circle class="num" cx="650" cy="232" r="9"/>
 <text x="650" y="236" class="numt" text-anchor="middle">4</text>
-<text x="560" y="224" class="xs" text-anchor="middle">namespace, service account</text>
+<text x="560" y="224" class="xs" text-anchor="middle">namespace, ServiceAccount</text>
 <circle class="num" cx="470" cy="272" r="9"/>
 <text x="470" y="276" class="numt" text-anchor="middle">5</text>
 <text x="486" y="270" class="s">signs. The URI SAN comes</text>
@@ -99,6 +99,6 @@ text{fill:#e5e7eb}
 <text x="246" y="402" class="s">at about half the lifetime:</text>
 <text x="246" y="417" class="s">new key, new CSR, back to 2</text>
 <rect class="au" x="16" y="438" width="688" height="50" rx="8"/>
-<text x="28" y="458" class="xs">Ambient mode: ztunnel makes an ECDSA P-256 key for each service account on its node, sends its own token and names the identity</text>
-<text x="28" y="474" class="xs">it wants. istiod signs only when a pod with that service account runs on the node of that ztunnel.</text>
+<text x="28" y="458" class="xs">Ambient mode: ztunnel makes an ECDSA P-256 key for each ServiceAccount on its node, sends its own token and names the identity</text>
+<text x="28" y="474" class="xs">it wants. istiod signs only inside its own trust domain, and only when a pod with that ServiceAccount runs on that node.</text>
 </svg>

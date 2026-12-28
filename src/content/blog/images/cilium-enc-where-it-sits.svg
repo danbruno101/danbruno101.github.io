@@ -83,7 +83,7 @@ text{fill:#e5e7eb}
 <line class="ln" x1="539" y1="278" x2="539" y2="264" marker-end="url(#a)"/>
 <line class="ln" x1="539" y1="206" x2="539" y2="96" marker-end="url(#a)"/>
 <text x="549" y="156" class="s mu">the pod&#x27;s packet,</text>
-<text x="549" y="172" class="s mu">in clear text again</text>
+<text x="549" y="172" class="s mu">in plain text again</text>
 <line class="ln" x1="332" y1="291" x2="388" y2="291" marker-end="url(#a)"/>
 <rect class="box" x="16" y="326" width="688" height="58" rx="8"/>
 <text x="30" y="349" class="b">Between the nodes</text>

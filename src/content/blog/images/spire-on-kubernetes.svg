@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="484" viewBox="0 0 720 484" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="504" viewBox="0 0 720 504" role="img" aria-labelledby="t d">
 <title id="t">Where SPIRE sits on a Kubernetes cluster</title>
 <desc id="d">A spire-server pod with the spire-controller-manager, the kube-apiserver, and on each node a spire-agent pod with the spiffe-csi-driver, the kubelet and a workload pod. Five numbered arrows show node attestation, the TokenReview, entry creation, the Workload API call and the kubelet lookup.</desc>
 <style>
@@ -49,7 +49,7 @@ text{fill:#e5e7eb}
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
 </defs>
-<rect class="bg" width="720" height="484"/>
+<rect class="bg" width="720" height="504"/>
 <text x="16" y="26" class="b">Outside the node</text>
 <rect class="cp" x="16" y="40" width="330" height="96" rx="8"/>
 <text x="30" y="62" class="b cpt">spire-server pod</text>
@@ -104,4 +104,5 @@ text{fill:#e5e7eb}
 <circle class="num" cx="26" cy="466" r="9"/>
 <text x="26" y="470" class="numt" text-anchor="middle">5</text>
 <text x="44" y="470" class="s">The agent asks the kubelet for the pods on the node to find the caller&#x27;s pod and container.</text>
+<text x="44" y="491" class="s">One cluster name, three fields: cluster (agent), a key of clusters (server), clusterName (controller manager).</text>
 </svg>

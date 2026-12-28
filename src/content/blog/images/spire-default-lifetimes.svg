@@ -72,13 +72,13 @@ text{fill:#e5e7eb}
 <rect class="core" x="250" y="198" width="380" height="18" rx="3"/>
 <text x="642" y="212" class="b">1 h</text>
 <rect class="ok" x="421.0" y="198" width="38.000000000000014" height="18" rx="0"/>
-<text x="440.0" y="232" class="xs" text-anchor="middle">rotated between 27 and 33 min</text>
+<text x="440.0" y="232" class="xs" text-anchor="middle">rotated or re-attested between 27 and 33 min</text>
 <text x="16" y="280" class="b">JWT-SVID</text>
 <text x="16" y="298" class="s mu">default_jwt_svid_ttl</text>
 <rect class="core" x="250" y="266" width="380" height="18" rx="3"/>
 <text x="642" y="280" class="b">5 min</text>
 <rect class="ok" x="421.0" y="266" width="38.000000000000014" height="18" rx="0"/>
-<text x="440.0" y="300" class="xs" text-anchor="middle">cached copy replaced between 2 min 15 s and 2 min 45 s</text>
+<text x="440.0" y="300" class="xs" text-anchor="middle">served from cache until 2 min 15 s to 2 min 45 s</text>
 <text x="16" y="326" class="xs mu">Each bar is the whole lifetime of one credential, so the bars are not to one scale.</text>
 <text x="16" y="342" class="xs mu">Constants read from credtemplate/builder.go, ca/lifetime.go, ca/manager/manager.go and rotationutil.go.</text>
 </svg>

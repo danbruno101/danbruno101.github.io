@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="470" viewBox="0 0 720 470" role="img" aria-labelledby="t d">
-<title id="t">From a finding to the exit status</title>
-<desc id="d">A finding passes the ignore pragmas, the override lists and the ignored list, is printed, and is compared with failure-threshold. --no-fail and the formats codeclimate and codacy always exit 0. A parse error exits 1.</desc>
+<title id="t">From a finding to the exit code</title>
+<desc id="d">A finding passes the ignore pragmas, the override lists and the ignored list, is printed, and is compared with failure-threshold. --no-fail and the formats codeclimate and codacy always exit 0. Otherwise a parse error exits 1 with no rule run.</desc>
 <style>
 .bg{fill:#ffffff}
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
@@ -95,15 +95,15 @@ text{fill:#e5e7eb}
 <line class="ln" x1="450" y1="387" x2="498" y2="387" marker-end="url(#a)"/>
 <text x="458" y="380" class="xs mu">yes</text>
 <rect class="warn" x="500" y="364" width="204" height="46" rx="8"/>
-<text x="602.0" y="391.0" class="b" text-anchor="middle">exit status 1</text>
+<text x="602.0" y="391.0" class="b" text-anchor="middle">exit code 1</text>
 <line class="ln" x1="300" y1="410" x2="300" y2="428" marker-end="url(#a)"/>
 <text x="308" y="424" class="xs mu">no</text>
 <rect class="ok" x="150" y="430" width="300" height="30" rx="8"/>
-<text x="300.0" y="449.0" class="b" text-anchor="middle">exit status 0</text>
+<text x="300.0" y="449.0" class="b" text-anchor="middle">exit code 0</text>
 <rect class="box" x="500" y="294" width="204" height="58" rx="8"/>
 <text x="512" y="314" class="s">Always 0: --no-fail, and the</text>
 <text x="512" y="331" class="s">formats codeclimate and codacy</text>
 <rect class="box" x="500" y="422" width="204" height="38" rx="8"/>
-<text x="512" y="438" class="s">A parse error: exit status 1,</text>
-<text x="512" y="453" class="s">and no rule ran on that file</text>
+<text x="512" y="438" class="s">A parse error: exit code 1,</text>
+<text x="512" y="453" class="s">except as above; no rule ran</text>
 </svg>

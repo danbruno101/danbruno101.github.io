@@ -61,7 +61,7 @@ text{fill:#e5e7eb}
 <text x="16" y="115" class="m">signal</text>
 <rect class="ok" x="110" y="101" width="132" height="18" rx="3"/>
 <text x="176.0" y="114" class="xs" text-anchor="middle">6</text>
-<text x="252" y="114" class="xs mu">from unconfined, runc, crun, containerd and itself</text>
+<text x="252" y="114" class="xs mu">from unconfined, runc, crun, containerd&#x27;s label, itself and its stacked label</text>
 <text x="16" y="149" class="m">network</text>
 <rect class="ok" x="110" y="135" width="22" height="18" rx="3"/>
 <text x="121.0" y="148" class="xs" text-anchor="middle">1</text>
@@ -71,7 +71,7 @@ text{fill:#e5e7eb}
 <text x="16" y="183" class="m">ptrace</text>
 <rect class="ok" x="110" y="169" width="44" height="18" rx="3"/>
 <text x="132.0" y="182" class="xs" text-anchor="middle">2</text>
-<text x="164" y="182" class="xs mu">between processes of the same profile</text>
+<text x="164" y="182" class="xs mu">within the profile, and with its stacked label</text>
 <text x="16" y="217" class="m">mount</text>
 <rect class="ok" x="110" y="203" width="22" height="18" rx="3"/>
 <text x="121.0" y="216" class="xs" text-anchor="middle">1</text>

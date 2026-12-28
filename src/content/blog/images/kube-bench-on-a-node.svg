@@ -66,7 +66,6 @@ text{fill:#e5e7eb}
 <text x="46" y="272" class="m">/var/lib/etcd</text>
 <text x="46" y="290" class="m">/etc/systemd   /lib/systemd</text>
 <text x="46" y="308" class="m">/usr/bin</text>
-<text x="112" y="308" class="xs mu">(kubectl, kubelet)</text>
 <rect class="cp" x="440" y="52" width="248" height="274" rx="8"/>
 <text x="454" y="74" class="b cpt">kube-bench pod, from a Job</text>
 <rect class="box" x="454" y="86" width="220" height="62" rx="8"/>

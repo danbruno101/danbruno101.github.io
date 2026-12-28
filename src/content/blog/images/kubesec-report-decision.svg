@@ -90,6 +90,6 @@ text{fill:#e5e7eb}
 <text x="264" y="402" class="s">any score 0 or below</text>
 <text x="264" y="419" class="s b">exit 2 (--exit-code)</text>
 <rect class="warn" x="474" y="384" width="214" height="44" rx="8"/>
-<text x="486" y="402" class="s">no report: bad file, bad rule ID</text>
+<text x="486" y="402" class="s">no report: bad file, rule or YAML</text>
 <text x="486" y="419" class="s b">exit 1</text>
 </svg>

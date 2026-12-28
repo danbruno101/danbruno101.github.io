@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="462" viewBox="0 0 720 462" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 720 480" role="img" aria-labelledby="t d">
 <title id="t">An IPsec key rotation on two nodes</title>
 <desc id="d">Five steps of an IPsec key rotation, with the key ID (SPI) each of two nodes holds and sends with at every step.</desc>
 <style>
@@ -49,7 +49,7 @@ text{fill:#e5e7eb}
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
 </defs>
-<rect class="bg" width="720" height="462"/>
+<rect class="bg" width="720" height="480"/>
 <rect class="cl" x="262" y="14" width="214" height="30" rx="8"/>
 <text x="369.0" y="34" class="b clt" text-anchor="middle">agent on node A</text>
 <rect class="cl" x="490" y="14" width="214" height="30" rx="8"/>
@@ -108,16 +108,17 @@ text{fill:#e5e7eb}
 <line class="ln" x1="597.0" y1="308" x2="597.0" y2="320" marker-end="url(#a)"/>
 <circle class="num" cx="28" cy="332" r="9"/>
 <text x="28" y="336" class="numt" text-anchor="middle">5</text>
-<text x="46" y="336" class="s">Five minutes after it loaded</text>
+<text x="46" y="336" class="s">5 to 6 minutes after it loaded</text>
 <text x="46" y="352" class="s">key 4, each agent deletes its</text>
-<text x="46" y="368" class="s">SPI 3 states.</text>
+<text x="46" y="368" class="s">SPI 3 states and out policies.</text>
 <rect class="ok" x="262" y="320" width="214" height="54" rx="8"/>
 <text x="274" y="343" class="s">holds SPI 4</text>
 <text x="274" y="361" class="s">sends with SPI 4</text>
 <rect class="ok" x="490" y="320" width="214" height="54" rx="8"/>
 <text x="502" y="343" class="s">holds SPI 4</text>
 <text x="502" y="361" class="s">sends with SPI 4</text>
-<rect class="warn" x="16" y="388" width="688" height="62" rx="8"/>
+<rect class="warn" x="16" y="388" width="688" height="80" rx="8"/>
 <text x="30" y="411" class="b">The failure</text>
-<text x="30" y="432" class="s">If step 5 on one node comes before step 2 on another, packets still sent with SPI 3 find no state there.</text>
+<text x="30" y="432" class="s">If one node reaches step 5 before another reaches step 2, the late node still sends with SPI 3</text>
+<text x="30" y="450" class="s">and the early node has no state for it: XfrmInNoStates rises on the early node.</text>
 </svg>
