@@ -22,11 +22,11 @@ The Certified Kubernetes Security Specialist (CKS) curriculum does not name Falc
 - **CKS candidates** who need to read a rule, change it in the right file and find the alert.
 - **Application teams** whose containers set off alerts and who want to know what Falco saw.
 
-Everything below was read from Falco `0.45.2`, `falcosecurity/libs` `0.26.1` (driver `11.0.1+driver`), the rules at `falco-rules-5.2.0` and the Helm chart `falco-9.2.2`.
+The main versions are Falco `0.45.2`, `falcosecurity/libs` `0.26.1` (driver `11.0.1+driver`), the rules at `falco-rules-5.2.0` and the Helm chart `falco-9.2.2`; the full list is at the end.
 
 ## Where the CKS puts it
 
-The curriculum puts detection at run time in the domain Monitoring, Logging and Runtime Security, which is 20% of the exam. Its first competency reads "Perform behavioral analytics to detect malicious activities". It names no tool. Falco is on the allowed docs list: [Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed) lists "Falco documentation" at `falco.org/docs/`. The [candidate instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) name no Falco release, and older releases differ from `0.45.2`: `0.44.0` dropped the legacy eBPF probe, the gVisor engine and the gRPC output ([changelog](https://github.com/falcosecurity/falco/blob/0.45.2/CHANGELOG.md)). The other domains are in [the overview](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is).
+The [curriculum](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) puts detection at run time in the domain Monitoring, Logging and Runtime Security, which is 20% of the exam. Its first competency reads "Perform behavioral analytics to detect malicious activities". It names no tool. [Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed) lists "Falco documentation" at `falco.org/docs/`. The [candidate instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) name no Falco release, and older releases differ from `0.45.2`: `0.44.0` dropped the legacy eBPF probe, the gVisor engine and the gRPC output ([changelog](https://github.com/falcosecurity/falco/blob/0.45.2/CHANGELOG.md)).
 
 ## From a syscall to an alert
 
@@ -66,7 +66,7 @@ The modern probe allocates one ring buffer for every two CPUs (`cpus_for_each_bu
 
 ## Where container and pod names come from
 
-A syscall event carries a process and its cgroup. It carries no pod name. The `container` plugin, bundled with Falco and enabled by a one-line file in `/etc/falco/config.d`, adds the rest. Its [README](https://github.com/falcosecurity/plugins/blob/plugins/container/v0.7.6/plugins/container/README.md) says where each field comes from:
+A syscall event carries a process and its cgroup. It carries no pod name. The `container` plugin, bundled with Falco, adds the rest. The package enables it with a file in `/etc/falco/config.d`, `falco.container_plugin.yaml`, which sets `load_plugins: [container]`. The chart hides `config.d` under an `emptyDir` and loads the plugin from its own values. The plugin's [README](https://github.com/falcosecurity/plugins/blob/plugins/container/v0.7.6/plugins/container/README.md) says where each field comes from:
 
 - **`container.id`** is the first 12 characters of the container ID, read from the cgroup, and is "reliably available". A host process gets `host`.
 - **`container.name`, `container.image.repository`** and the other `container.*` fields come from the container runtime's socket. With containerd the plugin's `cri` engine speaks the Container Runtime Interface (CRI) on `/run/containerd/containerd.sock`.
@@ -126,7 +126,7 @@ Two lines decide which shells the rule reports. `container_entrypoint` is true w
 
 ### Changing a default rule
 
-The package replaces `falco_rules.yaml` on every upgrade, so changes go in a later file. An item with the same name and an `override` section changes the earlier one ([overriding](https://falco.org/docs/concepts/rules/overriding/)). `append` adds to `condition`, `output`, `desc`, `tags` or `exceptions`. `replace` swaps those keys and, among others, `priority` and `enabled`. A macro has one such key, `condition`, and a list has `items`. The older `append: true` still loads, with a deprecation warning.
+The package replaces `falco_rules.yaml` on every upgrade, so changes go in a later file: `/etc/falco/falco_rules.local.yaml` on a package install, the chart's `customRules` (`/etc/falco/rules.d`) under Helm. An item with the same name and an `override` section changes the earlier one ([overriding](https://falco.org/docs/concepts/rules/overriding/)). `append` adds to `condition`, `output`, `desc`, `tags` or `exceptions`. `replace` swaps those keys and, among others, `priority` and `enabled`. A macro has one such key, `condition`, and a list has `items`. The older `append: true` still loads, with a deprecation warning.
 
 This file tunes the default rule and adds a new one:
 
@@ -175,10 +175,16 @@ In rules content: (runs/inside-falco/broken_override.yaml:0:0)
 ...
 ```
 
-The cut line ends with `Item has no mapping for key 'condition'`: Falco read the item as a new rule. An `override` that loads before the rule it changes is an error too. Three other mistakes print nothing:
+The cut line ends with `Item has no mapping for key 'condition'`: Falco read the item as a new rule. Two more fail with a message:
+
+- **A condition names a macro that no loaded file defines.** `Undefined macro '<name>' used in filter.`
+- **A rule's `override` loads before the rule.** The message ends in `no rule by that name already exists`.
+
+Four mistakes print nothing:
 
 - **A complete rule with the same name and no `override`.** The loader replaces the whole earlier rule and keeps its place in the load order.
 - **A macro or list with the same name and no `override`.** The last definition wins, so a local macro that loads before `falco_rules.yaml` is overwritten by the default.
+- **A macro with `condition: replace` under `override` that loads first.** The loader reads it as a plain definition, so the same happens.
 - **A `rules_files` entry that does not exist.** Falco skips it without a message. Its log lists the files that loaded, after `Loading rules from:`.
 
 Rules also accept `exceptions`, which the loader turns into `and not (...)` clauses ([exceptions](https://falco.org/docs/concepts/rules/exceptions/)). No rule at `falco-rules-5.2.0` uses the key: the defaults are tuned through `user_*` macros.
@@ -190,6 +196,8 @@ Falco `0.45.2` ships one rules file, `falco_rules.yaml`, with 25 rules, 88 macro
 ![Rules by priority in the three rules files of falco-rules-5.2.0, one panel per file. falco_rules.yaml, stable, 25 rules, loaded by default: 3 CRITICAL, 0 ERROR, 14 WARNING, 7 NOTICE, 1 INFO. falco-incubating_rules.yaml, 31 rules, not bundled: 0 CRITICAL, 3 ERROR, 7 WARNING, 19 NOTICE, 2 INFO. falco-sandbox_rules.yaml, 39 rules, 14 disabled: 12 CRITICAL, 9 ERROR, 8 WARNING, 7 NOTICE, 3 INFO.](./images/falco-rules-by-priority.svg)
 
 *Counted for this post from the three files at `falco-rules-5.2.0`.*
+
+The three `CRITICAL` rules are `Detect release_agent File Container Escapes`, `Drop and execute new binary in container` and `Fileless execution via memfd_create`.
 
 ## What `falco.yaml` decides
 
@@ -209,7 +217,7 @@ rules:
 
 **Where alerts go.** Of the five output channels, `stdout_output` and `syslog_output` are enabled by default and `file_output`, `http_output` and `program_output` are not. `json_output` is `false`, so alerts are text lines. The `priority` key is the minimum priority a rule needs to be loaded, and its default, `debug`, loads all of them.
 
-**How a change is picked up.** With `watch_config_files: true`, the default, Falco watches the files it loaded and does a hot restart when one changes. It loads configuration and rules again inside the same process. `SIGHUP` does the same. Falco first loads the new files in a dry run. If that fails, the old rules stay in force and Falco emits a `Critical` alert from the rule name `Falco internal: hot restart failure` ([`create_signal_handlers.cpp`](https://github.com/falcosecurity/falco/blob/0.45.2/userspace/falco/app/actions/create_signal_handlers.cpp)). Since `0.45.0` the webserver's `/reload` endpoint reports `applied_generation` and `rejected_generation`. A typo in a watched file does not stop detection, and it does not apply the change. A process that starts on a bad rules file exits.
+**How a change is picked up.** With `watch_config_files: true`, the default, Falco watches the files it loaded and does a hot restart when one changes. It loads configuration and rules again inside the same process. `SIGHUP` does the same. Falco first loads the new files in a dry run. If that fails, the old rules stay in force and Falco emits a `Critical` alert from the rule name `Falco internal: hot restart failure` ([`create_signal_handlers.cpp`](https://github.com/falcosecurity/falco/blob/0.45.2/userspace/falco/app/actions/create_signal_handlers.cpp)). Since `0.45.0` the webserver's `/reload` endpoint reports `applied_generation` and `rejected_generation`. A process that starts on a bad rules file exits.
 
 ## What an alert looks like
 
@@ -223,21 +231,47 @@ container_image_repository= container_image_tag= k8s_pod_name=<NA> k8s_ns_name=<
 
 The rule's `output` ends with the `command` field. Falco appended the six fields after it: `append_output` in `falco.yaml` has `suggested_output: true`, which adds the fields a plugin suggests. That is why `Terminal shell in container` names no container or pod field in its `output`, and its alert ends with the same six. The captured process ran on a host, so they read `host` and `<NA>`.
 
-With `json_output: true` the same alert is one JSON object, with the fields in a map named `output_fields`.
+With `json_output: true` the same alert is one JSON object. Run for this post and formatted with `json.tool`, with the `output` key and eight fields cut:
 
-For a shell started by `kubectl exec`, `user.name` is the user inside the container, not the Kubernetes user who asked for it.
+```json
+{
+    "hostname": "worker-1",
+...
+    "output_fields": {
+        "container.id": "host",
+...
+    },
+    "priority": "Notice",
+    "rule": "Outbound HTTP connection by curl",
+    "source": "syscall",
+    "tags": [
+        "network"
+    ],
+    "time": "2018-08-17T17:35:48.547379676Z"
+}
+```
+
+`hostname` comes from `FALCO_HOSTNAME`, set for this run. The chart fills it from `spec.nodeName`, the node name.
 
 ## Kubernetes audit events
 
 Falco can also evaluate rules on Kubernetes audit events. They arrive through the `k8saudit` plugin, not the driver. The plugin runs a web server, the API server posts audit events to it through the webhook backend (`--audit-policy-file` and `--audit-webhook-config-file` on `kube-apiserver`), and rules with `source: k8s_audit` match on `ka.*` fields. The plugin's rules file at `0.16.1` has 48 rules. `Attach/Exec Pod` is one of them, the audit-side record of the `kubectl exec` that opens this post, and its `output` carries `user=%ka.user.name`.
 
-The Helm chart's `values-k8saudit.yaml` runs the plugin in a separate Deployment with one replica and no driver. The two sources stay apart: "Falco does not support correlating events from different sources" ([event sources](https://falco.org/docs/concepts/event-sources/)). Matching the audit alert to a shell alert by namespace and pod name happens outside Falco, and it is what gives the shell a Kubernetes user.
+The Helm chart's `values-k8saudit.yaml` runs the plugin in a separate Deployment with one replica and no driver. A `NodePort` Service exposes it on port 9765 (node port 30007), path `/k8s-audit`. The two sources stay apart: "Falco does not support correlating events from different sources" ([event sources](https://falco.org/docs/concepts/event-sources/)). Matching the audit alert to a shell alert by namespace and pod name happens outside Falco, and it is what gives the shell a Kubernetes user.
 
 ## Falcosidekick and reacting to an alert
 
-Falco delivers alerts and stops there. Falcosidekick `2.35.1` is a separate daemon that receives them over HTTP on port 2801 and forwards each one to every configured output, among them chat, alerting and log backends. Its [README](https://github.com/falcosecurity/falcosidekick/blob/2.35.1/README.md) gives the Falco side: `json_output: true` and an `http_output` whose `url` is `http://localhost:2801/`.
+Falcosidekick `2.35.1` is a separate daemon that receives Falco's alerts over HTTP on port 2801 and forwards each one to every configured output. Its [README](https://github.com/falcosecurity/falcosidekick/blob/2.35.1/README.md) gives the Falco side:
 
-One output is a response engine, Falco Talon, which runs actions against the cluster. The example rules in its chart define `kubernetes:terminate` and `kubernetes:label`. The Falco chart installs it with `responseActions.enabled: true`. The Falcosidekick documentation warns that Talon is under active development.
+```yaml
+json_output: true
+json_include_output_property: true
+http_output:
+  enabled: true
+  url: "http://localhost:2801/"
+```
+
+One output is Falco Talon, a response engine that runs actions against the cluster. The Falco chart installs it with `responseActions.enabled: true`. Its [Falcosidekick page](https://github.com/falcosecurity/falcosidekick/blob/2.35.1/docs/outputs/talon.md) says Talon is under active development and the integration may change.
 
 ## In production
 
@@ -258,19 +292,19 @@ Its defaults decide four things:
 - **Workload.** `controller.kind: daemonset`, with tolerations for the two control-plane taints. A node with a custom `NoSchedule` or `NoExecute` taint gets no Falco pod.
 - **Driver.** `driver.kind: auto`. An init container tries the modern eBPF probe first and falls back to the kernel module.
 - **Privileges.** The Falco container is `privileged: true`, so it also runs with no seccomp filter ([What a pod gets](/blog/inside-seccomp-on-kubernetes/#what-a-pod-gets)). `driver.kind: modern_ebpf` with `driver.modernEbpf.leastPrivileged: true` gives it the capabilities `BPF`, `SYS_RESOURCE`, `PERFMON` and `SYS_PTRACE` instead.
-- **Rules.** An `emptyDir` over `/etc/falco` hides what the image ships there. `falcoctl` installs the `falco-rules:5` artifact into it, and its sidecar checks for a new version every 168 hours. `customRules` becomes a ConfigMap at `/etc/falco/rules.d`: local rules go there, not in `falco_rules.local.yaml`.
+- **Rules.** `falcoctl` installs the `falco-rules:5` artifact, and its sidecar checks for a new version every 168 hours. With either enabled (the default), an `emptyDir` over `/etc/falco` hides what the image ships there. `customRules` becomes a ConfigMap at `/etc/falco/rules.d`.
 
-**The package.** A DEB or RPM package ([packages](https://falco.org/docs/setup/packages/)) ships one systemd unit per driver, `falco-modern-bpf.service` and `falco-kmod.service`, with `falco.service` as an alias for the enabled one. The [unit file](https://github.com/falcosecurity/falco/blob/0.45.2/scripts/systemd/falco-modern-bpf.service) decides three things that `falco.yaml` appears to decide:
+**The package.** A DEB or RPM package ([packages](https://falco.org/docs/setup/packages/)) ships one systemd unit per driver, `falco-modern-bpf.service` and `falco-kmod.service`, with `falco.service` as an alias for the enabled one. Three settings come from the [unit file](https://github.com/falcosecurity/falco/blob/0.45.2/scripts/systemd/falco-modern-bpf.service), not from `falco.yaml`:
 
 - **Driver.** `ExecStart` passes `-o engine.kind=modern_ebpf` (or `=kmod`), and `-o` overrides the file.
 - **Where alerts land.** `StandardOutput=null` sends standard output to `/dev/null`, and standard error inherits it ([systemd.exec(5)](https://man7.org/linux/man-pages/man5/systemd.exec.5.html)). `stdout_output` reaches nobody. Alerts and Falco's log arrive through syslog (`syslog_output` and `log_syslog` are on).
 - **Reload and restart.** `ExecReload=kill -1 $MAINPID` makes `systemctl reload` send `SIGHUP`. `Restart=on-failure` with `RestartSec=15s` starts Falco again 15 seconds after a fatal error.
 
-**A rules change.** On a package install an edit under `/etc/falco` goes through a hot restart, and a bad file is rejected. A `helm upgrade` replaces the pods: the pod template carries `checksum/config` and `checksum/rules` annotations, which change with the chart's `falco` values and with `customRules`. A bad rules file is then fatal when the new process starts. What the sidecar writes goes through a hot restart.
+**A rules change.** On a package install, the hot restart after an edit under `/etc/falco` rejects a bad file. Under the chart, a change to the `falco` values or to `customRules` changes the `checksum/config` or `checksum/rules` annotation on the pod template, so `helm upgrade` replaces the pods and a bad rules file is fatal at start. Only what the `falcoctl` sidecar downloads reaches a running pod, through a hot restart.
 
-**What it costs.** The chart requests `100m` CPU and `512Mi` of memory and limits the container to `1000m` and `1024Mi`. The other cost is lost events: when the driver writes faster than Falco reads, the buffer fills and events are dropped. A dropped `execve` is an alert that never fires. `syscall_event_drops` reports this by default with `actions: [log, alert]` once drops pass 10% of events in a second. The alert comes from the rule name `Falco internal: syscall event drop` and has priority `Debug`. With `metrics.enabled: true` and `prometheus_metrics_enabled: true` under `webserver`, the counter is `falcosecurity_scap_n_drops_total`. The [documentation](https://falco.org/docs/troubleshooting/dropping/) treats 1-2% of events dropped on a subset of servers as acceptable, and suggests a larger `buf_size_preset`.
+**What it costs.** The chart requests `100m` CPU and `512Mi` of memory and limits the container to `1000m` and `1024Mi`. The other cost is lost events: when the driver writes faster than Falco reads, the buffer fills and events are dropped. A dropped `execve` is an alert that never fires. `syscall_event_drops` reports this by default with `actions: [log, alert]` once drops pass 10% of events in a second. With `metrics.enabled: true` and `prometheus_metrics_enabled: true` under `webserver`, the counter is `falcosecurity_scap_n_drops_total`. The [documentation](https://falco.org/docs/troubleshooting/dropping/) treats 1-2% of events dropped on a subset of servers as acceptable, and suggests a larger `buf_size_preset`.
 
-**What it cannot do.** Falco blocks nothing. It keeps no record of what a container called: an alert exists only where an enabled rule matched. It does not name the Kubernetes user behind a process. A quiet node is not proof of a clean one, because the alert that reports dropped events has the lowest priority.
+**What it cannot do.** Falco blocks nothing. It keeps no record of what a container called: an alert exists only where an enabled rule matched. It does not name the Kubernetes user behind a process: for a shell started by `kubectl exec`, `user.name` is the user inside the container. A quiet node is not proof of a clean one: both default reports of dropped events are easy to miss ("Events are dropped", below).
 
 ## When it does not work
 
@@ -283,25 +317,26 @@ kubectl logs -n falco <falco-pod> -c falco
 # Package install: the same, on a host where journald collects syslog
 journalctl -u falco-modern-bpf.service
 
-# Check a rules file against the default rules, without opening a driver
+# Package install paths: check the local file against the default rules
 falco -V /etc/falco/falco_rules.yaml -V /etc/falco/falco_rules.local.yaml
 ```
 
 - **The driver does not load.**
-  - A healthy start logs `Opening 'syscall' source` and the driver that opened. With `kmod`, a failed module load logs `Unable to load the driver`.
+  - A healthy start logs `Opening 'syscall' source with`, then `modern BPF probe.` or `Kernel module`. With `kmod`, a failed module load logs `Unable to load the driver`.
   - On a kernel without the two features the modern probe needs, libs reports `ring buffer map type is not supported` or `prog 'BPF_TRACE_RAW_TP' is not supported`.
 - **A rules change fails or has no effect.**
   - At start a bad file is fatal. The process ends with an `Error:` line on standard error, which the packaged unit discards, and the pod or the unit restarts in a loop.
-  - On a hot restart the old rules stay, the `hot restart failure` alert fires and `rejected_generation` at `/reload` moves.
+  - After an edit to a watched file the old rules stay, and `rejected_generation` at `/reload` moves.
   - No error at all: the file is not where `rules_files` points, or the edit was made inside a chart's pod, where `/etc/falco` is an `emptyDir`.
 - **The rule loads and no alert arrives.**
   - The rule is disabled or below the `priority` key. For each rule named under the `rules` key the log has `Enabling rules with name:` or `Disabling rules with name:`.
   - An earlier rule matched first under `rule_matching: first`. Set `all` to see both.
   - The alert went to a channel nobody reads, such as standard output under the packaged unit.
-  - The syscall is not collected. Falco prints `warning (unsupported-evttype)` at start.
+  - The syscall is not collected. Falco prints `warning (unsupported-evttype)` at start on standard error, which the packaged unit discards.
 - **Events are dropped.**
-  - The `log` action writes at `debug` level, which the default `log_level: info` hides.
-  - A comment in `falco.yaml` says the alert needs `priority: debug`. The code that emits it ([`event_drops.cpp`](https://github.com/falcosecurity/falco/blob/0.45.2/userspace/falco/event_drops.cpp)) does not read that key.
+  - The alert's text is the rule name `Falco internal: syscall event drop`, then `<N> system calls dropped in last second.`, at most once every 30 seconds.
+  - The alert has priority `Debug`, so anything downstream that filters by priority can drop it. A comment in `falco.yaml` says it needs `priority: debug`, but the code that emits it ([`event_drops.cpp`](https://github.com/falcosecurity/falco/blob/0.45.2/userspace/falco/event_drops.cpp)) does not read that key.
+  - The `log` action writes the same text at `debug` level, which the default `log_level: info` hides.
 - **Container fields are empty in every alert.**
   - The socket is not mounted, or the plugin skipped the engine at startup because it did not answer within `engine_timeout` (10 seconds by default). The engine stays skipped until Falco restarts.
   - With containerd, only the `cri` engine returns container names ([documentation](https://falco.org/docs/troubleshooting/missing-fields/)).
@@ -311,7 +346,7 @@ falco -V /etc/falco/falco_rules.yaml -V /etc/falco/falco_rules.local.yaml
 The next step depends on who has to act on the alert.
 
 - **Platform teams.** Set `driver.kind` on purpose and alert on `falcosecurity_scap_n_drops_total` before trusting a quiet node. Then see the other fifteen tools: [Where each tool acts](/blog/kubernetes-security-tools-and-the-cks/#where-each-tool-acts).
-- **CKS candidates.** Practise reading a default rule down to its macros and changing it from a later file with `override`, with the overriding page of `falco.org/docs/` open. Check what else may be open: [The allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list).
+- **CKS candidates.** Practise reading a default rule down to its macros and changing it with `override`, in `/etc/falco/falco_rules.local.yaml` on a package install and in `customRules` under Helm. Keep the overriding page of `falco.org/docs/` open. Check what else may be open: [The allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list).
 - **Application teams.** Read the rule name and the fields in the alert, then the rule's `condition`. Refuse a syscall the workload never needs before it runs: [Inside seccomp on Kubernetes](/blog/inside-seccomp-on-kubernetes/).
 
 The names in this post were checked against Falco `0.45.2`, `falcosecurity/libs` `0.26.1`, `falcosecurity/rules` `falco-rules-5.2.0`, the `container` plugin `0.7.6`, the `k8saudit` plugin `0.16.1`, the `k8smeta` plugin `0.4.2`, Falcosidekick `2.35.1`, the chart `falco-9.2.2`, the Kubernetes v1.37 documentation, the systemd man pages on man7.org and falco.org on 2026-12-28. Nothing here was run on a Kubernetes cluster for this post. The `falco` `0.45.2` binary from `download.falco.org` was run in a Linux container with no driver, to validate rules files and one configuration, print its version and its fields, describe a loaded rule and replay one capture file. If Falco behaves differently from what is described, I'd like to hear about it in `#falco` on Kubernetes Slack.

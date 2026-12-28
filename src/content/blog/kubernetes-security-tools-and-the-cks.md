@@ -29,7 +29,7 @@ This post is written for three readers:
 
 The curriculum is one PDF in [`cncf/curriculum`](https://github.com/cncf/curriculum). The repo's README lists the CKS curriculum as v1.37. The Linux Foundation's [candidate instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) say the same of the exam: "The CKS environment is currently running Kubernetes v1.37." Kubernetes `v1.38.0` is out. The [FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks) says the environment follows a new minor "within approximately 4 to 8 weeks of the K8s release date".
 
-The candidate instructions and the FAQ give the frame: two hours, 15 to 20 performance-based tasks, a pass mark of 67%, and the CKA passed first. This series describes the curriculum and those public pages, and no exam task.
+The candidate instructions and the FAQ give the frame: two hours, 15 to 20 performance-based tasks on a Linux command line, a pass mark of 67%, and the CKA passed first. This series describes the curriculum and those public pages, and no exam task.
 
 The curriculum has six domains and 26 competencies:
 
@@ -37,7 +37,9 @@ The curriculum has six domains and 26 competencies:
 
 *The six domains of the curriculum v1.37 by weight, with the tools of this series.*
 
-Each of the 26 lines is mapped below: eight with the tool that answers them, eighteen under [What Kubernetes ships itself](#what-kubernetes-ships-itself).
+Eleven of the sixteen tools sit in two domains, Minimize Microservice Vulnerabilities and Supply Chain Security, and Cluster Hardening has none.
+
+Each of the 26 lines is mapped below. Eight are quoted at the tool that answers them. For the other eighteen no tool of the series is the main answer: [What Kubernetes ships itself](#what-kubernetes-ships-itself).
 
 ### The allowed docs list
 
@@ -52,15 +54,17 @@ The Linux Foundation's [Resources Allowed](https://docs.linuxfoundation.org/tc-d
 - Cilium documentation, `docs.cilium.io`
 - Istio documentation, `istio.io/latest/docs/`
 
+etcd is not a tool of this series: the curriculum names it as a component to review.
+
 The page adds "Task-specific documentation provided in the Quick Reference box", which "may include links to the official Kubernetes documentation or other resources that might be needed to solve a task". Documents and packages of the distribution are allowed too.
 
 Twelve of the sixteen tools have no entry on the list. For five of them a page under `kubernetes.io/docs/` does the job:
 
-- **AppArmor and seccomp**, both named in the curriculum: the [AppArmor tutorial](https://v1-37.docs.kubernetes.io/docs/tutorials/security/apparmor/), the [seccomp tutorial](https://v1-37.docs.kubernetes.io/docs/tutorials/security/seccomp/) and the reference [Seccomp and Kubernetes](https://v1-37.docs.kubernetes.io/docs/reference/node/seccomp/).
+- **AppArmor and seccomp**: the [AppArmor tutorial](https://v1-37.docs.kubernetes.io/docs/tutorials/security/apparmor/), the [seccomp tutorial](https://v1-37.docs.kubernetes.io/docs/tutorials/security/seccomp/) and the reference [Seccomp and Kubernetes](https://v1-37.docs.kubernetes.io/docs/reference/node/seccomp/).
 - **gVisor and Kata Containers**: [Runtime Class](https://v1-37.docs.kubernetes.io/docs/concepts/containers/runtime-class/), for `handler` and `runtimeClassName`, and "Sandboxing containers" in [Multi-tenancy](https://v1-37.docs.kubernetes.io/docs/concepts/security/multi-tenancy/).
 - **cosign**: [Verify Signed Kubernetes Artifacts](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/), which verifies release binaries and images with `cosign` and names the Sigstore `policy-controller`.
 
-For Kubesec and KubeLinter, both named in the curriculum, I found no page. None of the 33 `kubernetes.io` pages read for this post names either one, or kube-bench, Hadolint or Trivy.
+Of the 33 `kubernetes.io` pages read for this post, one names OPA Gatekeeper ([Pod Security Standards](https://v1-37.docs.kubernetes.io/docs/concepts/security/pod-security-standards/)) and one names SPIFFE, not SPIRE ([Service Accounts](https://v1-37.docs.kubernetes.io/docs/concepts/security/service-accounts/)), each in a link that leaves the list. None names the other five: Kubesec and KubeLinter, both named in the curriculum, kube-bench, Hadolint and Trivy.
 
 ### What changed since v1.29
 
@@ -70,11 +74,27 @@ Study material written for v1.29 or earlier describes a different curriculum. Th
 
 *The seven changes that name or drop a tool. Pairing an old line with a new one is my reading.*
 
-The current PDF and the files the repo keeps as v1.33 and v1.34 in `old-versions/` have one SHA-256 (it starts `a755a5680bec`), so the competencies have not changed since v1.33. The rewrite first shows in the file kept as v1.31, whose PDF metadata says it was last modified on 2024-05-20. Its text differs from today's in one line: "Implement Pod-to-Pod encryption using Cilium". No PDF prints a version: "v1.37" is the README's label on a file unchanged since v1.33.
+The repo keeps earlier PDFs in `old-versions/`, and their checksums date the change. This was run for this post on the files at commit `1e0dae4` (`CKS_Curriculum_current.pdf` is the repo's `CKS_Curriculum.pdf`):
+
+```text
+$ sha256sum CKS_Curriculum_*.pdf | awk '{print substr($1,1,12), $2}'
+a755a5680bec CKS_Curriculum_current.pdf
+...
+9c611cef7043 CKS_Curriculum_v1.26.pdf
+9c611cef7043 CKS_Curriculum_v1.27.pdf
+9c611cef7043 CKS_Curriculum_v1.28.pdf
+9c611cef7043 CKS_Curriculum_v1.29.pdf
+89a0333efbcc CKS_Curriculum_v1.31.pdf
+89a0333efbcc CKS_Curriculum_v1.32.pdf
+a755a5680bec CKS_Curriculum_v1.33.pdf
+a755a5680bec CKS_Curriculum_v1.34.pdf
+```
+
+The current PDF is byte for byte the file kept as v1.33 and v1.34, so the competencies have not changed since v1.33. `old-versions/` has no `CKS_Curriculum_v1.30.pdf`, so the rewrite first shows in the file kept as v1.31. Its PDF metadata says it was last modified on 2024-05-20. Its text differs from today's in one line: "Implement Pod-to-Pod encryption using Cilium". The v1.33 file changed it to "(Cilium, Istio)".
 
 ## Where each tool acts
 
-The sixteen tools act in five places between a `Dockerfile` and a running pod. Each carries one status, the first in this list that applies (Cilium and Istio carry the first two):
+The sixteen tools act in five places between a `Dockerfile` and a running pod. Each tool carries one status: the first in this list that applies to it.
 
 - **named in the curriculum**
 - **on the allowed docs list**
@@ -82,13 +102,15 @@ The sixteen tools act in five places between a `Dockerfile` and a running pod. E
 - **in the book, not in the curriculum**
 - **my addition**
 
+Cilium and Istio are the exception and carry the first two.
+
 ![Sixteen tools in five columns, in the order a workload passes them, each with its status. Build time: Hadolint (book only), Kubesec (named), KubeLinter (named), Trivy (book only), bom (allowed docs), cosign (implied). Admission: OPA Gatekeeper (book only), and a note that the Sigstore policy-controller checks cosign signatures here. The node's kernel: AppArmor (named), seccomp (named), gVisor (implied), Kata Containers (implied). The network: Cilium and Istio (both named, allowed docs). Run time: Falco (allowed docs), kube-bench (implied), SPIFFE and SPIRE (my addition), and a note that Trivy Operator runs Trivy in the cluster. A legend gives each status in full.](./images/cks-tools-where-each-acts.svg)
 
 *Where each tool acts, and its status.*
 
 ### At build time
 
-Six command-line tools run before the cluster sees the workload: four read a file or an image, one describes it and one signs it. A failed check in Hadolint or KubeLinter is a failure exit code in a CI job.
+Six command-line tools run before the cluster sees the workload. A failed check in Hadolint or KubeLinter is a failure exit code in a CI job.
 
 - **Hadolint** lints a `Dockerfile`. It applies its rules and runs ShellCheck on the Bash inside `RUN` instructions ([README](https://github.com/hadolint/hadolint/blob/v2.18.0/README.md)). Status: in the book, not in the curriculum.
 - **Kubesec** scans a Kubernetes manifest and prints "a security score and a detailed analysis of your resource" ([README](https://github.com/controlplaneio/kubesec/blob/v2.15.0/README.md)). Status: named in the curriculum, in "Perform static analysis of user workloads and container images (e.g. Kubesec, KubeLinter)".
@@ -108,18 +130,16 @@ pods "<name>" is forbidden: violates PodSecurity "<level>:<version>": <detail>
 
 - **OPA Gatekeeper** is "a validating and mutating webhook that enforces CRD-based policies executed by Open Policy Agent" ([introduction](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/website/docs/intro.md)). Its [deploy manifest](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/deploy/gatekeeper.yaml) registers that webhook with `failurePolicy: Ignore`, so a request it does not answer is admitted. Its audit reports resources that already violate a policy. Status: in the book, not in the curriculum.
 
-Kubernetes also validates without a webhook: `ValidatingAdmissionPolicy`, stable since v1.30, is "a declarative, in-process alternative to validating admission webhooks" with rules in the Common Expression Language (CEL) ([documentation](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)).
-
 ### On the node's kernel
 
-Four tools stand between a container and the host kernel. The first two restrict a container that shares the host kernel, and one curriculum line names both: "Appropriately use kernel hardening tools such as AppArmor, seccomp". The other two put something between the container and that kernel, and a pod asks for them through the built-in `RuntimeClass` (`runtimeClassName`). If the `RuntimeClass` does not exist or the container runtime cannot run its handler, the pod enters the `Failed` phase.
+Four tools stand between a container and the host kernel. Three of the sixteen work on syscalls: seccomp filters them, gVisor intercepts them and Falco [observes them](/blog/inside-falco/#from-a-syscall-to-an-alert).
+
+The first two restrict a container that shares the host kernel. One curriculum line names both: "Appropriately use kernel hardening tools such as AppArmor, seccomp". The other two put something between the container and that kernel. A pod asks for them through the built-in `RuntimeClass` (`runtimeClassName`). If the `RuntimeClass` does not exist or the container runtime cannot run its handler, the pod enters the `Failed` phase.
 
 - **AppArmor** is a Mandatory Access Control mechanism built on the kernel's Linux Security Module framework ([README](https://gitlab.com/apparmor/apparmor/-/blob/v5.0.2/README.md)). It confines a process to a profile, and a pod asks for one in `securityContext.appArmorProfile`. Status: named in the curriculum.
 - **seccomp** is the kernel's syscall filter. A profile sets a default action and the syscalls that get a different one, and a pod asks for a profile in `securityContext.seccompProfile`. Status: named in the curriculum. [Inside seccomp on Kubernetes](/blog/inside-seccomp-on-kubernetes/) covers the field, the `RuntimeDefault` profile, `Localhost` profiles and the Security Profiles Operator.
 - **gVisor** is "an application kernel" written in Go that runs in user space and implements a Linux-like interface. Its low-level runtime is `runsc`. Its [README](https://github.com/google/gvisor/blob/release-20261228.0/README.md) says it is "not a syscall filter" and "not a VM in the everyday sense of the term". Status: implied by the curriculum: "Understand and implement isolation techniques (multi-tenancy, sandboxed containers, etc.)".
 - **Kata Containers** runs containers in "lightweight Virtual Machines (VMs) that feel and perform like containers" ([README](https://github.com/kata-containers/kata-containers/blob/4.5.0/README.md)). Status: implied by the curriculum, by the same line as gVisor.
-
-Three of the sixteen work on syscalls: seccomp filters them, gVisor intercepts them and Falco [observes them](/blog/inside-falco/#from-a-syscall-to-an-alert).
 
 ### On the network
 
@@ -130,7 +150,7 @@ Two tools encrypt traffic between pods, and one curriculum line names both: "Imp
 
 ### At run time
 
-Three tools work on what is already running: one watches syscalls, one checks node and control plane configuration, one issues identities.
+Three tools work on what is already running.
 
 - **Falco** is "a kernel monitoring and detection agent that observes events, such as syscalls, based on custom rules" ([README](https://github.com/falcosecurity/falco/blob/0.45.2/README.md)). It alerts and blocks nothing. Status: on the allowed docs list. The curriculum line names no tool: "Perform behavioral analytics to detect malicious activities". [Inside Falco](/blog/inside-falco/) covers the drivers, the rule language, the default rules and the outputs.
 - **kube-bench** runs the checks of the CIS Kubernetes Benchmark against a cluster's components ([README](https://github.com/aquasecurity/kube-bench/blob/v0.17.0/README.md)). It reads a node's processes and config files, so as a pod it needs the host's PID namespace and host directories. Status: implied by the curriculum: "Use CIS benchmark to review the security configuration of Kubernetes components (etcd, kubelet, kubedns, kubeapi)".
@@ -138,31 +158,34 @@ Three tools work on what is already running: one watches syscalls, one checks no
 
 ## What Kubernetes ships itself
 
-No tool of this series answers eighteen of the 26 lines. Kubernetes answers most of them itself, and the series leaves those parts out.
+For eighteen of the 26 lines, no tool of this series is the main answer. Kubernetes answers most of them. The host, the cloud platform or nothing built in answers the rest, and each entry leads with which.
 
 - **Cluster Setup**
-  - "Use Network security policies to restrict cluster level access": `NetworkPolicy`. The API is built in and the enforcement is not: a policy "without a controller that implements it will have no effect".
-  - "Properly set up Ingress objects with TLS": `Ingress`, an API without a built-in controller. ingress-nginx is on the allowed docs list and not in this series. The Kubernetes project [announced](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) in November 2025 that maintenance would stop in March 2026.
-  - "Protect node metadata and endpoints": a `NetworkPolicy` in front of the cloud's metadata API, by default "accessible by pods running on an instance" ([Securing a Cluster](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/)), and the kubelet flags `--anonymous-auth=false` and `--authorization-mode=Webhook`. Without them the kubelet's endpoint allows anonymous requests. kubeadm's kubelet configuration has both settings.
-  - "Verify platform binaries before deploying": `sha256sum --check`, or `cosign verify-blob` against the release signature.
+  - **`NetworkPolicy`**: "Use Network security policies to restrict cluster level access". The API is built in and the enforcement is not: a policy "without a controller that implements it will have no effect".
+  - **`Ingress`**: "Properly set up Ingress objects with TLS". The API has no built-in controller. ingress-nginx is on the allowed docs list and not in this series. The Kubernetes project [announced](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) in November 2025 that maintenance would stop in March 2026.
+  - **Two built-ins**: "Protect node metadata and endpoints".
+    - A `NetworkPolicy` in front of the cloud's metadata API, by default "accessible by pods running on an instance" ([Securing a Cluster](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/)).
+    - The kubelet flags `--anonymous-auth=false` and `--authorization-mode=Webhook`. Without them the kubelet's endpoint allows anonymous requests. kubeadm's kubelet configuration has both settings.
+  - **The host's `sha256sum --check`**, or `cosign verify-blob` against the release signature: "Verify platform binaries before deploying".
 - **Cluster Hardening**
-  - "Use Role Based Access Controls to minimize exposure": RBAC.
-  - "Exercise caution in using service accounts e.g. disable defaults, minimize permissions on newly created ones": `ServiceAccount` objects and RBAC.
-  - "Restrict access to Kubernetes API": authentication, authorization and admission control ([Controlling Access to the Kubernetes API](https://v1-37.docs.kubernetes.io/docs/concepts/security/controlling-access/)).
-  - "Upgrade Kubernetes to avoid vulnerabilities": `kubeadm upgrade`.
+  - **RBAC**: "Use Role Based Access Controls to minimize exposure".
+  - **`ServiceAccount` objects and RBAC**: "Exercise caution in using service accounts e.g. disable defaults, minimize permissions on newly created ones".
+  - **Authentication, authorization and admission control**: "Restrict access to Kubernetes API" ([Controlling Access to the Kubernetes API](https://v1-37.docs.kubernetes.io/docs/concepts/security/controlling-access/)).
+  - **`kubeadm upgrade`**: "Upgrade Kubernetes to avoid vulnerabilities".
 - **System Hardening**
-  - "Minimize host OS footprint (reduce attack surface)" and "Minimize external access to the network": the host's own tooling, not Kubernetes.
-  - "Using least-privilege identity and access management" ("Minimize IAM roles" in v1.29): not Kubernetes either. Securing a Cluster says to "limit permissions given to instance credentials".
+  - **The host's own tooling**: "Minimize host OS footprint (reduce attack surface)" and "Minimize external access to the network".
+  - **The cloud platform**: "Using least-privilege identity and access management" ("Minimize IAM roles" in v1.29). Securing a Cluster says to "limit permissions given to instance credentials".
 - **Minimize Microservice Vulnerabilities**
-  - "Use appropriate pod security standards": Pod Security Admission, built in. The default level is `privileged`, so a namespace without the label `pod-security.kubernetes.io/enforce` rejects nothing.
-  - "Manage kubernetes secrets": encryption at rest. Without `--encryption-provider-config`, "the API server stores plain-text representations of resources into etcd".
+  - **Pod Security Admission**: "Use appropriate pod security standards". The default level is `privileged`, so a namespace without the label `pod-security.kubernetes.io/enforce` rejects nothing.
+  - **`ValidatingAdmissionPolicy`**: no line of its own. Stable since v1.30, it is "a declarative, in-process alternative to validating admission webhooks" with rules in the Common Expression Language (CEL) ([documentation](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)).
+  - **Encryption at rest**: "Manage kubernetes secrets". Without `--encryption-provider-config`, "the API server stores plain-text representations of resources into etcd".
 - **Supply Chain Security**
-  - "Minimize base image footprint": nothing built in. The security checklist says an image "should contain the bare minimum to run the program they package".
-  - "permitted registries", in the line quoted at cosign: `ImagePolicyWebhook`.
+  - **Nothing built in**: "Minimize base image footprint". The security checklist says an image "should contain the bare minimum to run the program they package".
+  - **`ImagePolicyWebhook`**: the "permitted registries" in the line quoted at cosign.
 - **Monitoring, Logging and Runtime Security**
-  - "Detect threats within physical infrastructure, apps, networks, data, users and workloads" and "Investigate and identify phases of attack and bad actors within the environment": no tool named and nothing built in. Falco's alerts and the audit log are the evidence at hand, which is my reading.
-  - "Ensure immutability of containers at runtime": `securityContext`, where `readOnlyRootFilesystem` mounts the container's root filesystem read-only.
-  - "Use Kubernetes audit logs to monitor access": the audit log, off without `--audit-policy-file`. Falco can evaluate rules on the same events ([Kubernetes audit events](/blog/inside-falco/#kubernetes-audit-events)).
+  - **Nothing built in, and no tool named**: "Detect threats within physical infrastructure, apps, networks, data, users and workloads" and "Investigate and identify phases of attack and bad actors within the environment". Falco's alerts and the audit log are the evidence at hand, which is my reading.
+  - **`securityContext`**: "Ensure immutability of containers at runtime". Its `readOnlyRootFilesystem` mounts the container's root filesystem read-only.
+  - **The audit log**: "Use Kubernetes audit logs to monitor access". It is off without `--audit-policy-file`. Falco can evaluate rules on the same events ([Kubernetes audit events](/blog/inside-falco/#kubernetes-audit-events)).
 
 ## What is not in the curriculum
 
@@ -180,8 +203,8 @@ SPIFFE and SPIRE are my addition, for secretless authentication. The curriculum'
 
 Each reader has a place to start in one of the two published posts:
 
-- **Platform teams.** Put detection in place before any enforcement, with the tool that alerts and blocks nothing: [Inside Falco](/blog/inside-falco/).
-- **CKS candidates.** Start with the six tools the curriculum names, and with the one that has its post: [Inside seccomp on Kubernetes](/blog/inside-seccomp-on-kubernetes/).
-- **Application teams.** Check what a container gets when its pod sets no seccomp profile, which is no filter unless the kubelet's `seccompDefault` setting is on: [What a pod gets](/blog/inside-seccomp-on-kubernetes/#what-a-pod-gets).
+- **Platform teams.** Put detection in place before any enforcement: [Inside Falco](/blog/inside-falco/).
+- **CKS candidates.** Start with Falco, which is on the allowed docs list ([Inside Falco](/blog/inside-falco/)), and seccomp, which the curriculum names: [Inside seccomp on Kubernetes](/blog/inside-seccomp-on-kubernetes/).
+- **Application teams.** Check what a container gets when its pod sets no seccomp profile: [What a pod gets](/blog/inside-seccomp-on-kubernetes/#what-a-pod-gets).
 
-On 2026-12-28 I read the CKS curriculum v1.37 and its earlier versions at commit `1e0dae4` of `cncf/curriculum`, the Resources Allowed page, the candidate instructions and the FAQ. Kubernetes statements come from the v1.37 documentation and the `v1.37.4` source. Each tool's description was read at the tag in its link, and SPIFFE at commit `14c9d4f`. Nothing here was run on a Kubernetes cluster for this post. The only commands run were `sha256sum`, `pdftotext`, `pdfinfo`, `diff`, `comm` and text filters on the curriculum PDFs and their text. If a status here is out of date, I'd like to hear about it in `#sig-security` on Kubernetes Slack.
+On 2026-12-28 I read the CKS curriculum v1.37 and its earlier versions at commit `1e0dae4` of `cncf/curriculum`, the Resources Allowed page, the candidate instructions and the FAQ. Kubernetes statements come from the v1.37 documentation and the `v1.37.4` source. Each tool's description was read at the tag in its link: Hadolint `v2.18.0`, Kubesec `v2.15.0`, KubeLinter `v0.8.3`, Trivy `v0.77.0`, bom `v0.8.0`, cosign `v3.1.7`, `policy-controller` `v0.15.1`, OPA Gatekeeper `v3.24.0`, AppArmor `v5.0.2`, gVisor `release-20261228.0`, Kata Containers `4.5.0`, Cilium `v1.20.6`, Istio `1.32.2`, Falco `0.45.2`, kube-bench `v0.17.0` and SPIRE `v1.17.0`, with SPIFFE at commit `14c9d4f`. Nothing here was run on a Kubernetes cluster for this post. The only commands run were `sha256sum`, `pdftotext`, `pdfinfo`, `diff`, `comm` and text filters on the curriculum PDFs and their text. An error in the curriculum itself goes to the `cncf/curriculum` issue tracker, as its README asks. If a status here is out of date, I'd like to hear about it in `#sig-security` on Kubernetes Slack.

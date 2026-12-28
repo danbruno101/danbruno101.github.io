@@ -23,7 +23,7 @@ seccomp is named in the curriculum of the Certified Kubernetes Security Speciali
 - **CKS candidates** who have to put a profile on a node and reference it from a pod, with `kubernetes.io` open.
 - **Application teams** whose container gets `EPERM` from a syscall that works on a laptop.
 
-Everything below was read from Kubernetes `v1.37.4`, containerd `v2.4.4`, runc `v1.6.1` and libseccomp `v2.6.2`.
+The path below was read from Kubernetes `v1.37.4`, containerd `v2.4.4`, runc `v1.6.1` and libseccomp `v2.6.2`; the full list of sources is at the end.
 
 ## Where the CKS puts it
 
@@ -42,13 +42,17 @@ The program sees one small structure per call, defined in [seccomp(2)](https://m
 - **Numbers, not names.** Syscall numbers differ between architectures, so a filter checks `arch` first. The names in a profile are translated to numbers when the filter is built.
 - **Values, not memory.** In the [kernel documentation](https://docs.kernel.org/userspace-api/seccomp_filter.html)'s words, "BPF programs may not dereference pointers". A filter can allow or deny `openat`. It cannot tell one path from another, because the path is behind a pointer.
 
-The return value is an action. Under the names a profile uses:
+The same page says "System call filtering isn't a sandbox", and names "an LSM of your choosing" for policy on behavior. AppArmor is the Linux Security Module the curriculum names next to seccomp.
+
+The return value is an action. In the kernel's order of precedence, under the names a profile uses:
 
 - **`SCMP_ACT_KILL_PROCESS`** and **`SCMP_ACT_KILL_THREAD`**: the syscall does not run. The process, or the one thread, ends as though killed by `SIGSYS`. `SCMP_ACT_KILL` is the thread form.
+- **`SCMP_ACT_TRAP`**: the syscall does not run, and the thread gets a `SIGSYS` signal.
 - **`SCMP_ACT_ERRNO`**: the syscall does not run, and the caller gets an errno.
+- **`SCMP_ACT_NOTIFY`**: a supervisor process decides.
+- **`SCMP_ACT_TRACE`**: a `ptrace` tracer decides.
 - **`SCMP_ACT_LOG`**: the syscall runs, and the kernel logs it.
 - **`SCMP_ACT_ALLOW`**: the syscall runs.
-- **`SCMP_ACT_TRAP`**, **`SCMP_ACT_NOTIFY`** and **`SCMP_ACT_TRACE`**, in turn: the thread gets a `SIGSYS` signal, a supervisor process decides, a `ptrace` tracer decides.
 
 Two kernel rules shape what runc does.
 
@@ -67,9 +71,16 @@ Three programs handle a profile, and it changes form at each hand-over.
 - **containerd (step 3)** turns the message into the `linux.seccomp` section of the Open Container Initiative (OCI) runtime spec, in `GenerateSeccompSpecOpts` ([`seccomp_linux.go`](https://github.com/containerd/containerd/blob/v2.4.4/internal/cri/sputil/seccomp_linux.go)). `RuntimeDefault` calls `seccomp.WithDefaultProfile()`. `Localhost` calls `seccomp.WithProfile(path)`, which reads the file and decodes it. All of it happens inside `CreateContainer`, which is why a missing file shows up as `CreateContainerError`.
 - **runc (steps 4 to 7)** loads the filter in `runc init`, the process that becomes the container. `InitSeccomp` ([`seccomp_linux.go`](https://github.com/opencontainers/runc/blob/v1.6.1/libcontainer/seccomp/seccomp_linux.go)) builds the rules with libseccomp. `PatchAndLoad` exports them as BPF, puts a stub in front and loads the result itself, with `seccomp(2)`, or with `prctl(2)` when no filter flag is set. runc never calls libseccomp's `seccomp_load`.
 
-The stub exists because callers read two errnos differently. `ENOSYS` is what a kernel answers for a syscall it does not have, so a C library that tried a newer syscall falls back to the older one. `EPERM` reads as a refusal. So the stub compares the syscall number with the highest number, per architecture, among the names in the profile's rules (`findLastSyscalls` in [`enosys_linux.go`](https://github.com/opencontainers/runc/blob/v1.6.1/libcontainer/seccomp/patchbpf/enosys_linux.go)). A call above it gets `ENOSYS` before any rule runs. A default action of allow, log or trace gets no stub. runc's comment calls the method "less than ideal", and the example profile further down shows why.
+The stub exists because callers read two errnos differently. `ENOSYS` is what a kernel answers for a syscall it does not have. A C library that tried a newer syscall then falls back to the older one. `EPERM` reads as a refusal.
 
-When runc loads the filter depends on one field of the pod. `allowPrivilegeEscalation: false` becomes `no_new_privs`, and runc then loads the filter late, after `finalizeNamespace` ([`init_linux.go`](https://github.com/opencontainers/runc/blob/v1.6.1/libcontainer/init_linux.go)) has dropped capabilities and switched user. Without the field, loading is a privileged operation. runc loads the filter first, and the `prctl`, `setgroups`, `setgid`, `setuid`, `capset` and `chdir` calls of `finalizeNamespace` run under it. An allow-list without them fails `runc init`, and the pod shows `RunContainerError`. Late is not last: after the load `runc init` still writes to the exec FIFO and walks `/proc/thread-self/fd`, so every allow-list covers a little of runc.
+The stub works from one number per architecture: the highest syscall number among the names in the profile's rules (`findLastSyscalls` in [`enosys_linux.go`](https://github.com/opencontainers/runc/blob/v1.6.1/libcontainer/seccomp/patchbpf/enosys_linux.go)). A call numbered above it gets `ENOSYS` before any rule runs. A profile whose default action is allow, log or trace gets no stub. The example profile further down shows where that line falls.
+
+When runc loads the filter depends on one field of the pod, `allowPrivilegeEscalation`.
+
+- **Set to `false`.** The field becomes `no_new_privs`. runc loads the filter late, after `finalizeNamespace` ([`init_linux.go`](https://github.com/opencontainers/runc/blob/v1.6.1/libcontainer/init_linux.go)) has dropped capabilities and switched user.
+- **Not set to `false`.** Loading is a privileged operation, so runc loads the filter first. The `prctl`, `setgroups`, `setgid`, `setuid`, `capset` and `chdir` calls of `finalizeNamespace` then run under it. An allow-list without them fails `runc init`, and the pod shows `RunContainerError`.
+
+Late is not last: after the load `runc init` still writes to the exec FIFO and walks `/proc/thread-self/fd`, so every allow-list covers a little of runc.
 
 `kubectl exec` does not get around the filter: runc's `setns_init_linux.go` loads the profile into the new process the same way.
 
@@ -83,7 +94,13 @@ The API field has three types, and in two more cases the field does not decide.
 - **Field unset.** The kubelet sends `Unconfined`, unless `seccompDefault` is on. Then it sends `RuntimeDefault`.
 - **`privileged: true`.** containerd returns before it looks at the profile. The container gets no filter, whatever the field says.
 
-`seccompDefault` is a field of `KubeletConfiguration` with the default `false`. The flag `--seccomp-default` does the same, and either one turns it on.
+`seccompDefault` is a field of `KubeletConfiguration` with the default `false`. The flag `--seccomp-default` does the same, and either one turns it on. The tutorial marks the setting stable since v1.27.
+
+```yaml
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+seccompDefault: true
+```
 
 The setting is per node, and the pod object does not change: the tutorial says enabling it will not "change the Kubernetes `securityContext.seccompProfile` API field". The same manifest on a node without the setting runs unfiltered, and nothing in `kubectl get pod -o yaml` shows the difference. The commands under [When it does not work](#when-it-does-not-work) do.
 
@@ -105,7 +122,7 @@ libseccomp `v2.6.2` lists 385 syscalls for x86-64 in [`src/syscalls.csv`](https:
 
 - **309 are allowed for any arguments.**
 - **3 are allowed for some argument values.**
-  - `socket`, for the address families in the file's list. The list leaves out `AF_ALG` (the kernel's cryptography API, unneeded attack surface) and `AF_VSOCK` (global across network namespaces by default).
+  - `socket`, for the address families in the file's list. The list leaves out `AF_ALG` and `AF_VSOCK`.
   - `personality`, for five values.
   - `clone`, unless the flags ask for a new namespace.
 - **39 are allowed only with an added capability.** `CAP_SYS_ADMIN` alone accounts for 21 of them, among them `mount`, `unshare`, `setns` and `bpf`. `clone3` is in this group. Without `CAP_SYS_ADMIN` a rule answers it with `ENOSYS`, so that a C library falls back to `clone`.
@@ -113,7 +130,7 @@ libseccomp `v2.6.2` lists 385 syscalls for x86-64 in [`src/syscalls.csv`](https:
 
 The default action is `SCMP_ACT_ERRNO`, which is `EPERM` under runc. Five of the 34 are numbered above 466 (`removexattrat`), the highest the profile names, and get `ENOSYS` from runc's stub.
 
-So `RuntimeDefault` is not one list. `capabilities.add: ["SYS_ADMIN"]` widens the profile as well, and the reference page says the defaults can "differ between container runtimes and their release versions".
+So `capabilities.add: ["SYS_ADMIN"]` widens the profile as well, and the reference page says the defaults can "differ between container runtimes and their release versions".
 
 ## A Localhost profile, from file to pod
 
@@ -147,7 +164,10 @@ A `Localhost` profile is a JSON file in the format of the `linux.seccomp` sectio
 - **`defaultAction`** is the only key the spec requires. It applies to every syscall no rule matches.
 - **`defaultErrnoRet`** is the errno for a default action of `SCMP_ACT_ERRNO`. Left out, it is `EPERM`.
 - **`architectures`** lists more calling conventions the rules cover. The native one is always included.
-- **`flags`** are passed to `seccomp(2)`. `SECCOMP_FILTER_FLAG_LOG` asks the kernel to log every action except allow. With no `flags` key runc sets `SECCOMP_FILTER_FLAG_SPEC_ALLOW` ("Disable Speculative Store Bypass mitigation" in seccomp(2)). With the key it sets only what is listed: this profile loads without that flag, and listing both keeps runc's default.
+- **`flags`** are passed to `seccomp(2)`.
+  - `SECCOMP_FILTER_FLAG_LOG` asks the kernel to log every action except allow.
+  - `SECCOMP_FILTER_FLAG_SPEC_ALLOW` is "Disable Speculative Store Bypass mitigation" in seccomp(2). runc sets it when a profile has no `flags` key.
+  - With a `flags` key runc sets only the flags listed. This profile therefore loads without `SECCOMP_FILTER_FLAG_SPEC_ALLOW`. Listing both flags keeps runc's default.
 - **`syscalls`** is a list of rules. Each has `names` and an `action`, and may have an `errnoRet` and `args`. An `args` entry compares one argument value, with `index`, `op`, `value` and `valueTwo`.
 
 The file goes on every node the pod can be scheduled to, under the kubelet's seccomp root:
@@ -176,7 +196,7 @@ spec:
       allowPrivilegeEscalation: false
 ```
 
-**The profile depends on `allowPrivilegeEscalation: false`.** The 54 names have no `prctl`, `capset`, `setuid` or `chdir`, so the list can only be enough when runc loads the filter after `finalizeNamespace`.
+**The profile depends on `allowPrivilegeEscalation: false`.** Its 54 names have no `prctl`, `capset`, `setuid` or `chdir`, which runc calls under a filter it loads first.
 
 **The highest number decides what gets `ENOSYS`.** Among the 54 names it is 293, `pipe2`, on x86-64. Every call above it, such as `getrandom` (318), `statx` (332) and `clone3` (435), gets `ENOSYS` and not the default `EPERM`. Extending the list moves the line: add `close_range` (436), and all three get `EPERM`.
 
@@ -202,7 +222,7 @@ arch=c000003e syscall=51 compat=0 ip=0x46fe1f code=0x7ffc0000
 
 The tutorial reads the records from `/var/log/syslog`. The Security Profiles Operator's documentation expects `/var/log/audit/audit.log` when auditd runs, and says a printk rate limit may be in place when the records go through syslog.
 
-Without `SECCOMP_FILTER_FLAG_LOG` the kernel logs only the kill actions and `SCMP_ACT_LOG`, and a call refused with an errno leaves no record. seccomp(2) says a process under audit is logged too; `seccomp_log()` in Linux `v6.12` has no such case.
+Without `SECCOMP_FILTER_FLAG_LOG` the kernel logs only the kill actions and `SCMP_ACT_LOG`, and a call refused with an errno leaves no record. The seccomp(2) man page lists one more case, a process under audit. `seccomp_log()` in `kernel/seccomp.c` at Linux `v6.12` does not have it, so auditing the process adds no seccomp record for a refused call. Use the flag.
 
 A recording holds only the code paths that ran while it was watched. It also misses a short-lived process that exits before the log reader sees it, which the operator's documentation warns about.
 
@@ -211,7 +231,7 @@ A recording holds only the code paths that ran while it was watched. It also mis
 The [Pod Security Standards](https://v1-37.docs.kubernetes.io/docs/concepts/security/pod-security-standards/) check the field, not the filter.
 
 - **Baseline** forbids an explicit `Unconfined`. An unset field passes.
-- **Restricted** requires `RuntimeDefault` or `Localhost`, set at the pod level or on every container. An unset field fails with this message (wrapped here):
+- **Restricted** requires `RuntimeDefault` or `Localhost`, set at the pod level or on every container. An unset field fails. The message below arrives inside the `<detail>` of the PodSecurity refusal that [the overview](/blog/kubernetes-security-tools-and-the-cks/#where-each-tool-acts) shows (wrapped here):
 
 ```text
 pod or container "<name>" must set securityContext.seccompProfile.type to
@@ -226,9 +246,10 @@ Two decisions cover most of it: which default every node has, and how profile fi
 
 **The default.** Turn on `seccompDefault` in the kubelet configuration of every node pool. The tutorial recommends enabling it "on a subset of your nodes" first: a workload that needs a syscall outside the default fails only at run time. The way back for one workload is an explicit `Unconfined` or a `Localhost` profile on that pod.
 
-**The files.** A `Localhost` file has to exist on a node before a pod that names it starts there. It can be part of the node image. The [Security Profiles Operator](https://github.com/kubernetes-sigs/security-profiles-operator/tree/v1.1.3) does it from the API. At `v1.1.3`:
+**The files.** A `Localhost` file can be part of the node image. The [Security Profiles Operator](https://github.com/kubernetes-sigs/security-profiles-operator/tree/v1.1.3) delivers it from the API. At `v1.1.3`:
 
 - **Install.** One manifest, `deploy/operator.yaml`, after cert-manager. It requires Kubernetes v1.30 or later.
+- **What runs.** In the namespace `security-profiles-operator`: the operator's Deployment, a webhook Deployment and the DaemonSet `spod`.
 - **The resource.** `SeccompProfile`, in `security-profiles-operator.x-k8s.io/v1`, cluster scoped, short name `sp`. Manifests written for `v1beta1` no longer apply: `v1.1.0` removed the old API versions.
 
 ```yaml
@@ -245,11 +266,11 @@ spec:
         - exit_group
 ```
 
-Each pod of the DaemonSet `spod` writes that profile under its node's seccomp root. `status.localhostProfile` holds the value for the pod, here `operator/profile1.json`.
+Each `spod` pod writes that profile under its node's seccomp root. `status.localhostProfile` holds the value for the pod, here `operator/profile1.json`.
 
-`baseProfileName` merges in another `SeccompProfile`. The operator's example `runc-v1.6.0`, applied first, holds 45 syscalls that runc needs to start a container, so the profile itself lists only the application's. `ProfileRecording` records a profile from a running workload, from the audit log or with eBPF.
+`baseProfileName` merges in another `SeccompProfile`. The operator's example `runc-v1.6.0`, applied first, holds 45 syscalls that runc needs to start a container, so the profile itself lists only the application's. A finalizer keeps a profile from being deleted while pods use it. `ProfileRecording` records a profile from a running workload, from the audit log or with eBPF.
 
-**What it costs.** Every syscall of a filtered container runs the filter. runc turns on libseccomp's binary tree optimization once a profile names more than 32 syscalls.
+**What it costs.** Every syscall of a filtered container runs the filter.
 
 **What it cannot do.** A filter cannot tell paths apart, and a profile cannot name a syscall that runc's libseccomp does not know. The runc `v1.6.1` release binaries link libseccomp `v2.6.2`.
 
@@ -258,9 +279,15 @@ Each pod of the DaemonSet `spod` writes that profile under its node's seccomp ro
 The symptoms below come from reading the source and the documentation at the versions named. None of them was reproduced on a cluster for this post.
 
 ```bash
+# Which profile the pod asks for at the pod level
+kubectl get pod <pod> -o jsonpath='{.spec.securityContext.seccompProfile}'
+
 # Why a container is waiting: reason and message
 kubectl get pod <pod> \
   -o jsonpath='{.status.containerStatuses[*].state.waiting}'
+
+# On the node: the profile file, where the kubelet looks for it
+ls -l /var/lib/kubelet/seccomp/<localhostProfile>
 
 # On the node: the seccomp section containerd generated
 crictl inspect <container-id> | jq .info.runtimeSpec.linux.seccomp
@@ -275,21 +302,22 @@ grep Seccomp /proc/<pid>/status
 grep 'type=1326' /var/log/audit/audit.log
 ```
 
-- **`CreateContainerError` with `cannot load seccomp profile`.** containerd could not read the file. It is missing on this node, or `localhostProfile` does not match its path under the seccomp root.
+- **`CreateContainerError` with `cannot load seccomp profile`.** containerd could not read the file. It is missing on this node, or `localhostProfile` does not match its path under the seccomp root. A kubelet with another `--root-dir` has another root.
 - **`CreateContainerError` with `decoding seccomp profile failed`.** The file is not JSON, or a value has the wrong type.
-- **`RunContainerError` with a runc message.** runc refused the decoded file when the task started, or its own setup failed under the filter (no `allowPrivilegeEscalation: false`).
+- **`RunContainerError` with a runc message.** runc refused the decoded file when the task started, or `runc init` failed under a filter loaded first ([From the pod spec to the filter](#from-the-pod-spec-to-the-filter)).
   - `is not a valid action for seccomp` or `is not a valid arch for seccomp`: a misspelled constant, or a misspelled `defaultAction` key.
-  - `errnoRet is only supported for SCMP_ACT_ERRNO and SCMP_ACT_TRACE actions`: an `errnoRet` or `defaultErrnoRet` on another action. Before runc `v1.6.0` the value was ignored.
+  - `is only supported for SCMP_ACT_ERRNO and SCMP_ACT_TRACE actions`: an `errnoRet` or `defaultErrnoRet` on another action. Before runc `v1.6.0` the value was ignored.
 - **The container starts and a call fails with `EPERM`.** The default action of the profile.
   - With `SECCOMP_FILTER_FLAG_LOG` in the profile, an audit record carries the syscall number.
   - Under `RuntimeDefault` there is no record: containerd's profile sets no flags. Save the `linux.seccomp` section from `crictl inspect` as a file under the seccomp root and add a `flags` key with `SECCOMP_FILTER_FLAG_LOG` and `SECCOMP_FILTER_FLAG_SPEC_ALLOW`. Then run a copy of the pod with that file as its `Localhost` profile.
 - **A call fails with `ENOSYS`.** Its number is above the highest one in the profile, or it is `clone3` under containerd's default.
 - **The container restarts in a loop.** The profile denies something the entrypoint needs. The tutorial's deny-everything profile ends in `CrashLoopBackOff`.
-- **The profile seems to do nothing.** Four causes:
+- **The profile seems to do nothing.** Five causes:
   - The container is privileged.
   - The pod has no field and this node has no `seccompDefault`.
   - A syscall name is misspelled: runc skips a name it cannot resolve and says so only at debug level.
   - The file is `{}`. `/proc/<pid>/status` shows `Seccomp: 0`.
+  - The file is in Docker's format and its `includes` and `excludes` conditions were dropped.
 - **A profile from the operator is not on a node.** `kubectl get securityprofilenodestatuses -o wide` shows the state per node, and `status.message` says why.
 
 ## Where each reader goes next
