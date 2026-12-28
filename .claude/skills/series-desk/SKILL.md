@@ -84,8 +84,23 @@ Every workflow takes the same `args`:
 
 `note` is optional and goes verbatim into that post's agent prompts. Optional keys: `baseRef`
 (revise, default `HEAD`), `evalDir` (evaluate and re-check), `claims` (evaluate, claims verified
-per version, default 8), `postsDir`, `context`, `skill`, and `dryRun: true`, which returns the
-prompts without starting an agent.
+per version, default 8), `postsDir`, `context`, `skill`, `models` (below), and `dryRun: true`,
+which returns the prompts without starting an agent.
+
+`models` sets the model per step, as `{ "<step>": "<model name>" }`. A step that is not named runs
+on the session's model. The same object can go to all five workflows. An unknown step stops the
+run before any agent starts.
+
+- `audit`: the auditors of phase 1.
+- `write`, `review`: the writers and the claim-by-claim reviewers of phase 2.
+- `continuity`: the continuity agent of phases 1 and 2.
+- `judge`: the judges of phase 3.
+- `polish`: the editors of phase 4.
+- `recheck`: the readers of phase 5.
+
+To keep a scarcer model for checking only, run the session on the other one and name the scarcer
+one under `review`. That is one agent per post, about 0.26 million tokens each in the
+2026-12-28 run, against 1.7 million per post for the whole desk with drafting.
 
 Start a workflow by name: `Workflow({ name: "series-desk-audit", args: {...} })`. A session lists
 the saved workflows when it starts, so a name can come back "not found" in a session older than
@@ -240,5 +255,9 @@ The five workflows are the scripts of the 2026-12-26 run with the slugs, paths a
 replaced by `args` and the run context. In this form each one has been run once with
 `dryRun: true`, which builds every prompt and starts no agent: `series-desk-audit` by name, the
 other four by `scriptPath`. `desk.py`, `check-pages.cjs` and `render-svg.cjs` were run
-against the files of that run. No set of posts has been through the parameterised version from
-start to finish. The first real run should begin with `audit` on one or two posts.
+against the files of that run. The parameterised
+version has since run from start to finish twice, on 2026-12-28: on three posts and on fourteen.
+
+`models` was added after those runs. It has been checked with `dryRun: true` and with a stand-in
+for `agent()`, not with real agents. Whether a set keeps its quality with one model writing and
+another reviewing has not been measured: try it on two posts first.

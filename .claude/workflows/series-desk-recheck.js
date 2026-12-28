@@ -7,7 +7,7 @@ export const meta = {
   ],
 }
 
-// args: { repo, work, posts: [{ n, slug, note? }], postsDir?, evalDir?, context?, dryRun? }
+// args: { repo, work, posts: [{ n, slug, note? }], postsDir?, evalDir?, context?, models?, dryRun? }
 const A = args || {}
 const need = (k) => {
   if (A[k] === undefined || A[k] === null) throw new Error(`series-desk-recheck: args.${k} is required`)
@@ -19,7 +19,19 @@ const POSTS = need('posts')
 const DIR = A.postsDir || 'src/content/blog'
 const CONTEXT = A.context || `${WORK}/context.md`
 const EVAL = A.evalDir || `${WORK}/eval2`
-const run = (prompt, opts) => (A.dryRun ? Promise.resolve({ dryRun: true, label: opts.label, prompt }) : agent(prompt, opts))
+// args.models picks a model per step, keyed by the word before the colon in an agent's label.
+// A step that is not named runs on the session's model.
+const STEPS = ['audit', 'continuity', 'write', 'review', 'judge', 'polish', 'recheck']
+const MODELS = A.models || {}
+for (const k of Object.keys(MODELS)) {
+  if (!STEPS.includes(k)) throw new Error(`series-desk-recheck: args.models.${k} is not a step (${STEPS.join(', ')})`)
+  if (typeof MODELS[k] !== 'string' || !MODELS[k]) throw new Error(`series-desk-recheck: args.models.${k} must be a model name`)
+}
+const run = (prompt, opts) => {
+  const model = MODELS[opts.label.split(':')[0]]
+  if (A.dryRun) return Promise.resolve({ dryRun: true, label: opts.label, model: model || 'session', prompt })
+  return agent(prompt, model ? { ...opts, model } : opts)
+}
 
 const S = {
   type: 'object',
