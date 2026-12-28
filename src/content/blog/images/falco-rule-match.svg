@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="452" viewBox="0 0 720 452" role="img" aria-labelledby="t d">
+<title id="t">How one event is matched against a Falco rule</title>
+<desc id="d">An execve exit event from the syscall source reaches the rule engine. The engine keeps rules indexed by event type, so only rules whose condition can match execve are tried. For the rule Terminal shell in container, the six lines of the condition are joined by and. Five are macros or comparisons that expand to field comparisons. The last is a macro that is never true until a later rules file replaces it, so its negation is true by default. When every line is true the engine formats the output and sends an alert at the priority of the rule. With rule_matching set to first, no later rule is tried for the same event.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="452"/>
+<rect class="core" x="16" y="14" width="210" height="48" rx="8"/>
+<text x="26" y="33" class="b">Event from the driver</text>
+<text x="26" y="50" class="s">execve exit, source syscall</text>
+<rect class="box" x="254" y="14" width="210" height="48" rx="8"/>
+<text x="264" y="33" class="b">Index by event type</text>
+<text x="264" y="50" class="s">rules that can match execve</text>
+<rect class="cp" x="492" y="14" width="212" height="48" rx="8"/>
+<text x="502" y="33" class="b">Terminal shell in container</text>
+<text x="502" y="50" class="s">one of 25 default rules</text>
+<line class="ln" x1="226" y1="38" x2="252" y2="38" marker-end="url(#a)"/>
+<line class="ln" x1="464" y1="38" x2="490" y2="38" marker-end="url(#a)"/>
+<line class="ln" x1="598" y1="62" x2="598" y2="94" marker-end="url(#a)"/>
+<text x="26" y="86" class="s mu">Condition in falco_rules.yaml</text>
+<text x="286" y="86" class="s mu">What the engine evaluates</text>
+<rect class="box" x="16" y="96" width="250" height="34" rx="6"/>
+<text x="26" y="118" class="m">spawned_process</text>
+<rect class="box" x="276" y="96" width="428" height="34" rx="6"/>
+<text x="286" y="118" class="m">evt.type in (execve, execveat)</text>
+<line class="ln" x1="266" y1="113" x2="274" y2="113"/>
+<rect class="box" x="16" y="138" width="250" height="34" rx="6"/>
+<text x="26" y="160" class="m">and container</text>
+<rect class="box" x="276" y="138" width="428" height="34" rx="6"/>
+<text x="286" y="160" class="m">container.id != host</text>
+<line class="ln" x1="266" y1="155" x2="274" y2="155"/>
+<rect class="box" x="16" y="180" width="250" height="34" rx="6"/>
+<text x="26" y="202" class="m">and shell_procs</text>
+<rect class="box" x="276" y="180" width="428" height="34" rx="6"/>
+<text x="286" y="202" class="m">proc.name in (ash, bash, csh, ksh, sh, tcsh, zsh, dash)</text>
+<line class="ln" x1="266" y1="197" x2="274" y2="197"/>
+<rect class="box" x="16" y="222" width="250" height="34" rx="6"/>
+<text x="26" y="244" class="m">and proc.tty != 0</text>
+<rect class="box" x="276" y="222" width="428" height="34" rx="6"/>
+<text x="286" y="244" class="m">proc.tty != 0</text>
+<line class="ln" x1="266" y1="239" x2="274" y2="239"/>
+<rect class="box" x="16" y="264" width="250" height="34" rx="6"/>
+<text x="26" y="286" class="m">and container_entrypoint</text>
+<rect class="box" x="276" y="264" width="428" height="34" rx="6"/>
+<text x="286" y="286" class="m">not proc.pname exists or proc.pname in (runc, crio, ...)</text>
+<line class="ln" x1="266" y1="281" x2="274" y2="281"/>
+<rect class="au" x="16" y="306" width="250" height="52" rx="6"/>
+<text x="26" y="327" class="m">and not user_expected_terminal_</text>
+<text x="26" y="345" class="m">shell_in_container_conditions</text>
+<rect class="au" x="276" y="306" width="428" height="52" rx="6"/>
+<text x="286" y="327" class="m">not (never_true)</text>
+<text x="286" y="345" class="s">true by default; a later rules file can replace the macro</text>
+<line class="ln" x1="266" y1="332" x2="274" y2="332"/>
+<line class="ln" x1="360" y1="358" x2="360" y2="384" marker-end="url(#a)"/>
+<rect class="ok" x="16" y="386" width="688" height="58" rx="8"/>
+<text x="28" y="409" class="b">Every line true: the engine formats output and sends one alert at priority NOTICE.</text>
+<text x="28" y="429" class="s">With rule_matching: first, no later rule is tried for this event.</text>
+</svg>
