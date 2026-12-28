@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="448" viewBox="0 0 720 448" role="img" aria-labelledby="t d">
+<title id="t">Where cosign sits</title>
+<desc id="d">cosign sign runs in a CI job or on a workstation and pushes a Sigstore bundle to the OCI registry that holds the image; the bundle&#x27;s subject is the image&#x27;s digest. cosign verify, on a laptop or in a CI job, pulls the image&#x27;s digest and the bundle. The Sigstore services sit above both: Fulcio issues a certificate for an identity, Rekor is the transparency log, a timestamp authority signs timestamps and a TUF repository distributes the trusted root and the service URLs. In the cluster, kube-apiserver sends pods and workloads from labeled namespaces to policy-controller, which fetches the TUF root when it starts, checks images against ClusterImagePolicy objects, resolves tags and by default reads the .sig tag, not the bundle. cosign does not run in the cluster.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="448"/>
+<rect class="au" x="16" y="16" width="688" height="92" rx="8"/>
+<text x="28" y="38" class="b aut">Sigstore services (the public instance by default)</text>
+<rect class="box" x="28" y="48" width="160" height="48" rx="6"/>
+<text x="38" y="68" class="b">Fulcio</text>
+<text x="38" y="84" class="xs mu">certificate for an identity</text>
+<rect class="box" x="196" y="48" width="160" height="48" rx="6"/>
+<text x="206" y="68" class="b">Rekor</text>
+<text x="206" y="84" class="xs mu">transparency log</text>
+<rect class="box" x="364" y="48" width="160" height="48" rx="6"/>
+<text x="374" y="68" class="b">Timestamp authority</text>
+<text x="374" y="84" class="xs mu">signed timestamps</text>
+<rect class="box" x="532" y="48" width="160" height="48" rx="6"/>
+<text x="542" y="68" class="b">TUF repository</text>
+<text x="542" y="84" class="xs mu">trusted root, service URLs</text>
+<rect class="cp" x="16" y="160" width="200" height="96" rx="8"/>
+<text x="28" y="182" class="m b cpt">cosign sign</text>
+<text x="28" y="200" class="xs mu">CI job or workstation</text>
+<text x="28" y="216" class="xs mu">key: file, KMS, token,</text>
+<text x="28" y="230" class="xs mu">or none (keyless)</text>
+<rect class="box" x="260" y="160" width="200" height="96" rx="8"/>
+<text x="272" y="178" class="b">OCI registry</text>
+<rect class="core" x="272" y="184" width="176" height="20" rx="4"/>
+<text x="280" y="198" class="xs">image, by digest</text>
+<rect class="core" x="272" y="207" width="176" height="20" rx="4"/>
+<text x="280" y="221" class="xs">bundle, subject: the image</text>
+<rect class="core" x="272" y="230" width="176" height="20" rx="4"/>
+<text x="280" y="244" class="xs">.sig tag: legacy signature</text>
+<rect class="cp" x="504" y="160" width="200" height="96" rx="8"/>
+<text x="516" y="182" class="m b cpt">cosign verify</text>
+<text x="516" y="200" class="xs mu">laptop or CI job</text>
+<text x="516" y="216" class="xs mu">needs a key, or an identity</text>
+<text x="516" y="230" class="xs mu">and its issuer</text>
+<line class="ln" x1="216" y1="208" x2="258" y2="208" marker-end="url(#a)"/>
+<text x="238" y="200" class="xs mu" text-anchor="middle">push</text>
+<line class="ln" x1="460" y1="208" x2="502" y2="208" marker-end="url(#a)"/>
+<text x="482" y="200" class="xs mu" text-anchor="middle">pull</text>
+<line class="ln" x1="116" y1="160" x2="116" y2="110" marker-end="url(#a)"/>
+<text x="126" y="139" class="xs mu">log entry; certificate when keyless</text>
+<line class="ln" x1="604" y1="108" x2="604" y2="158" marker-end="url(#a)"/>
+<text x="594" y="139" class="xs mu" text-anchor="end">trusted root</text>
+<text x="16" y="294" class="b">In the cluster</text>
+<rect class="box" x="16" y="304" width="200" height="80" rx="8"/>
+<text x="28" y="326" class="m b">kube-apiserver</text>
+<text x="28" y="346" class="xs mu">sends pods and workloads</text>
+<text x="28" y="360" class="xs mu">from labeled namespaces</text>
+<rect class="cl" x="260" y="304" width="200" height="80" rx="8"/>
+<text x="272" y="326" class="m b clt">policy-controller</text>
+<text x="272" y="346" class="xs mu">mutating and validating</text>
+<text x="272" y="360" class="xs mu">webhooks, v0.15.1;</text>
+<text x="272" y="374" class="xs mu">fetches the TUF root at start</text>
+<rect class="box" x="504" y="304" width="200" height="80" rx="8"/>
+<text x="516" y="326" class="m b">ClusterImagePolicy</text>
+<text x="516" y="346" class="xs mu">image globs, authorities,</text>
+<text x="516" y="360" class="xs mu">attestation policies</text>
+<line class="ln" x1="216" y1="344" x2="258" y2="344" marker-end="url(#a)"/>
+<line class="ln" x1="504" y1="344" x2="462" y2="344" marker-end="url(#a)"/>
+<line class="ln" x1="360" y1="304" x2="360" y2="258" marker-end="url(#a)"/>
+<text x="370" y="285" class="xs mu">resolves tags; reads the .sig tag by default</text>
+<rect class="box dash" x="16" y="404" width="688" height="28" rx="8"/>
+<text x="28" y="423" class="s mu">cosign does not run in the cluster: policy-controller v0.15.1 links the cosign library at v3.0.5.</text>
+</svg>

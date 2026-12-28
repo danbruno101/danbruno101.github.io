@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="470" viewBox="0 0 720 470" role="img" aria-labelledby="t d">
+<title id="t">From a finding to the exit code</title>
+<desc id="d">A finding passes the ignore pragmas, the override lists and the ignored list, is printed, and is compared with failure-threshold. --no-fail and the formats codeclimate and codacy always exit 0. Otherwise a parse error exits 1 with no rule run.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="470"/>
+<rect class="cp" x="150" y="14" width="300" height="46" rx="8"/>
+<text x="300.0" y="32.5" class="b cpt" text-anchor="middle">A rule emits a finding</text>
+<text x="300.0" y="49.5" class="xs mu" text-anchor="middle">code, line, message, default severity</text>
+<line class="ln" x1="300" y1="60" x2="300" y2="82" marker-end="url(#a)"/>
+<circle class="num" cx="134" cy="106" r="9"/>
+<text x="134" y="110" class="numt" text-anchor="middle">1</text>
+<rect class="box" x="150" y="84" width="300" height="46" rx="8"/>
+<text x="300.0" y="102.5" text-anchor="middle">An ignore pragma covers the line?</text>
+<text x="300.0" y="119.5" class="xs mu" text-anchor="middle">inline, stage or global comment</text>
+<line class="ln" x1="450" y1="107" x2="498" y2="107" marker-end="url(#a)"/>
+<text x="458" y="100" class="xs mu">yes</text>
+<line class="ln" x1="300" y1="130" x2="300" y2="152" marker-end="url(#a)"/>
+<text x="308" y="146" class="xs mu">no</text>
+<circle class="num" cx="134" cy="176" r="9"/>
+<text x="134" y="180" class="numt" text-anchor="middle">2</text>
+<rect class="box" x="150" y="154" width="300" height="46" rx="8"/>
+<text x="300.0" y="172.5" text-anchor="middle">Code in an override list?</text>
+<text x="300.0" y="189.5" class="xs mu" text-anchor="middle">severity replaced; error wins, then warning, info</text>
+<line class="ln" x1="300" y1="200" x2="300" y2="222" marker-end="url(#a)"/>
+<circle class="num" cx="134" cy="246" r="9"/>
+<text x="134" y="250" class="numt" text-anchor="middle">3</text>
+<rect class="box" x="150" y="224" width="300" height="46" rx="8"/>
+<text x="300.0" y="242.5" text-anchor="middle">Code in ignored, or severity ignore?</text>
+<text x="300.0" y="259.5" class="xs mu" text-anchor="middle">DL1001 and DL3057 are ignore by default</text>
+<line class="ln" x1="450" y1="247" x2="498" y2="247" marker-end="url(#a)"/>
+<text x="458" y="240" class="xs mu">yes</text>
+<line class="ln" x1="300" y1="270" x2="300" y2="292" marker-end="url(#a)"/>
+<text x="308" y="286" class="xs mu">no</text>
+<rect class="core" x="500" y="84" width="204" height="186" rx="8"/>
+<text x="602" y="168" class="b" text-anchor="middle">Dropped</text>
+<text x="602" y="186" class="s mu" text-anchor="middle">not printed, not counted</text>
+<circle class="num" cx="134" cy="316" r="9"/>
+<text x="134" y="320" class="numt" text-anchor="middle">4</text>
+<rect class="box" x="150" y="294" width="300" height="46" rx="8"/>
+<text x="300.0" y="312.5" text-anchor="middle">Printed in every format chosen</text>
+<text x="300.0" y="329.5" class="xs mu" text-anchor="middle">the threshold never hides a finding</text>
+<line class="ln" x1="300" y1="340" x2="300" y2="362" marker-end="url(#a)"/>
+<circle class="num" cx="134" cy="386" r="9"/>
+<text x="134" y="390" class="numt" text-anchor="middle">5</text>
+<rect class="au" x="150" y="364" width="300" height="46" rx="8"/>
+<text x="300.0" y="382.5" class="b aut" text-anchor="middle">At or above failure-threshold?</text>
+<text x="300.0" y="399.5" class="xs mu" text-anchor="middle">default info: error, warning and info count</text>
+<line class="ln" x1="450" y1="387" x2="498" y2="387" marker-end="url(#a)"/>
+<text x="458" y="380" class="xs mu">yes</text>
+<rect class="warn" x="500" y="364" width="204" height="46" rx="8"/>
+<text x="602.0" y="391.0" class="b" text-anchor="middle">exit code 1</text>
+<line class="ln" x1="300" y1="410" x2="300" y2="428" marker-end="url(#a)"/>
+<text x="308" y="424" class="xs mu">no</text>
+<rect class="ok" x="150" y="430" width="300" height="30" rx="8"/>
+<text x="300.0" y="449.0" class="b" text-anchor="middle">exit code 0</text>
+<rect class="box" x="500" y="294" width="204" height="58" rx="8"/>
+<text x="512" y="314" class="s">Always 0: --no-fail, and the</text>
+<text x="512" y="331" class="s">formats codeclimate and codacy</text>
+<rect class="box" x="500" y="422" width="204" height="38" rx="8"/>
+<text x="512" y="438" class="s">A parse error: exit code 1,</text>
+<text x="512" y="453" class="s">except as above; no rule ran</text>
+</svg>

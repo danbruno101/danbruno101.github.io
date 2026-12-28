@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="486" viewBox="0 0 720 486" role="img" aria-labelledby="t d">
+<title id="t">File kinds Trivy reads per language, by target</title>
+<desc id="d">For each of thirteen languages, the number of file kinds the Trivy v0.77.0 coverage table enables for an image scan and for a filesystem scan. Ruby: 1 and 1. Python: 2 and 5. PHP: 1 and 1. Node.js: 1 and 4. .NET: 4 and 4. Java: 1 and 3. Go: 1 and 1. Rust: 2 and 1. C/C++: 0 and 1. Elixir: 0 and 1. Dart: 0 and 1. Swift: 0 and 2. Julia: 1 and 1. Total: 14 for an image, 26 for a filesystem.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="486"/>
+<text x="16" y="26" class="b">File kinds read per language</text>
+<rect class="cp" x="430" y="15" width="12" height="12" rx="2"/>
+<text x="448" y="26" class="s">image scan (14)</text>
+<rect class="au" x="560" y="15" width="12" height="12" rx="2"/>
+<text x="578" y="26" class="s">filesystem scan (26)</text>
+<text x="96" y="61" class="s" text-anchor="end">Ruby</text>
+<rect class="cp" x="110" y="46" width="100" height="11" rx="2"/>
+<text x="216" y="56" class="xs mu">1</text>
+<rect class="au" x="110" y="59" width="100" height="11" rx="2"/>
+<text x="216" y="69" class="xs mu">1</text>
+<text x="96" y="93" class="s" text-anchor="end">Python</text>
+<rect class="cp" x="110" y="78" width="200" height="11" rx="2"/>
+<text x="316" y="88" class="xs mu">2</text>
+<rect class="au" x="110" y="91" width="500" height="11" rx="2"/>
+<text x="616" y="101" class="xs mu">5</text>
+<text x="96" y="125" class="s" text-anchor="end">PHP</text>
+<rect class="cp" x="110" y="110" width="100" height="11" rx="2"/>
+<text x="216" y="120" class="xs mu">1</text>
+<rect class="au" x="110" y="123" width="100" height="11" rx="2"/>
+<text x="216" y="133" class="xs mu">1</text>
+<text x="96" y="157" class="s" text-anchor="end">Node.js</text>
+<rect class="cp" x="110" y="142" width="100" height="11" rx="2"/>
+<text x="216" y="152" class="xs mu">1</text>
+<rect class="au" x="110" y="155" width="400" height="11" rx="2"/>
+<text x="516" y="165" class="xs mu">4</text>
+<text x="96" y="189" class="s" text-anchor="end">.NET</text>
+<rect class="cp" x="110" y="174" width="400" height="11" rx="2"/>
+<text x="516" y="184" class="xs mu">4</text>
+<rect class="au" x="110" y="187" width="400" height="11" rx="2"/>
+<text x="516" y="197" class="xs mu">4</text>
+<text x="96" y="221" class="s" text-anchor="end">Java</text>
+<rect class="cp" x="110" y="206" width="100" height="11" rx="2"/>
+<text x="216" y="216" class="xs mu">1</text>
+<rect class="au" x="110" y="219" width="300" height="11" rx="2"/>
+<text x="416" y="229" class="xs mu">3</text>
+<text x="96" y="253" class="s" text-anchor="end">Go</text>
+<rect class="cp" x="110" y="238" width="100" height="11" rx="2"/>
+<text x="216" y="248" class="xs mu">1</text>
+<rect class="au" x="110" y="251" width="100" height="11" rx="2"/>
+<text x="216" y="261" class="xs mu">1</text>
+<text x="96" y="285" class="s" text-anchor="end">Rust</text>
+<rect class="cp" x="110" y="270" width="200" height="11" rx="2"/>
+<text x="316" y="280" class="xs mu">2</text>
+<rect class="au" x="110" y="283" width="100" height="11" rx="2"/>
+<text x="216" y="293" class="xs mu">1</text>
+<text x="96" y="317" class="s" text-anchor="end">C/C++</text>
+<text x="116" y="312" class="xs mu">0</text>
+<rect class="au" x="110" y="315" width="100" height="11" rx="2"/>
+<text x="216" y="325" class="xs mu">1</text>
+<text x="96" y="349" class="s" text-anchor="end">Elixir</text>
+<text x="116" y="344" class="xs mu">0</text>
+<rect class="au" x="110" y="347" width="100" height="11" rx="2"/>
+<text x="216" y="357" class="xs mu">1</text>
+<text x="96" y="381" class="s" text-anchor="end">Dart</text>
+<text x="116" y="376" class="xs mu">0</text>
+<rect class="au" x="110" y="379" width="100" height="11" rx="2"/>
+<text x="216" y="389" class="xs mu">1</text>
+<text x="96" y="413" class="s" text-anchor="end">Swift</text>
+<text x="116" y="408" class="xs mu">0</text>
+<rect class="au" x="110" y="411" width="200" height="11" rx="2"/>
+<text x="316" y="421" class="xs mu">2</text>
+<text x="96" y="445" class="s" text-anchor="end">Julia</text>
+<rect class="cp" x="110" y="430" width="100" height="11" rx="2"/>
+<text x="216" y="440" class="xs mu">1</text>
+<rect class="au" x="110" y="443" width="100" height="11" rx="2"/>
+<text x="216" y="453" class="xs mu">1</text>
+<text x="16" y="474" class="xs mu">Counted from docs/guide/coverage/language/index.md at v0.77.0.</text>
+</svg>

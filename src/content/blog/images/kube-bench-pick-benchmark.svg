@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="722" viewBox="0 0 720 722" role="img" aria-labelledby="t d">
+<title id="t">How kube-bench picks a benchmark</title>
+<desc id="d">The decision kube-bench makes before it runs a check: a benchmark given on the command line, a platform, or the Kubernetes version looked up in version_mapping. Version detection is a branch: after the request to the API server, the presence of kubectl or kubelet on the PATH picks the one command that runs.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="722"/>
+<rect class="box" x="64" y="14" width="330" height="44" rx="8"/>
+<text x="78" y="41" class="m">--benchmark given?</text>
+<line class="ln" x1="394" y1="36" x2="454" y2="36" marker-end="url(#a)"/>
+<text x="425" y="28" class="s mu" text-anchor="middle">yes</text>
+<rect class="cl" x="456" y="14" width="248" height="44" rx="8"/>
+<text x="468" y="33" class="s">Use that directory of cfg/</text>
+<text x="468" y="49" class="m">--benchmark cis-2.0</text>
+<line class="ln" x1="229" y1="58" x2="229" y2="82" marker-end="url(#a)"/>
+<text x="239" y="75" class="s mu">no</text>
+<rect class="box" x="64" y="84" width="330" height="44" rx="8"/>
+<text x="78" y="111" class="m">--version given?</text>
+<text x="212" y="111" class="xs mu">(or KUBE_BENCH_VERSION)</text>
+<line class="ln" x1="229" y1="128" x2="229" y2="152" marker-end="url(#a)"/>
+<text x="239" y="145" class="s mu">no</text>
+<rect class="box" x="64" y="154" width="330" height="78" rx="8"/>
+<text x="78" y="175" class="s b">A platform found?</text>
+<text x="78" y="193" class="s">a suffix in the server&#x27;s gitVersion: -eks, -gke</text>
+<text x="78" y="209" class="s">a label or annotation on a node: AKS, RKE</text>
+<text x="78" y="225" class="s">oc version: OpenShift</text>
+<line class="ln" x1="394" y1="193" x2="454" y2="193" marker-end="url(#a)"/>
+<text x="425" y="185" class="s mu" text-anchor="middle">yes</text>
+<rect class="cl" x="456" y="154" width="248" height="78" rx="8"/>
+<text x="468" y="178" class="s">A Go switch per platform</text>
+<text x="468" y="198" class="m">eksBenchmark(&quot;1.33&quot;)</text>
+<text x="468" y="216" class="m">returns eks-1.8.0</text>
+<line class="ln" x1="229" y1="232" x2="229" y2="258" marker-end="url(#a)"/>
+<text x="239" y="250" class="s mu">no</text>
+<rect class="core" x="44" y="260" width="660" height="364" rx="8"/>
+<text x="58" y="282" class="b">Detect the Kubernetes version</text>
+<text x="276" y="282" class="s mu">what is on the PATH picks the one command that runs</text>
+<rect class="box" x="64" y="294" width="330" height="48" rx="8"/>
+<text x="78" y="314" class="m">GET kubernetes.default.svc/version</text>
+<text x="78" y="332" class="s">with the pod&#x27;s token: an answer?</text>
+<line class="ln" x1="394" y1="318" x2="454" y2="318" marker-end="url(#a)"/>
+<text x="425" y="310" class="s mu" text-anchor="middle">yes</text>
+<rect class="cl" x="456" y="294" width="236" height="48" rx="8"/>
+<text x="468" y="314" class="s b">The server&#x27;s version</text>
+<text x="468" y="332" class="s">v1.37.4 is read as 1.37</text>
+<line class="ln" x1="229" y1="342" x2="229" y2="364" marker-end="url(#a)"/>
+<text x="239" y="358" class="s mu">no</text>
+<rect class="box" x="64" y="366" width="330" height="48" rx="8"/>
+<text x="78" y="386" class="m">kubectl on the PATH?</text>
+<text x="78" y="404" class="xs mu">The image installs kubectl: a pod stops here.</text>
+<line class="ln" x1="394" y1="390" x2="454" y2="390" marker-end="url(#a)"/>
+<text x="425" y="382" class="s mu" text-anchor="middle">yes</text>
+<rect class="au" x="456" y="366" width="236" height="48" rx="8"/>
+<text x="468" y="386" class="m">kubectl version -o json</text>
+<text x="468" y="404" class="s aut">output that is not JSON: 1.18</text>
+<line class="ln" x1="229" y1="414" x2="229" y2="436" marker-end="url(#a)"/>
+<text x="239" y="430" class="s mu">no</text>
+<rect class="box" x="64" y="438" width="330" height="48" rx="8"/>
+<text x="78" y="458" class="m">kubelet on the PATH?</text>
+<text x="78" y="476" class="xs mu">reached only when kubectl is not there</text>
+<line class="ln" x1="394" y1="462" x2="454" y2="462" marker-end="url(#a)"/>
+<text x="425" y="454" class="s mu" text-anchor="middle">yes</text>
+<rect class="au" x="456" y="438" width="236" height="48" rx="8"/>
+<text x="468" y="458" class="m">kubelet --version</text>
+<text x="468" y="476" class="s aut">no version in the output: 1.18</text>
+<line class="ln" x1="229" y1="486" x2="229" y2="508" marker-end="url(#a)"/>
+<text x="239" y="502" class="s mu">no</text>
+<rect class="box" x="64" y="510" width="330" height="48" rx="8"/>
+<text x="78" y="530" class="m">find / -type f -executable -name kubelet</text>
+<text x="78" y="548" class="s">run with --version: did it run?</text>
+<line class="ln" x1="394" y1="534" x2="454" y2="534" marker-end="url(#a)"/>
+<text x="425" y="526" class="s mu" text-anchor="middle">yes</text>
+<rect class="au" x="456" y="510" width="236" height="48" rx="8"/>
+<text x="468" y="530" class="s">Read like kubelet --version</text>
+<text x="468" y="548" class="s aut">no version in the output: 1.18</text>
+<line class="ln" x1="229" y1="558" x2="229" y2="580" marker-end="url(#a)"/>
+<text x="239" y="574" class="s mu">no</text>
+<rect class="warn" x="64" y="582" width="330" height="30" rx="8"/>
+<text x="78" y="602" class="s">Assume 1.18, with a warning on standard error</text>
+<line class="ln" x1="229" y1="624" x2="229" y2="648" marker-end="url(#a)"/>
+<text x="239" y="641" class="s mu">a version, or 1.18</text>
+<rect class="cp" x="64" y="650" width="330" height="58" rx="8"/>
+<text x="78" y="671" class="m cpt">version_mapping in cfg/config.yaml</text>
+<text x="78" y="689" class="s">No entry for 1.37: the nearest lower one, 1.35</text>
+<text x="78" y="702" class="xs mu">The 1.18 of a failed detection has an entry too.</text>
+<line class="ln" x1="394" y1="679" x2="454" y2="679" marker-end="url(#a)"/>
+<rect class="cl" x="456" y="650" width="248" height="58" rx="8"/>
+<text x="468" y="673" class="m">cfg/cis-2.0/</text>
+<text x="566" y="673" class="s">for a v1.37 cluster</text>
+<text x="468" y="695" class="m">cfg/cis-1.6/</text>
+<text x="566" y="695" class="s aut">after a 1.18</text>
+<line class="ln" x1="64" y1="106" x2="26" y2="106"/>
+<line class="ln" x1="26" y1="106" x2="26" y2="679"/>
+<line class="ln" x1="26" y1="679" x2="62" y2="679" marker-end="url(#a)"/>
+<text x="32" y="98" class="s mu">yes</text>
+</svg>

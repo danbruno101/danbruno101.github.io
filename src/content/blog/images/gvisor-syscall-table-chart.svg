@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="384" viewBox="0 0 720 384" role="img" aria-labelledby="t d">
+<title id="t">The Sentry&#x27;s syscall table and the Sentry&#x27;s own host syscalls, to one scale</title>
+<desc id="d">Two stacked bars on the same scale. The first is the 385 entries of the Sentry&#x27;s amd64 syscall table at release-20261228.0: 228 full, 68 partial, 89 unimplemented. The second is the 82 host syscalls the Sentry&#x27;s seccomp filter allows with systrap, netstack and directfs: 57 in the base list, 16 for directfs, 9 for the platform, the control socket and the network link.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="384"/>
+<text x="40" y="30" class="b">What an application can call: the Sentry&#x27;s amd64 syscall table, 385 entries</text>
+<rect class="cl" x="40" y="44" width="379.0" height="44" rx="3"/>
+<text x="229.5064935064935" y="71" class="b clt" text-anchor="middle">228 full</text>
+<rect class="au" x="419.0" y="44" width="113.0" height="44" rx="3"/>
+<text x="475.53246753246754" y="71" class="b aut" text-anchor="middle">68 partial</text>
+<rect class="core" x="532.1" y="44" width="147.9" height="44" rx="3"/>
+<text x="606.025974025974" y="71" class="b" text-anchor="middle">89 unimplemented</text>
+<text x="40" y="108" class="s mu">read, openat, mmap, execve,</text>
+<text x="40" y="125" class="s mu">socket, epoll_wait, getrandom</text>
+<text x="419.012987012987" y="108" class="s mu">clone3, ptrace,</text>
+<text x="419.012987012987" y="125" class="s mu">bpf, io_uring_setup</text>
+<text x="532.0519480519481" y="108" class="s mu">userfaultfd, kexec_load,</text>
+<text x="532.0519480519481" y="125" class="s mu">perf_event_open</text>
+<text x="40" y="152" class="s">Numbers 337 to 423 have no entry. The Sentry answers a call to one of them with ENOSYS.</text>
+<text x="40" y="206" class="b">What the Sentry may call on the host: its own seccomp filter, 82 syscalls</text>
+<rect class="cp" x="40" y="220" width="94.8" height="44" rx="3"/>
+<text x="87.37662337662337" y="247" class="b cpt" text-anchor="middle">57 base</text>
+<rect class="au" x="134.8" y="220" width="26.6" height="44" rx="3"/>
+<rect class="core" x="161.4" y="220" width="15.0" height="44" rx="3"/>
+<text x="186.3116883116883" y="239" class="s aut">16 added for directfs (openat, mkdirat, renameat2, ...)</text>
+<text x="186.3116883116883" y="257" class="s mu">9 for systrap, the control socket and the network link</text>
+<text x="40" y="284" class="s mu">read, write, futex, mmap,</text>
+<text x="40" y="301" class="s mu">ioctl, epoll_pwait, clone</text>
+<text x="40" y="328" class="s">Not in any of these lists: execve, socket, connect, bind, open, mount, bpf.</text>
+<text x="40" y="355" class="s mu">Counted from source at release-20261228.0, x86-64, for systrap, netstack and directfs.</text>
+</svg>

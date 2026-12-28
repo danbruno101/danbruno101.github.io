@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="486" viewBox="0 0 720 486" role="img" aria-labelledby="t d">
+<title id="t">Where Kata Containers sits on a node</title>
+<desc id="d">One node. The kubelet calls containerd, containerd starts one Kata shim per pod, and the shim starts one virtual machine per pod. The pod&#x27;s containers run inside the virtual machine on a guest kernel.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="486"/>
+<rect class="core" x="16" y="14" width="688" height="458" rx="8"/>
+<text x="30" y="36" class="b">Node</text>
+<rect class="box" x="30" y="48" width="110" height="44" rx="8"/>
+<text x="85" y="75" class="b" text-anchor="middle">kubelet</text>
+<line class="ln" x1="140" y1="70" x2="196" y2="70" marker-end="url(#a)"/>
+<text x="168" y="62" class="xs mu" text-anchor="middle">CRI</text>
+<rect class="box" x="196" y="48" width="494" height="44" rx="8"/>
+<text x="210" y="68" class="b">containerd</text>
+<text x="210" y="84" class="xs mu">looks the handler up in its runtimes table and starts the shim at runtime_path</text>
+<line class="ln" x1="240" y1="92" x2="240" y2="116" marker-end="url(#a)"/>
+<rect class="cp" x="30" y="116" width="260" height="70" rx="8"/>
+<text x="42" y="138" class="m b cpt">containerd-shim-kata-v2</text>
+<text x="42" y="157" class="s">runtime-rs, one process per pod</text>
+<text x="42" y="174" class="s">loads the config, starts the VM</text>
+<rect class="box" x="30" y="198" width="260" height="48" rx="8"/>
+<text x="42" y="219" class="m b">virtiofsd</text>
+<text x="42" y="236" class="s">one per VM, shares host directories</text>
+<rect class="au" x="30" y="258" width="260" height="48" rx="8"/>
+<text x="42" y="279" class="b aut">QEMU</text>
+<text x="42" y="296" class="s">the VMM, one process per pod</text>
+<rect class="box" x="30" y="318" width="260" height="62" rx="8"/>
+<text x="42" y="339" class="b">pod network namespace</text>
+<text x="42" y="357" class="s">eth0 (veth) and tap0_kata,</text>
+<text x="42" y="372" class="s">joined by two TC filters</text>
+<rect class="cl" x="430" y="116" width="260" height="264" rx="8"/>
+<text x="444" y="138" class="b clt">Virtual machine: one per pod</text>
+<rect class="box" x="444" y="150" width="232" height="48" rx="8"/>
+<text x="456" y="171" class="m b">kata-agent</text>
+<text x="456" y="188" class="s">creates the pod&#x27;s containers</text>
+<rect class="box" x="444" y="210" width="110" height="54" rx="8"/>
+<text x="499" y="233" class="s b" text-anchor="middle">container A</text>
+<text x="499" y="250" class="xs mu" text-anchor="middle">own namespaces</text>
+<rect class="box" x="566" y="210" width="110" height="54" rx="8"/>
+<text x="621" y="233" class="s b" text-anchor="middle">container B</text>
+<text x="621" y="250" class="xs mu" text-anchor="middle">own namespaces</text>
+<rect class="box" x="444" y="276" width="232" height="40" rx="8"/>
+<text x="456" y="293" class="s b">guest kernel</text>
+<text x="456" y="308" class="xs mu">its own Linux, built for Kata</text>
+<rect class="box" x="444" y="326" width="232" height="44" rx="8"/>
+<text x="456" y="344" class="s b">guest image</text>
+<text x="456" y="360" class="xs mu">systemd and the agent, not the workload</text>
+<line class="ln" x1="290" y1="150" x2="444" y2="172" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="362" y="146" class="xs mu" text-anchor="middle">ttRPC over vsock</text>
+<line class="ln" x1="290" y1="222" x2="430" y2="222" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="360" y="214" class="xs mu" text-anchor="middle">virtio-fs</text>
+<line class="ln" x1="290" y1="282" x2="430" y2="282" marker-end="url(#a)"/>
+<text x="360" y="274" class="xs mu" text-anchor="middle">runs the guest</text>
+<line class="ln" x1="290" y1="349" x2="430" y2="349" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="360" y="341" class="xs mu" text-anchor="middle">virtio-net</text>
+<rect class="box" x="30" y="396" width="660" height="62" rx="8"/>
+<text x="42" y="418" class="b">Host kernel</text>
+<text x="42" y="437" class="s">KVM (/dev/kvm) runs the guest&#x27;s vCPUs. vhost_vsock and vhost_net are loaded as modules.</text>
+<text x="42" y="452" class="s mu">The pod&#x27;s syscalls stop at the guest kernel. The host kernel sees the shim&#x27;s, virtiofsd&#x27;s and QEMU&#x27;s.</text>
+</svg>

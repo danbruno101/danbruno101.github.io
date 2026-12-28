@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="356" viewBox="0 0 720 356" role="img" aria-labelledby="t d">
+<title id="t">Default lifetimes in SPIRE v1.17.0 and when each credential is replaced</title>
+<desc id="d">Four bars, each the full default lifetime of one credential, with the point where SPIRE replaces it marked.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="356"/>
+<text x="16" y="26" class="b">Default lifetimes in SPIRE v1.17.0, and when each credential is replaced</text>
+<text x="250" y="50" class="xs mu">issued</text>
+<text x="630" y="50" class="xs mu" text-anchor="end">expires</text>
+<text x="16" y="76" class="b">X.509 CA and JWT signing key</text>
+<text x="16" y="94" class="s mu">ca_ttl</text>
+<rect class="core" x="250" y="62" width="380" height="18" rx="3"/>
+<text x="642" y="76" class="b">24 h</text>
+<rect class="cp" x="438.0" y="59" width="4" height="24" rx="1"/>
+<text x="440.0" y="96" class="xs" text-anchor="middle">12 h: next one prepared</text>
+<rect class="cp" x="564.6666666666667" y="59" width="4" height="24" rx="1"/>
+<text x="566.6666666666667" y="96" class="xs" text-anchor="middle">20 h: activated</text>
+<text x="16" y="144" class="b">Workload X.509-SVID</text>
+<text x="16" y="162" class="s mu">default_x509_svid_ttl</text>
+<rect class="core" x="250" y="130" width="380" height="18" rx="3"/>
+<text x="642" y="144" class="b">1 h</text>
+<rect class="ok" x="421.0" y="130" width="38.000000000000014" height="18" rx="0"/>
+<text x="440.0" y="164" class="xs" text-anchor="middle">rotated between 27 and 33 min</text>
+<text x="16" y="212" class="b">Agent SVID</text>
+<text x="16" y="230" class="s mu">agent_ttl, defaults to the row above</text>
+<rect class="core" x="250" y="198" width="380" height="18" rx="3"/>
+<text x="642" y="212" class="b">1 h</text>
+<rect class="ok" x="421.0" y="198" width="38.000000000000014" height="18" rx="0"/>
+<text x="440.0" y="232" class="xs" text-anchor="middle">rotated or re-attested between 27 and 33 min</text>
+<text x="16" y="280" class="b">JWT-SVID</text>
+<text x="16" y="298" class="s mu">default_jwt_svid_ttl</text>
+<rect class="core" x="250" y="266" width="380" height="18" rx="3"/>
+<text x="642" y="280" class="b">5 min</text>
+<rect class="ok" x="421.0" y="266" width="38.000000000000014" height="18" rx="0"/>
+<text x="440.0" y="300" class="xs" text-anchor="middle">served from cache until 2 min 15 s to 2 min 45 s</text>
+<text x="16" y="326" class="xs mu">Each bar is the whole lifetime of one credential, so the bars are not to one scale.</text>
+<text x="16" y="342" class="xs mu">Constants read from credtemplate/builder.go, ca/lifetime.go, ca/manager/manager.go and rotationutil.go.</text>
+</svg>

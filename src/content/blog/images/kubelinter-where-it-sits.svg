@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="440" viewBox="0 0 720 440" role="img" aria-labelledby="t d">
+<title id="t">Where KubeLinter sits</title>
+<desc id="d">KubeLinter reads YAML files, Helm charts, Kustomize directories or standard input, loads and decodes the objects, runs the enabled checks and writes a report and an exit code. It runs before kubectl apply and never contacts the cluster.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="440"/>
+<text x="16" y="24" class="b">Input: paths or standard input</text>
+<text x="248" y="24" class="b">kube-linter 0.8.3</text>
+<text x="538" y="24" class="b">Output</text>
+<rect class="box" x="16" y="38" width="200" height="64" rx="8"/>
+<text x="28" y="59" class="b">YAML files</text>
+<text x="28" y="77" class="s">kube-linter lint web.yaml</text>
+<text x="28" y="93" class="s mu">or a directory: .yaml and .yml</text>
+<line class="ln" x1="216" y1="70" x2="246" y2="70" marker-end="url(#a)"/>
+<rect class="box" x="16" y="110" width="200" height="64" rx="8"/>
+<text x="28" y="131" class="b">A Helm chart</text>
+<text x="28" y="149" class="s">Chart.yaml directory or .tgz</text>
+<text x="28" y="165" class="s mu">rendered with its values.yaml</text>
+<line class="ln" x1="216" y1="142" x2="246" y2="142" marker-end="url(#a)"/>
+<rect class="box" x="16" y="182" width="200" height="64" rx="8"/>
+<text x="28" y="203" class="b">A Kustomize directory</text>
+<text x="28" y="221" class="s">holds kustomization.yaml</text>
+<text x="28" y="237" class="s mu">rendered before linting</text>
+<line class="ln" x1="216" y1="214" x2="246" y2="214" marker-end="url(#a)"/>
+<rect class="box" x="16" y="254" width="200" height="64" rx="8"/>
+<text x="28" y="275" class="b">Standard input</text>
+<text x="28" y="293" class="s">kube-linter lint -</text>
+<text x="28" y="309" class="s mu">one context for the stream</text>
+<line class="ln" x1="216" y1="286" x2="246" y2="286" marker-end="url(#a)"/>
+<rect class="cp" x="248" y="38" width="262" height="280" rx="8"/>
+<rect class="box" x="260" y="50" width="238" height="76" rx="8"/>
+<text x="274" y="75" class="b">1. Load and render</text>
+<text x="274" y="95" class="s mu">one lint context per directory,</text>
+<text x="274" y="111" class="s mu">chart or Kustomize directory</text>
+<line class="ln" x1="379" y1="126" x2="379" y2="140" marker-end="url(#a)"/>
+<rect class="box" x="260" y="142" width="238" height="76" rx="8"/>
+<text x="274" y="167" class="b">2. Decode each document</text>
+<text x="274" y="187" class="s mu">typed if the scheme has the kind,</text>
+<text x="274" y="203" class="s mu">unstructured if it does not</text>
+<line class="ln" x1="379" y1="218" x2="379" y2="232" marker-end="url(#a)"/>
+<rect class="box" x="260" y="234" width="238" height="76" rx="8"/>
+<text x="274" y="259" class="b">3. Run the enabled checks</text>
+<text x="274" y="279" class="s mu">31 of the 63 built-ins by default,</text>
+<text x="274" y="295" class="s mu">plus custom checks</text>
+<rect class="cl" x="538" y="62" width="166" height="84" rx="8"/>
+<text x="550" y="85" class="b clt">Report</text>
+<text x="550" y="105" class="s">plain, json or sarif</text>
+<text x="550" y="121" class="s">one entry per finding</text>
+<line class="ln" x1="510" y1="104" x2="536" y2="104" marker-end="url(#a)"/>
+<rect class="cl" x="538" y="170" width="166" height="84" rx="8"/>
+<text x="550" y="193" class="b clt">Exit code</text>
+<text x="550" y="213" class="s">0: no finding, or</text>
+<text x="550" y="229" class="s">nothing was linted</text>
+<text x="550" y="245" class="s">1: findings or an error</text>
+<line class="ln" x1="510" y1="212" x2="536" y2="212" marker-end="url(#a)"/>
+<rect class="core" x="16" y="350" width="200" height="74" rx="8"/>
+<text x="28" y="373" class="b">Where it runs</text>
+<text x="28" y="392" class="s mu">a laptop, a pre-commit hook</text>
+<text x="28" y="408" class="s mu">or CI, before kubectl apply</text>
+<rect class="au" x="248" y="350" width="262" height="74" rx="8"/>
+<text x="260" y="373" class="b aut">Configuration</text>
+<text x="260" y="392" class="s">.kube-linter.yaml, --config or flags:</text>
+<text x="260" y="408" class="s">which checks run, and custom checks</text>
+<line class="ln" x1="379" y1="350" x2="379" y2="320" marker-end="url(#a)"/>
+<text x="389" y="339" class="s mu">read first</text>
+<rect class="core" x="538" y="350" width="166" height="74" rx="8"/>
+<text x="550" y="373" class="b">The cluster</text>
+<text x="550" y="392" class="s mu">API server, admission,</text>
+<text x="550" y="408" class="s mu">nodes: never contacted</text>
+</svg>

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="504" viewBox="0 0 720 504" role="img" aria-labelledby="t d">
+<title id="t">Where SPIRE sits on a Kubernetes cluster</title>
+<desc id="d">A spire-server pod with the spire-controller-manager, the kube-apiserver, and on each node a spire-agent pod with the spiffe-csi-driver, the kubelet and a workload pod. Five numbered arrows show node attestation, the TokenReview, entry creation, the Workload API call and the kubelet lookup.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="504"/>
+<text x="16" y="26" class="b">Outside the node</text>
+<rect class="cp" x="16" y="40" width="330" height="96" rx="8"/>
+<text x="30" y="62" class="b cpt">spire-server pod</text>
+<text x="30" y="82" class="s">spire-server: CA keys, entries, datastore</text>
+<text x="30" y="100" class="s">spire-controller-manager: writes entries</text>
+<text x="30" y="118" class="s">from ClusterSPIFFEID objects and pods</text>
+<rect class="core" x="480" y="40" width="224" height="96" rx="8"/>
+<text x="494" y="62" class="b">kube-apiserver</text>
+<text x="494" y="82" class="s">TokenReview</text>
+<text x="494" y="100" class="s">pods, nodes, ClusterSPIFFEID</text>
+<line class="ln" x1="346" y1="70" x2="478" y2="70" marker-end="url(#a)"/>
+<circle class="num" cx="413" cy="70" r="9"/>
+<text x="413" y="74" class="numt" text-anchor="middle">2</text>
+<line class="ln" x1="480" y1="112" x2="348" y2="112" marker-end="url(#a)"/>
+<circle class="num" cx="413" cy="112" r="9"/>
+<text x="413" y="116" class="numt" text-anchor="middle">3</text>
+<rect class="box" x="16" y="190" width="688" height="170" rx="8"/>
+<text x="30" y="212" class="b">One node</text>
+<rect class="cl" x="30" y="226" width="300" height="120" rx="8"/>
+<text x="44" y="248" class="b clt">spire-agent pod (DaemonSet)</text>
+<text x="44" y="268" class="s">spire-agent: Workload API and SDS</text>
+<text x="44" y="286" class="s">on a Unix socket in a hostPath directory</text>
+<text x="44" y="304" class="s">spiffe-csi-driver: mounts that directory</text>
+<text x="44" y="322" class="s">into pods, read-only</text>
+<rect class="core" x="400" y="226" width="140" height="50" rx="8"/>
+<text x="414" y="248" class="b">kubelet</text>
+<text x="414" y="266" class="m">:10250/pods</text>
+<rect class="au" x="400" y="296" width="290" height="50" rx="8"/>
+<text x="414" y="318" class="b aut">workload pod</text>
+<text x="414" y="336" class="s">CSI volume csi.spiffe.io, no secret</text>
+<line class="ln" x1="180" y1="226" x2="180" y2="138" marker-end="url(#a)"/>
+<circle class="num" cx="180" cy="164" r="9"/>
+<text x="180" y="168" class="numt" text-anchor="middle">1</text>
+<line class="ln" x1="330" y1="251" x2="398" y2="251" marker-end="url(#a)"/>
+<circle class="num" cx="365" cy="251" r="9"/>
+<text x="365" y="255" class="numt" text-anchor="middle">5</text>
+<line class="ln" x1="400" y1="321" x2="332" y2="321" marker-end="url(#a)"/>
+<circle class="num" cx="365" cy="321" r="9"/>
+<text x="365" y="325" class="numt" text-anchor="middle">4</text>
+<circle class="num" cx="26" cy="382" r="9"/>
+<text x="26" y="386" class="numt" text-anchor="middle">1</text>
+<text x="44" y="386" class="s">Node attestation with a projected ServiceAccount token, then entry sync and signing requests.</text>
+<circle class="num" cx="26" cy="403" r="9"/>
+<text x="26" y="407" class="numt" text-anchor="middle">2</text>
+<text x="44" y="407" class="s">The server checks the token with TokenReview and reads the pod and the node.</text>
+<circle class="num" cx="26" cy="424" r="9"/>
+<text x="26" y="428" class="numt" text-anchor="middle">3</text>
+<text x="44" y="428" class="s">The controller manager watches pods and ClusterSPIFFEID objects and writes entries to the server.</text>
+<circle class="num" cx="26" cy="445" r="9"/>
+<text x="26" y="449" class="numt" text-anchor="middle">4</text>
+<text x="44" y="449" class="s">The workload calls the Workload API on the socket. It presents no credential.</text>
+<circle class="num" cx="26" cy="466" r="9"/>
+<text x="26" y="470" class="numt" text-anchor="middle">5</text>
+<text x="44" y="470" class="s">The agent asks the kubelet for the pods on the node to find the caller&#x27;s pod and container.</text>
+<text x="44" y="491" class="s">One cluster name, three fields: cluster (agent), a key of clusters (server), clusterName (controller manager).</text>
+</svg>

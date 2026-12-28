@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="446" viewBox="0 0 720 446" role="img" aria-labelledby="t d">
+<title id="t">One image scan, in order</title>
+<desc id="d">Six steps of trivy image. Before them, trivy.db is checked and downloaded when due. One: find the image, trying docker, containerd, podman and the registry in that order. Two: analyze every layer that is not in the scan cache, reading the OS release file, the package database and installed language packages. Three: apply the layers in order, so that whiteouts remove deleted files and each package keeps the layer that added it. Four: detect, by comparing each package with the advisories in trivy.db. Five: fill in status, severity and references from the same database. Six: filter the findings, write the report and set the exit code.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="446"/>
+<rect class="box" x="16" y="16" width="470" height="56" rx="8"/>
+<circle class="num" cx="38" cy="44" r="9"/>
+<text x="38" y="48" class="numt" text-anchor="middle">1</text>
+<text x="60" y="40" class="b">Find the image</text>
+<text x="60" y="58" class="xs mu">docker, containerd, podman, remote: the first source that has it wins</text>
+<line class="ln" x1="251" y1="72" x2="251" y2="86" marker-end="url(#a)"/>
+<rect class="box" x="16" y="88" width="470" height="56" rx="8"/>
+<circle class="num" cx="38" cy="116" r="9"/>
+<text x="38" y="120" class="numt" text-anchor="middle">2</text>
+<text x="60" y="112" class="b">Analyze each layer that is not in the scan cache</text>
+<text x="60" y="130" class="xs mu">OS release file, package database, installed language packages</text>
+<line class="ln" x1="251" y1="144" x2="251" y2="158" marker-end="url(#a)"/>
+<rect class="box" x="16" y="160" width="470" height="56" rx="8"/>
+<circle class="num" cx="38" cy="188" r="9"/>
+<text x="38" y="192" class="numt" text-anchor="middle">3</text>
+<text x="60" y="184" class="b">Apply the layers in order</text>
+<text x="60" y="202" class="xs mu">whiteouts delete files; each package keeps the layer that added it</text>
+<line class="ln" x1="251" y1="216" x2="251" y2="230" marker-end="url(#a)"/>
+<rect class="cp" x="16" y="232" width="470" height="56" rx="8"/>
+<circle class="num" cx="38" cy="260" r="9"/>
+<text x="38" y="264" class="numt" text-anchor="middle">4</text>
+<text x="60" y="256" class="b">Detect</text>
+<text x="60" y="274" class="xs mu">installed version against the fixed version in the advisory</text>
+<line class="ln" x1="251" y1="288" x2="251" y2="302" marker-end="url(#a)"/>
+<rect class="cp" x="16" y="304" width="470" height="56" rx="8"/>
+<circle class="num" cx="38" cy="332" r="9"/>
+<text x="38" y="336" class="numt" text-anchor="middle">5</text>
+<text x="60" y="328" class="b">Fill in the details</text>
+<text x="60" y="346" class="xs mu">status, severity and where the severity came from, references</text>
+<line class="ln" x1="251" y1="360" x2="251" y2="374" marker-end="url(#a)"/>
+<rect class="box" x="16" y="376" width="470" height="56" rx="8"/>
+<circle class="num" cx="38" cy="404" r="9"/>
+<text x="38" y="408" class="numt" text-anchor="middle">6</text>
+<text x="60" y="400" class="b">Filter, report, exit</text>
+<text x="60" y="418" class="xs mu">severity, status, ignore file, Rego policy, VEX; then the exit code</text>
+<rect class="box" x="536" y="88" width="168" height="70" rx="8"/>
+<text x="548" y="112" class="b">Scan cache</text>
+<text x="548" y="130" class="xs mu">key: the layer&#x27;s diff ID,</text>
+<text x="548" y="144" class="xs mu">analyzer versions, options</text>
+<line class="ln" x1="536" y1="116" x2="488" y2="116" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect class="au" x="536" y="232" width="168" height="156" rx="8"/>
+<text x="548" y="256" class="m b aut">trivy.db</text>
+<text x="548" y="276" class="xs mu">advisories per</text>
+<text x="548" y="290" class="xs mu">distribution release and</text>
+<text x="548" y="304" class="xs mu">per language ecosystem,</text>
+<text x="548" y="318" class="xs mu">plus details per CVE</text>
+<text x="548" y="342" class="xs mu">opened read-only</text>
+<text x="548" y="362" class="xs mu">checked before step 1,</text>
+<text x="548" y="376" class="xs mu">downloaded when due</text>
+<line class="ln" x1="536" y1="260" x2="488" y2="260" marker-end="url(#a)"/>
+<line class="ln" x1="536" y1="332" x2="488" y2="332" marker-end="url(#a)"/>
+</svg>

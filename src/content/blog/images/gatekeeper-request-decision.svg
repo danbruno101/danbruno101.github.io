@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="556" viewBox="0 0 720 556" role="img" aria-labelledby="t d">
+<title id="t">What decides one request at validation.gatekeeper.sh</title>
+<desc id="d">Five questions in order: does the request match the webhook&#x27;s rules and namespace selector, does Gatekeeper answer in time, does the Config resource leave the namespace in the webhook process, does the review run without an error, and does a matching constraint report a violation. The enforcementAction of the violated constraint then decides the answer. A generated ValidatingAdmissionPolicy may refuse the request one step earlier.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="556"/>
+<rect class="core" x="16" y="14" width="372" height="40" rx="8"/>
+<text x="30" y="39" class="s b">CREATE or UPDATE reaches the validating webhooks</text>
+<rect class="cp" x="436" y="14" width="268" height="40" rx="8"/>
+<text x="450" y="31" class="s b cpt">unless a generated policy refused it</text>
+<text x="450" y="46" class="xs mu">one step earlier, inside kube-apiserver</text>
+<line class="ln" x1="76" y1="54" x2="76" y2="74" marker-end="url(#a)"/>
+<rect class="box" x="16" y="76" width="372" height="54" rx="8"/>
+<circle class="num" cx="38" cy="103" r="9"/>
+<text x="38" y="107" class="numt" text-anchor="middle">1</text>
+<text x="58" y="99" class="s">Does the request match the rules and the</text>
+<text x="58" y="116" class="s">namespaceSelector of validation.gatekeeper.sh?</text>
+<line class="ln" x1="388" y1="103" x2="434" y2="103" marker-end="url(#a)"/>
+<text x="412" y="96" class="xs mu" text-anchor="middle">no</text>
+<rect class="ok" x="436" y="76" width="268" height="54" rx="8"/>
+<text x="450" y="99" class="s b">Gatekeeper is not called</text>
+<text x="450" y="116" class="xs mu">ignore label, or namespace gatekeeper-system</text>
+<line class="ln" x1="76" y1="130" x2="76" y2="152" marker-end="url(#a)"/>
+<text x="86" y="146" class="xs mu">yes</text>
+<rect class="box" x="16" y="154" width="372" height="54" rx="8"/>
+<circle class="num" cx="38" cy="181" r="9"/>
+<text x="38" y="185" class="numt" text-anchor="middle">2</text>
+<text x="58" y="177" class="s">Does a Gatekeeper pod answer within</text>
+<text x="58" y="194" class="s">timeoutSeconds: 3?</text>
+<line class="ln" x1="388" y1="181" x2="434" y2="181" marker-end="url(#a)"/>
+<text x="412" y="174" class="xs mu" text-anchor="middle">no</text>
+<rect class="warn" x="436" y="154" width="268" height="54" rx="8"/>
+<text x="450" y="177" class="s b">Admitted by failurePolicy: Ignore</text>
+<text x="450" y="194" class="xs mu">kube-apiserver logs &quot;failing open&quot;</text>
+<line class="ln" x1="76" y1="208" x2="76" y2="230" marker-end="url(#a)"/>
+<text x="86" y="224" class="xs mu">yes</text>
+<rect class="box" x="16" y="232" width="372" height="54" rx="8"/>
+<circle class="num" cx="38" cy="259" r="9"/>
+<text x="38" y="263" class="numt" text-anchor="middle">3</text>
+<text x="58" y="255" class="s">Does the Config resource leave the namespace</text>
+<text x="58" y="272" class="s">in the webhook process?</text>
+<line class="ln" x1="388" y1="259" x2="434" y2="259" marker-end="url(#a)"/>
+<text x="412" y="252" class="xs mu" text-anchor="middle">no</text>
+<rect class="ok" x="436" y="232" width="268" height="54" rx="8"/>
+<text x="450" y="255" class="s b">Admitted with allowed: true</text>
+<text x="450" y="272" class="xs mu">excluded in Config: no review</text>
+<line class="ln" x1="76" y1="286" x2="76" y2="308" marker-end="url(#a)"/>
+<text x="86" y="302" class="xs mu">yes</text>
+<rect class="box" x="16" y="310" width="372" height="54" rx="8"/>
+<circle class="num" cx="38" cy="337" r="9"/>
+<text x="38" y="341" class="numt" text-anchor="middle">4</text>
+<text x="58" y="333" class="s">Does the review run without an internal</text>
+<text x="58" y="350" class="s">error in Gatekeeper?</text>
+<line class="ln" x1="388" y1="337" x2="434" y2="337" marker-end="url(#a)"/>
+<text x="412" y="330" class="xs mu" text-anchor="middle">no</text>
+<rect class="au" x="436" y="310" width="268" height="54" rx="8"/>
+<text x="450" y="333" class="s b">Refused with allowed: false (500)</text>
+<text x="450" y="350" class="xs mu">failurePolicy does not apply to an answer</text>
+<line class="ln" x1="76" y1="364" x2="76" y2="386" marker-end="url(#a)"/>
+<text x="86" y="380" class="xs mu">yes</text>
+<rect class="box" x="16" y="388" width="372" height="54" rx="8"/>
+<circle class="num" cx="38" cy="415" r="9"/>
+<text x="38" y="419" class="numt" text-anchor="middle">5</text>
+<text x="58" y="411" class="s">Does a constraint whose match selects the</text>
+<text x="58" y="428" class="s">object report a violation?</text>
+<line class="ln" x1="388" y1="415" x2="434" y2="415" marker-end="url(#a)"/>
+<text x="412" y="408" class="xs mu" text-anchor="middle">no</text>
+<rect class="ok" x="436" y="388" width="268" height="54" rx="8"/>
+<text x="450" y="411" class="s b">Admitted with allowed: true</text>
+<text x="450" y="428" class="xs mu">no message for the client</text>
+<line class="ln" x1="76" y1="442" x2="76" y2="488" marker-end="url(#a)"/>
+<text x="86" y="460" class="xs mu">yes: the enforcementAction of each violated constraint decides</text>
+<rect class="au" x="16" y="490" width="224" height="56" rx="8"/>
+<text x="28" y="509" class="m b">deny (the default)</text>
+<text x="28" y="525" class="s">allowed: false, code 403</text>
+<text x="28" y="539" class="xs mu">[&lt;constraint name&gt;] &lt;msg&gt;</text>
+<rect class="ok" x="248" y="490" width="224" height="56" rx="8"/>
+<text x="260" y="509" class="m b">warn</text>
+<text x="260" y="525" class="s">allowed: true</text>
+<text x="260" y="539" class="xs mu">message returned as a warning</text>
+<rect class="ok" x="480" y="490" width="224" height="56" rx="8"/>
+<text x="492" y="509" class="m b">dryrun</text>
+<text x="492" y="525" class="s">allowed: true</text>
+<text x="492" y="539" class="xs mu">seen in audit and with --log-denies</text>
+</svg>

@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="404" viewBox="0 0 720 404" role="img" aria-labelledby="t d">
+<title id="t">Where Kubesec sits</title>
+<desc id="d">A manifest reaches kubesec as a file, on standard input or as an HTTP body. kubesec splits it into documents, validates each against a JSON schema and evaluates 30 rules. It writes a JSON report and an exit code. It never contacts the cluster.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="404"/>
+<text x="16" y="30" class="b">Input: rendered YAML or JSON</text>
+<text x="246" y="30" class="b">kubesec v2.15.0</text>
+<text x="546" y="30" class="b">Output</text>
+<rect class="box" x="16" y="44" width="200" height="68" rx="8"/>
+<text x="28" y="66" class="b">A file</text>
+<text x="28" y="85" class="xs">kubesec scan app.yaml</text>
+<text x="28" y="101" class="xs mu">only the first argument is read</text>
+<line class="ln" x1="216" y1="78" x2="244" y2="78" marker-end="url(#a)"/>
+<rect class="box" x="16" y="122" width="200" height="68" rx="8"/>
+<text x="28" y="144" class="b">Standard input</text>
+<text x="28" y="163" class="xs">helm template . | kubesec scan -</text>
+<line class="ln" x1="216" y1="156" x2="244" y2="156" marker-end="url(#a)"/>
+<rect class="box" x="16" y="200" width="200" height="68" rx="8"/>
+<text x="28" y="222" class="b">An HTTP body</text>
+<text x="28" y="241" class="xs">POST /scan</text>
+<text x="28" y="257" class="xs mu">kubesec http 8080</text>
+<line class="ln" x1="216" y1="234" x2="244" y2="234" marker-end="url(#a)"/>
+<rect class="cp" x="246" y="44" width="262" height="224" rx="8"/>
+<rect class="box" x="258" y="58" width="238" height="58" rx="8"/>
+<text x="270" y="82" class="b">1. Split into documents</text>
+<text x="270" y="101" class="s mu">on a line that is exactly ---</text>
+<rect class="box" x="258" y="126" width="238" height="58" rx="8"/>
+<text x="270" y="150" class="b">2. Validate each document</text>
+<text x="270" y="169" class="s mu">kubeconform v0.8.0, strict mode</text>
+<rect class="box" x="258" y="194" width="238" height="58" rx="8"/>
+<text x="270" y="218" class="b">3. Evaluate 30 rules</text>
+<text x="270" y="237" class="s mu">a rule runs if it lists the kind</text>
+<line class="ln" x1="377" y1="116" x2="377" y2="126" marker-end="url(#a)"/>
+<line class="ln" x1="377" y1="184" x2="377" y2="194" marker-end="url(#a)"/>
+<rect class="cl" x="546" y="58" width="158" height="82" rx="8"/>
+<text x="558" y="82" class="b clt">JSON report</text>
+<text x="558" y="102" class="s">one object per</text>
+<text x="558" y="118" class="s">document it found</text>
+<line class="ln" x1="508" y1="99" x2="544" y2="99" marker-end="url(#a)"/>
+<rect class="cl" x="546" y="160" width="158" height="66" rx="8"/>
+<text x="558" y="184" class="b clt">Exit code</text>
+<text x="558" y="204" class="s">0, 1 or 2</text>
+<line class="ln" x1="508" y1="193" x2="544" y2="193" marker-end="url(#a)"/>
+<rect class="au" x="246" y="314" width="262" height="76" rx="8"/>
+<text x="258" y="337" class="b aut">JSON schema for the kind</text>
+<text x="258" y="356" class="xs">yannh/kubernetes-json-schema on GitHub,</text>
+<text x="258" y="372" class="xs">fetched per document, or --schema-location</text>
+<line class="ln" x1="377" y1="314" x2="377" y2="270" marker-end="url(#a)"/>
+<text x="387" y="296" class="xs mu">read in step 2</text>
+<rect class="core" x="546" y="314" width="158" height="76" rx="8"/>
+<text x="558" y="337" class="b">The cluster</text>
+<text x="558" y="356" class="xs mu">API server, admission,</text>
+<text x="558" y="372" class="xs mu">nodes: never contacted</text>
+<rect class="core" x="16" y="314" width="200" height="76" rx="8"/>
+<text x="28" y="337" class="b">Where it runs</text>
+<text x="28" y="356" class="xs mu">a laptop or a CI job, before</text>
+<text x="28" y="372" class="xs mu">kubectl apply</text>
+</svg>
