@@ -132,7 +132,7 @@ pods "<name>" is forbidden: violates PodSecurity "<level>:<version>": <detail>
 
 ### On the node's kernel
 
-Four tools stand between a container and the host kernel. Three of the sixteen work on syscalls: seccomp filters them, gVisor intercepts them and Falco [observes them](/blog/inside-falco/#from-a-syscall-to-an-alert).
+Four tools stand between a container and the host kernel. Two of them act on syscalls, and so does Falco at run time: seccomp filters them, gVisor intercepts them and Falco [observes them](/blog/inside-falco/#from-a-syscall-to-an-alert).
 
 The first two restrict a container that shares the host kernel. One curriculum line names both: "Appropriately use kernel hardening tools such as AppArmor, seccomp". The other two put something between the container and that kernel. A pod asks for them through the built-in `RuntimeClass` (`runtimeClassName`). If the `RuntimeClass` does not exist or the container runtime cannot run its handler, the pod enters the `Failed` phase.
 
@@ -158,7 +158,7 @@ Three tools work on what is already running.
 
 ## What Kubernetes ships itself
 
-For eighteen of the 26 lines, no tool of this series is the main answer. Kubernetes answers most of them. The host, the cloud platform or nothing built in answers the rest, and each entry leads with which.
+For eighteen of the 26 lines, no tool of this series is the main answer. Kubernetes answers most of them. The host, the cloud platform or nothing built in answers the rest, and each entry starts with what answers the line.
 
 - **Cluster Setup**
   - **`NetworkPolicy`**: "Use Network security policies to restrict cluster level access". The API is built in and the enforcement is not: a policy "without a controller that implements it will have no effect".
@@ -177,11 +177,11 @@ For eighteen of the 26 lines, no tool of this series is the main answer. Kuberne
   - **The cloud platform**: "Using least-privilege identity and access management" ("Minimize IAM roles" in v1.29). Securing a Cluster says to "limit permissions given to instance credentials".
 - **Minimize Microservice Vulnerabilities**
   - **Pod Security Admission**: "Use appropriate pod security standards". The default level is `privileged`, so a namespace without the label `pod-security.kubernetes.io/enforce` rejects nothing.
-  - **`ValidatingAdmissionPolicy`**: no line of its own. Stable since v1.30, it is "a declarative, in-process alternative to validating admission webhooks" with rules in the Common Expression Language (CEL) ([documentation](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)).
+  - **`ValidatingAdmissionPolicy`**: listed for completeness, with no curriculum line of its own. Stable since v1.30, it is "a declarative, in-process alternative to validating admission webhooks" with rules in the Common Expression Language (CEL) ([documentation](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)).
   - **Encryption at rest**: "Manage kubernetes secrets". Without `--encryption-provider-config`, "the API server stores plain-text representations of resources into etcd".
 - **Supply Chain Security**
   - **Nothing built in**: "Minimize base image footprint". The security checklist says an image "should contain the bare minimum to run the program they package".
-  - **`ImagePolicyWebhook`**: the "permitted registries" in the line quoted at cosign.
+  - **`ImagePolicyWebhook`**: the "permitted registries" part of the supply chain line that the cosign entry quotes.
 - **Monitoring, Logging and Runtime Security**
   - **Nothing built in, and no tool named**: "Detect threats within physical infrastructure, apps, networks, data, users and workloads" and "Investigate and identify phases of attack and bad actors within the environment". Falco's alerts and the audit log are the evidence at hand, which is my reading.
   - **`securityContext`**: "Ensure immutability of containers at runtime". Its `readOnlyRootFilesystem` mounts the container's root filesystem read-only.
@@ -203,7 +203,7 @@ SPIFFE and SPIRE are my addition, for secretless authentication. The curriculum'
 
 Each reader has a place to start in one of the two published posts:
 
-- **Platform teams.** Put detection in place before any enforcement: [Inside Falco](/blog/inside-falco/).
+- **Platform teams.** Start with the tool that observes and blocks nothing: [Inside Falco](/blog/inside-falco/).
 - **CKS candidates.** Start with Falco, which is on the allowed docs list ([Inside Falco](/blog/inside-falco/)), and seccomp, which the curriculum names: [Inside seccomp on Kubernetes](/blog/inside-seccomp-on-kubernetes/).
 - **Application teams.** Check what a container gets when its pod sets no seccomp profile: [What a pod gets](/blog/inside-seccomp-on-kubernetes/#what-a-pod-gets).
 

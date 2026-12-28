@@ -17,7 +17,7 @@ The opposite failure makes no noise. A pod that sets no seccomp profile, on a ku
 
 seccomp is the Linux kernel's syscall filter: a small program attached to a process that decides, for each syscall, whether the kernel runs it. Kubernetes filters nothing itself. It carries a profile from the pod spec to the container runtime, and the low-level runtime loads it into the kernel.
 
-seccomp is named in the curriculum of the Certified Kubernetes Security Specialist (CKS) exam. [The overview](/blog/kubernetes-security-tools-and-the-cks/) places it among the other tools of this series. Three of them work on syscalls: seccomp filters them, gVisor intercepts them and Falco observes them ([Inside Falco](/blog/inside-falco/)). This post follows one profile from the manifest to the kernel, for three readers:
+seccomp is named in the curriculum of the Certified Kubernetes Security Specialist (CKS) exam. [The overview](/blog/kubernetes-security-tools-and-the-cks/) places it among the sixteen tools of this series. Three of them work on syscalls: seccomp filters them, gVisor intercepts them and Falco observes them ([Inside Falco](/blog/inside-falco/)). This post follows one profile from the manifest to the kernel, for three readers:
 
 - **Platform teams** who decide what every node's default is and have to get profile files onto the nodes.
 - **CKS candidates** who have to put a profile on a node and reference it from a pod, with `kubernetes.io` open.
@@ -231,7 +231,7 @@ A recording holds only the code paths that ran while it was watched. It also mis
 The [Pod Security Standards](https://v1-37.docs.kubernetes.io/docs/concepts/security/pod-security-standards/) check the field, not the filter.
 
 - **Baseline** forbids an explicit `Unconfined`. An unset field passes.
-- **Restricted** requires `RuntimeDefault` or `Localhost`, set at the pod level or on every container. An unset field fails. The message below arrives inside the `<detail>` of the PodSecurity refusal that [the overview](/blog/kubernetes-security-tools-and-the-cks/#where-each-tool-acts) shows (wrapped here):
+- **Restricted** requires `RuntimeDefault` or `Localhost`, set at the pod level or on every container. An unset field fails. The message below arrives inside the `<detail>` of the PodSecurity refusal that [the overview](/blog/kubernetes-security-tools-and-the-cks/#at-admission) shows (wrapped here):
 
 ```text
 pod or container "<name>" must set securityContext.seccompProfile.type to
@@ -268,7 +268,7 @@ spec:
 
 Each `spod` pod writes that profile under its node's seccomp root. `status.localhostProfile` holds the value for the pod, here `operator/profile1.json`.
 
-`baseProfileName` merges in another `SeccompProfile`. The operator's example `runc-v1.6.0`, applied first, holds 45 syscalls that runc needs to start a container, so the profile itself lists only the application's. A finalizer keeps a profile from being deleted while pods use it. `ProfileRecording` records a profile from a running workload, from the audit log or with eBPF.
+`baseProfileName` merges in another `SeccompProfile`. The operator's example `runc-v1.6.0`, applied first, holds 45 syscalls that runc needs to start a container, so the profile itself lists only the application's. A finalizer keeps a profile from being deleted while pods use it. `ProfileRecording` records a profile from a running workload, from the node's audit log or with eBPF.
 
 **What it costs.** Every syscall of a filtered container runs the filter.
 
@@ -326,6 +326,6 @@ The next step depends on who holds the profile.
 
 - **Platform teams.** Turn on `seccompDefault` on one node pool, then choose between the node image and the operator for `Localhost` files. For alerts on what a container does with the calls its filter allows, read [Inside Falco](/blog/inside-falco/#from-a-syscall-to-an-alert).
 - **CKS candidates.** Work through the tutorial on a `kind` cluster: a file under `/var/lib/kubelet/seccomp`, a relative `localhostProfile`, then the event when the path is wrong. The other tools the curriculum names are in [the overview](/blog/kubernetes-security-tools-and-the-cks/).
-- **Application teams.** Set `RuntimeDefault` and `allowPrivilegeEscalation: false` in the manifest, so the pod does not depend on a node setting. For an alert on what the container does, read the rule behind it: [Inside Falco](/blog/inside-falco/#the-rule-language).
+- **Application teams.** Set `RuntimeDefault` and `allowPrivilegeEscalation: false` in the manifest, so the pod does not depend on a node setting. For an alert on what the container does, read the Falco rule behind it: [Inside Falco](/blog/inside-falco/#the-rule-language).
 
 The names in this post were checked against Kubernetes `v1.37.4`, containerd `v2.4.4`, runc `v1.6.1`, libseccomp `v2.6.2`, the OCI runtime spec `v1.3.0`, `moby/profiles` `seccomp/v0.3.0`, the Security Profiles Operator `v1.1.3`, the `release-1.37` branch of `kubernetes/website`, `kernel/seccomp.c` at Linux `v6.12`, and the man pages and kernel documentation as published on 2026-12-28. Nothing here was run on a Kubernetes cluster for this post. Four scripts ran in a container, on source text only. They counted containerd's default profile, checked the example profile against the spec's schema, listed the keys of Docker's default profile and looked up the highest syscall number each profile names. If the kubelet, containerd or runc behaves differently from what is described, I'd like to hear about it in `#sig-node` on Kubernetes Slack, or in `#security-profiles-operator` for the operator.

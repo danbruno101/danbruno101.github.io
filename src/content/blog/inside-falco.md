@@ -26,7 +26,7 @@ The main versions are Falco `0.45.2`, `falcosecurity/libs` `0.26.1` (driver `11.
 
 ## Where the CKS puts it
 
-The [curriculum](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) puts detection at run time in the domain Monitoring, Logging and Runtime Security, which is 20% of the exam. Its first competency reads "Perform behavioral analytics to detect malicious activities". It names no tool. [Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed) lists "Falco documentation" at `falco.org/docs/`. The [candidate instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) name no Falco release, and older releases differ from `0.45.2`: `0.44.0` dropped the legacy eBPF probe, the gVisor engine and the gRPC output ([changelog](https://github.com/falcosecurity/falco/blob/0.45.2/CHANGELOG.md)).
+The [curriculum](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) puts detection at run time in the domain Monitoring, Logging and Runtime Security, which is 20% of the exam. The domain's first line reads "Perform behavioral analytics to detect malicious activities". It names no tool. [Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed) lists "Falco documentation" at `falco.org/docs/`. The [candidate instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) name no Falco release, and older releases differ from `0.45.2`: `0.44.0` dropped the legacy eBPF probe, the gVisor engine and the gRPC output ([changelog](https://github.com/falcosecurity/falco/blob/0.45.2/CHANGELOG.md)).
 
 ## From a syscall to an alert
 
@@ -42,7 +42,7 @@ The generic hook on syscall entry is gone: Falco's metrics code marks its enter-
 
 A rule can no longer match on entry. `evt.dir` is deprecated, and the loader warns that "'evt.dir = <' always evaluates to true, and 'evt.dir = >' always evaluates to false". An older rule that requires `evt.dir = >` loads and never matches.
 
-Falco therefore evaluates a syscall after the kernel has handled it. seccomp decides before it runs, which is why seccomp can refuse a syscall and Falco cannot. A seccomp filter also sees only argument values ([What the kernel does with a filter](/blog/inside-seccomp-on-kubernetes/#what-the-kernel-does-with-a-filter)). The driver copies the string behind a pointer and `libsinsp` keeps the process table, so an alert can name the file and the parent process.
+Falco therefore evaluates a syscall after the kernel has handled it. seccomp decides before it runs, which is why seccomp can refuse a syscall and Falco cannot. A seccomp filter also sees a syscall's arguments only as values, not the memory behind a pointer ([What the kernel does with a filter](/blog/inside-seccomp-on-kubernetes/#what-the-kernel-does-with-a-filter)). The driver copies the string behind a pointer and `libsinsp` keeps the process table, so an alert can name the file and the parent process.
 
 The driver does not send every syscall. By default Falco enables the syscalls named by its enabled rules, plus a fixed set that `libsinsp` needs to keep its tables current (`base_syscalls` in [`falco.yaml`](https://github.com/falcosecurity/falco/blob/0.45.2/falco.yaml)).
 
@@ -345,8 +345,8 @@ falco -V /etc/falco/falco_rules.yaml -V /etc/falco/falco_rules.local.yaml
 
 The next step depends on who has to act on the alert.
 
-- **Platform teams.** Set `driver.kind` on purpose and alert on `falcosecurity_scap_n_drops_total` before trusting a quiet node. Then see the other fifteen tools: [Where each tool acts](/blog/kubernetes-security-tools-and-the-cks/#where-each-tool-acts).
+- **Platform teams.** Set `driver.kind` on purpose and alert on `falcosecurity_scap_n_drops_total` before trusting a quiet node. Then decide on `seccompDefault` for the same nodes: [Inside seccomp on Kubernetes](/blog/inside-seccomp-on-kubernetes/#in-production).
 - **CKS candidates.** Practise reading a default rule down to its macros and changing it with `override`, in `/etc/falco/falco_rules.local.yaml` on a package install and in `customRules` under Helm. Keep the overriding page of `falco.org/docs/` open. Check what else may be open: [The allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list).
-- **Application teams.** Read the rule name and the fields in the alert, then the rule's `condition`. Refuse a syscall the workload never needs before it runs: [Inside seccomp on Kubernetes](/blog/inside-seccomp-on-kubernetes/).
+- **Application teams.** Read the rule name and the fields in the alert, then the rule's `condition`. To have the kernel refuse calls before they run, set `RuntimeDefault` in the manifest: [What a pod gets](/blog/inside-seccomp-on-kubernetes/#what-a-pod-gets).
 
 The names in this post were checked against Falco `0.45.2`, `falcosecurity/libs` `0.26.1`, `falcosecurity/rules` `falco-rules-5.2.0`, the `container` plugin `0.7.6`, the `k8saudit` plugin `0.16.1`, the `k8smeta` plugin `0.4.2`, Falcosidekick `2.35.1`, the chart `falco-9.2.2`, the Kubernetes v1.37 documentation, the systemd man pages on man7.org and falco.org on 2026-12-28. Nothing here was run on a Kubernetes cluster for this post. The `falco` `0.45.2` binary from `download.falco.org` was run in a Linux container with no driver, to validate rules files and one configuration, print its version and its fields, describe a loaded rule and replay one capture file. If Falco behaves differently from what is described, I'd like to hear about it in `#falco` on Kubernetes Slack.
