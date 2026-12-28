@@ -16,7 +16,7 @@ service's selector correctly matches the labels on one of your deployments.)
 Error: found 7 lint errors
 ```
 
-A passing run proves less. The same command on a Helm chart whose template does not render exits 0, although the chart in this run has a privileged container. It prints one line:
+A passing run proves less. The same command on a Helm chart whose template does not render exits 0. The chart in this run has a privileged container, and the whole log is one line:
 
 ```text
 Warning: no valid objects found.
@@ -41,7 +41,7 @@ The curriculum v1.37 lists static analysis under Supply Chain Security, 20% of t
 kube-linter checks list | grep -A5 'Name: latest-tag'
 ```
 
-The "container images" half of the line is outside KubeLinter, which reads the image reference in a manifest and never opens an image ([Trivy](/blog/inside-trivy/) does).
+The "container images" half of the line is outside KubeLinter, which reads the image reference in a manifest and never opens an image ([Trivy](/blog/inside-trivy/) does). [Hadolint](/blog/inside-hadolint/) lints the Dockerfile behind the image.
 
 ## From files to objects
 
@@ -54,8 +54,10 @@ The "container images" half of the line is outside KubeLinter, which reads the i
 The loading rules are in [`create_contexts.go`](https://github.com/stackrox/kube-linter/blob/v0.8.3/pkg/lintcontext/create_contexts.go) and [`parse_yaml.go`](https://github.com/stackrox/kube-linter/blob/v0.8.3/pkg/lintcontext/parse_yaml.go):
 
 - **A file** is read when it is named on the command line, or when it is under a named directory and ends in `.yaml` or `.yml`. A file over 10 MiB is skipped without a message.
-- **A Helm chart** is a directory with a `Chart.yaml`, or a `.tgz` file. KubeLinter renders it with the Helm `v3.20.0` library, the chart's own `values.yaml`, the release name `test-release` and the namespace `default`. No flag passes other values or a cluster version: run for this post, a template printed `.Capabilities.KubeVersion.Version` as Helm's default, `v1.20.0`.
-- **A Kustomize directory** holds a `kustomization.yaml` or `kustomization.yml` and is rendered too. A base next to its overlay is also rendered on its own: run for this post, `latest-tag` fails on the base although the overlay sets the tag.
+- **A Helm chart** is a directory with a `Chart.yaml`, or a `.tgz` file. It is rendered with the Helm `v3.20.0` library.
+  - It uses the chart's own `values.yaml`, the release name `test-release` and the namespace `default`.
+  - No flag passes other values or a cluster version. A template that reads `.Capabilities.KubeVersion.Version` gets Helm's default, `v1.20.0`.
+- **A Kustomize directory** holds a `kustomization.yaml` or `kustomization.yml` and is rendered too. A base next to its overlay is also rendered on its own, so `latest-tag` fails on the base even when the overlay sets the tag.
 
 Each directory of plain files, each chart, each Kustomize directory and standard input is one lint context. A check that compares objects, such as `dangling-service`, sees only its own context.
 
@@ -75,7 +77,7 @@ The binary has 65 templates and 63 checks, and 31 checks say `Enabled by default
 
 *Counted from the output of `kube-linter checks list`.*
 
-Four templates, `cel-expression` among them, have no built-in check. Ten templates have a required parameter, and a custom check that leaves it out stops the run (`required param key not found`).
+A custom check that leaves out a required parameter stops the run (`required param key not found`).
 
 A scope names object kinds from KubeLinter's own list of 26 ([`pkg/objectkinds`](https://github.com/stackrox/kube-linter/tree/v0.8.3/pkg/objectkinds)), not API kinds. `DeploymentLike` covers nine kinds with a pod template, among them `Deployment`, `Pod` and `CronJob`.
 
@@ -127,12 +129,17 @@ spec:
     targetPort: 8080
 ```
 
-Run for this post as `kube-linter lint - < before/web.yaml`, with no configuration file. The third of seven findings, wrapped with `fold`:
+The command was `kube-linter lint - < before/web.yaml`, with no configuration file. The version line and the first of seven findings, wrapped with `fold`:
 
 ```text
-<standard input>: (object: shop/web apps/v1, Kind=Deployment) container "web" does not 
-have a read-only root file system (check: no-read-only-root-fs, remediation: Set 
-readOnlyRootFilesystem to true in the container securityContext.)
+KubeLinter 0.8.3
+
+<standard input>: (object: shop/web apps/v1, Kind=Deployment) The container "web" is 
+using an invalid container image, "registry.example.com/shop/web". Please use images 
+that are not blocked by the `BlockList` criteria : [".*:(latest)$" "^[^:]*$" 
+"(.*/[^:]+)$"] (check: latest-tag, remediation: Use a container image with a specific 
+tag other than latest.)
+...
 ```
 
 A finding has four parts, set by the template string in [`command.go`](https://github.com/stackrox/kube-linter/blob/v0.8.3/pkg/command/lint/command.go):
@@ -140,14 +147,14 @@ A finding has four parts, set by the template string in [`command.go`](https://g
 - **The file.** `<standard input>` here. A path argument is printed as an absolute path.
 - **The object.** Namespace and name, then the API version and kind.
 - **The message.** Text from the template's code. It has no line number: `Diagnostic` has one field, `Message`.
-- **The check and its remediation.** The name is what `--exclude` and the ignore annotation take (both below). The remediation is fixed text from the check.
+- **The check and its remediation.** The name is what `--exclude` and the ignore annotation take. The remediation is fixed text from the check.
 
 What each of the seven checks asks for:
 
 - **`latest-tag`**: an image tag other than `latest`, or a digest.
-- **`no-anti-affinity`**: a `podAntiAffinity` term on `kubernetes.io/hostname`.
+- **`no-anti-affinity`**: a `podAntiAffinity` term on `kubernetes.io/hostname` whose selector matches the pod's own labels. The check applies from two replicas.
 - **`no-read-only-root-fs`**: `readOnlyRootFilesystem: true`.
-- **`run-as-non-root`**: `runAsNonRoot: true`, or a `runAsUser` above 0. With only the first, the kubelet refuses an image with a named `USER` ([Inside Hadolint](/blog/inside-hadolint/)).
+- **`run-as-non-root`**: `runAsNonRoot: true`, or a `runAsUser` above 0. With `runAsNonRoot` alone, the kubelet refuses an image whose `USER` is a name ([Inside Hadolint](/blog/inside-hadolint/)).
 - **`unset-cpu-requirements`**: a CPU request.
 - **`unset-memory-requirements`**: a memory limit.
 - **`dangling-service`**: a selector that matches a pod template in the same context and namespace.
@@ -185,7 +192,7 @@ The pod template, fixed:
 
 With the selector changed to `app: web`, the same command prints `No lint errors found!` and exits 0.
 
-Clean means clean for 31 checks. With `--add-all-built-in` the fixed file has 16 findings, six from `sorted-keys`. It also fails the Restricted level of the [Pod Security Standards](https://v1-37.docs.kubernetes.io/docs/concepts/security/pod-security-standards/), which requires `allowPrivilegeEscalation: false`, a `drop` list with `ALL` and a [`seccompProfile`](/blog/inside-seccomp-on-kubernetes/#what-the-pod-security-standards-require). The fixed pod template sets none of them.
+Clean means clean for 31 checks. With `--add-all-built-in` the fixed file has 16 findings, six from `sorted-keys`. It also fails the Restricted level of the [Pod Security Standards](https://v1-37.docs.kubernetes.io/docs/concepts/security/pod-security-standards/). That level requires `allowPrivilegeEscalation: false`, a `drop` list with `ALL` and a [`seccompProfile`](/blog/inside-seccomp-on-kubernetes/#what-the-pod-security-standards-require). The fixed file sets none.
 
 ## Choosing the checks
 
@@ -217,19 +224,36 @@ customChecks:
 4. The names in `include`.
 5. Minus the names in `exclude`, which wins over everything above.
 
-Run for this post on the fixed manifest, this file gives nine findings, among them `required-label-team` (`no label matching "team=<any>" found`).
+On the fixed manifest this file gives nine findings, among them `required-label-team` (`no label matching "team=<any>" found`).
 
-Each key under `checks` has a flag, such as `--exclude`. A flag replaces the file's value for its key. Run for this post, the file above with `--exclude sorted-keys` gives eleven findings: `required-annotation-email` and `required-label-owner` are back.
+Each key under `checks` has a flag, such as `--exclude`. A flag replaces the file's value for its key. With `--exclude sorted-keys`, the file above gives eleven findings: `required-annotation-email` and `required-label-owner` are back.
 
-A built-in check cannot be redefined: a custom check with its name stops the run (`duplicate check name: latest-tag`). To change one, exclude it and add a custom check on its template under another name, with the parameters `kube-linter checks list` prints for it. `unset-cpu-requirements` is the `cpu-requirements` template with `requirementsType: request`. Run for this post, a copy with `requirementsType: any` also asks the fixed manifest for a CPU limit: `container "web" has cpu limit 0`.
+`ignorePaths` (`--ignore-paths`) takes globs of paths to skip, and a directory needs `/**` at its end (`docs/**`).
+
+A built-in check cannot be redefined: a custom check with its name stops the run (`duplicate check name: latest-tag`). To change one, exclude it and add a custom check on its template under another name. `kube-linter checks list` prints the template and its parameters. `unset-cpu-requirements` has `requirementsType: request`, so it never asks for a CPU limit. This replacement does:
+
+```yaml
+checks:
+  exclude:
+  - unset-cpu-requirements
+customChecks:
+- name: unset-cpu-request-or-limit
+  template: cpu-requirements
+  params:
+    requirementsType: any
+    lowerBoundMillis: 0
+    upperBoundMillis: 0
+```
+
+The bounds are the range to flag, and a missing value counts as 0. Without `upperBoundMillis` every container is flagged.
 
 ## Custom checks and exceptions
 
 `kube-linter templates list` prints the parameters of each template. Without a `scope`, a custom check takes the kinds its template supports: `Any` for `required-label` and `cel-expression`.
 
-In `required-label` and the eight other templates that use [`matcher.ForString`](https://github.com/stackrox/kube-linter/blob/v0.8.3/pkg/matcher/string.go), a string parameter is an unanchored regular expression, and a leading `!` negates it. Run for this post, `key: team` accepts a label named `platform-team`, and `key: ^team$` does not.
+In `required-label` and the eight other templates that use [`matcher.ForString`](https://github.com/stackrox/kube-linter/blob/v0.8.3/pkg/matcher/string.go), a string parameter is an unanchored regular expression, and a leading `!` negates it. `key: team` accepts a label named `platform-team`, and `key: ^team$` does not.
 
-The `cel-expression` template can check a kind KubeLinter has no type for. Its parameter `check` is a CEL expression over `object` and `objects` (every object of the context). An empty string passes, and any other text becomes the message. A scope cannot name `Rollout` (`unknown object kind: Rollout`), so the check below has no scope, runs on every object and filters on `object.kind`. It wraps optional fields in `has()`, because an absent field is a finding too (`no such key: privileged`).
+The `cel-expression` template can check a kind KubeLinter has no type for. Its parameter `check` is a CEL expression over `object` and `objects` (every object of the context). An empty string passes, and any other text becomes the message.
 
 ```yaml
 customChecks:
@@ -244,7 +268,12 @@ customChecks:
       ? "a container is privileged" : ""
 ```
 
-Run for this post on a `Rollout` custom resource with a privileged container, the default checks print `No lint errors found!` and this check reports it: `CEL check expression returned:`, then the string. A syntax error in the expression does not stop the run: it is the finding `failed to compile CEL expression` on every object.
+Two parts of it need a reason:
+
+- **No scope.** A scope cannot name `Rollout` (`unknown object kind: Rollout`). The check runs on every object and filters on `object.kind`.
+- **`has()` around optional fields.** An absent field is a finding too (`no such key: privileged`).
+
+On a `Rollout` with a privileged container, the default checks print `No lint errors found!`. This check reports `CEL check expression returned:`, then the string. A syntax error in the expression does not stop the run. It becomes the finding `failed to compile CEL expression` on every object.
 
 One annotation turns a check off for one object:
 
@@ -273,29 +302,31 @@ metadata:
 - **No check enabled.** `Warning: no checks enabled.`
 - **No object loaded.** `Warning: no valid objects found.`, or exit code 1 with `--fail-if-no-objects-found`.
 
-Neither warning leaves a report, not even an `--output` file (run for this post).
+Neither warning leaves a report, not even an `--output` file.
 
-![The five steps of kube-linter lint: build the set of checks, load the paths, test for one valid object, run each check on each object, count the findings. Two of the five endings fail the job and three pass it.](./images/kubelinter-run-to-exit-code.svg)
+![The five steps of kube-linter lint: build the set of checks, load the paths, test for one valid object, run each check on each object, count the findings. Two endings fail the job: a configuration error and found N lint errors. Three pass it: no checks enabled, no valid objects found (a failure with --fail-if-no-objects-found) and no lint errors found.](./images/kubelinter-run-to-exit-code.svg)
 
 *From the set of checks to the exit code.*
 
 ## In production
 
-KubeLinter is one static binary. The work is deciding what a passing job means.
+KubeLinter is one static binary. The work is deciding what a pass means.
 
-**Install.** The [release](https://github.com/stackrox/kube-linter/releases/tag/v0.8.3) has binaries for Linux, macOS and Windows and the image `stackrox/kube-linter`. It has no checksum file. Each binary has a [cosign](/blog/inside-cosign/) bundle, and for this post `cosign verify-blob` accepted the Linux binary with the repository's `kubelinter-cosign.pub`.
+**Install.** The [release](https://github.com/stackrox/kube-linter/releases/tag/v0.8.3) has binaries for Linux, macOS and Windows and the image `stackrox/kube-linter`. It has no checksum file. Each binary has a [cosign](/blog/inside-cosign/) bundle, which `cosign verify-blob` checks with the repository's `kubelinter-cosign.pub`.
 
-**Pre-commit.** [`.pre-commit-hooks.yaml`](https://github.com/stackrox/kube-linter/blob/v0.8.3/.pre-commit-hooks.yaml) defines three hooks. One of them, `kube-linter-docker`, runs the image `stackrox/kube-linter:v0.6.4`. [pre-commit](https://pre-commit.com/) passes file names to a hook by default. A chart template named as a file is parsed as plain YAML and dropped, and a Service committed without its Deployment gets `dangling-service`.
+**Pre-commit.** [`.pre-commit-hooks.yaml`](https://github.com/stackrox/kube-linter/blob/v0.8.3/.pre-commit-hooks.yaml) defines three hooks. One of them, `kube-linter-docker`, runs the image `stackrox/kube-linter:v0.6.4`. [pre-commit](https://pre-commit.com/) passes file names to a hook by default. A chart template named as a file is parsed as plain YAML and dropped. A Service committed without its Deployment gets `dangling-service`.
 
-**CI.** Lint directories and charts, not changed files. `--fail-if-no-objects-found` fires only when nothing at all loaded: one valid object hides a dropped chart. With `-v`, each dropped chart or document is a warning on standard error. Run for this post on one broken chart and one clean manifest, this step exits 1:
+**CI.** Lint directories and charts, not changed files. `--fail-if-no-objects-found` fires only when nothing loaded: one valid object hides a dropped chart. With `-v`, each dropped chart or document is a warning on standard error. This step fails on such a warning:
 
 ```bash
 status=0
-kube-linter lint -v --fail-if-no-objects-found . 2> load.log || status=1
+kube-linter lint -v --fail-if-no-objects-found deploy/ 2> load.log || status=1
 cat load.log
 if grep -q 'failed to load object' load.log; then status=1; fi
 exit $status
 ```
+
+Name the directory that holds the manifests, not `.`. Any YAML file with no `kind`, `.kube-linter.yaml` included, is a load error and fails this step. `ignorePaths` skips the ones among the manifests.
 
 A chart that needs other values has to be rendered first and piped in ([`helm template`](https://helm.sh/docs/helm/helm_template/)):
 
@@ -304,7 +335,7 @@ helm template web ./chart -f values-prod.yaml |
   kube-linter lint --fail-if-no-objects-found -
 ```
 
-**The configuration that matters.** An unknown key under a check's `params` is an error, but one at the top level or under `checks` is ignored: `excludes` for `exclude` loads without a message. Validate the file against [`kube-lint-config.json`](https://github.com/stackrox/kube-linter/blob/v0.8.3/schemas/kube-lint-config.json).
+**The configuration that matters.** An unknown key at the top level or under `checks` is ignored: `excludes` for `exclude` loads without a message. Only under a check's `params` is it an error. Validate the file against [`kube-lint-config.json`](https://github.com/stackrox/kube-linter/blob/v0.8.3/schemas/kube-lint-config.json).
 
 **What it costs.** Triage. A finding has no severity, so each one fails the job until someone fixes the manifest, excludes the check or annotates the object.
 
@@ -329,7 +360,11 @@ kube-linter lint --format json <path> | jq -r '.Checks[].name'
   - No file in the directory ends in `.yaml` or `.yml`.
 - **The job passes with `No lint errors found!` and a chart was skipped** (run)
   - One valid object hides the warning. The CI step above catches it.
-  - `--fail-on-invalid-resource` turns a load error into a `failed-to-load-object` finding, and `v0.8.3` marks the flag deprecated. The `schema-validation` check it names instead only sees objects that loaded.
+  - `--fail-on-invalid-resource` turns a load error into a `failed-to-load-object` finding. `v0.8.3` marks the flag deprecated.
+  - The `schema-validation` check it names instead only sees objects that loaded.
+- **A custom resource passes the default checks** (run)
+  - It loads as an unstructured object, outside `DeploymentLike`.
+  - Write a [`cel-expression` check](#custom-checks-and-exceptions).
 - **`check "<name>" not found`** (run)
   - A name in `include` is not a check. A wrong name in `exclude` is accepted without a message.
 - **`dangling-service` on a Service that has a Deployment** (run)
@@ -337,14 +372,15 @@ kube-linter lint --format json <path> | jq -r '.Checks[].name'
   - Put both in one directory.
 - **A misspelled field is not a finding** (run)
   - The decoder dropped it.
-  - The `schema-validation` check, off by default, reports it. It fetches `master` schemas from `raw.githubusercontent.com`, not the cluster's version. A custom check on the `kubeconform` template sets `kubernetesVersion`.
+  - The `schema-validation` check, off by default, reports it. It fetches `master` schemas from `raw.githubusercontent.com`, not the cluster's version.
+  - A custom check on the `kubeconform` template can set `kubernetesVersion`.
 
 ## Where each reader goes next
 
 The next step depends on what the finding is for.
 
-- **Platform teams.** Run it on whole directories, fail the job on a load warning, and review the `exclude` list and the ignore annotations. Then enforce the rules that must hold at the API server: [Inside OPA Gatekeeper](/blog/inside-opa-gatekeeper/).
-- **CKS candidates.** Practice the loop on one manifest: run, read the check name, change the field, run again. Then do the same with the other tool the curriculum line names: [Inside Kubesec](/blog/inside-kubesec/).
+- **Platform teams.** Run it on whole directories, fail on a load warning, and review the `exclude` list and the ignore annotations. Then enforce the rules that must hold at the API server: [Inside OPA Gatekeeper](/blog/inside-opa-gatekeeper/).
+- **CKS candidates.** Practice the loop on one manifest: run, read the check name, change the field, run again. Then generate a software bill of materials (SBOM), from the same domain: [Inside bom](/blog/inside-bom/).
 - **Application teams.** Look the check up with `kube-linter checks list`, fix the field, and annotate only with a reason. Then scan the image the manifest names: [Inside Trivy](/blog/inside-trivy/).
 
 The names in this post were checked on 2026-12-28 against KubeLinter `v0.8.3` and the Helm `v3.20.0`, viper `v1.21.0` and kubeconform `v0.7.0` code it builds on. The other sources are the Kubernetes v1.37 documentation, the CKS curriculum v1.37 and the Linux Foundation's candidate pages. Nothing here was run on a Kubernetes cluster for this post. The `kube-linter` `0.8.3` release binary was run in a Linux container on files written for this post, and cosign `v3.1.7` verified it. If KubeLinter behaves differently from what is described, I'd like to hear about it in the KubeLinter Slack workspace linked from the project's [README](https://github.com/stackrox/kube-linter/blob/v0.8.3/README.md#community).

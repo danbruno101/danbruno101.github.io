@@ -20,15 +20,18 @@ Everything below was read from cosign `v3.1.7`, `policy-controller` `v0.15.1`, t
 
 ## Where the CKS puts it
 
-The [curriculum](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) puts signing in Supply Chain Security, which is 20% of the exam, in the line "Secure your supply chain (permitted registries, sign and validate artifacts, etc.)". Cluster Setup has a second line, "Verify platform binaries before deploying". Neither names cosign. The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no Sigstore entry, but it covers the kubernetes.io task [Verify Signed Kubernetes Artifacts](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/), which uses cosign and names `policy-controller`. The [candidate instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) list the tools pre-installed on the SSH hosts, and `cosign` is not among them. The task asks for "`cosign` v2.5.0 or later". v3 changed the defaults, so the release on a host decides which commands below behave as shown.
+The [curriculum](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) puts signing in Supply Chain Security, which is 20% of the exam, in the line "Secure your supply chain (permitted registries, sign and validate artifacts, etc.)". Cluster Setup has a second line, "Verify platform binaries before deploying". Neither names cosign. The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no Sigstore entry. It does cover the kubernetes.io task [Verify Signed Kubernetes Artifacts](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/), which uses cosign and names `policy-controller`. `cosign` is not among the tools the [candidate instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) list as pre-installed on the SSH hosts ([the overview](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) names them). The task asks for "`cosign` v2.5.0 or later", and v3 changed the defaults. The release on a host therefore decides which commands below behave as shown.
 
 ## Signing a file with a key, offline
 
 `cosign sign-blob` signs a file and writes the result to a local file. `cosign generate-key-pair` takes the password from `COSIGN_PASSWORD` and writes `cosign.key` (encrypted) and `cosign.pub`.
 
-At `v3.1.7` a key alone does not make signing offline. Run for this post with the network available, `sign-blob --key cosign.key` first fetched a signing config from `tuf-repo-cdn.sigstore.dev`. That host serves Sigstore's repository for The Update Framework (TUF), which distributes the service URLs and the trusted root: the certificates and keys a verifier relies on. The config names Rekor, the public transparency log, so cosign asked for consent: the entry is "stored in public transparency logs and cannot be removed later". With no answer it ended with `user declined the prompt` and wrote no signature.
+At `v3.1.7` a key alone does not make signing offline. With the network available, `sign-blob --key cosign.key` did two things first:
 
-A signing config with no Rekor URL uploads nothing ([`common.go`](https://github.com/sigstore/cosign/blob/v3.1.7/cmd/cosign/cli/signcommon/common.go)), and `cosign signing-config create` with no service flag writes one. The commands below ran in a network namespace with no interface up. In every output block of this post, long lines are folded at 88 columns and `...` marks a cut.
+- It fetched a signing config from `tuf-repo-cdn.sigstore.dev`. That host serves Sigstore's repository for The Update Framework (TUF). The repository distributes the service URLs and the trusted root: the certificates and keys a verifier relies on.
+- It asked for consent, because the config names Rekor, the public transparency log. The entry is "stored in public transparency logs and cannot be removed later". With no answer, cosign ended with `user declined the prompt` and wrote no signature.
+
+A signing config with no Rekor URL uploads nothing ([`common.go`](https://github.com/sigstore/cosign/blob/v3.1.7/cmd/cosign/cli/signcommon/common.go)). `cosign signing-config create` with no service flag writes one. The commands below ran in a network namespace with no interface up. In every output block of this post, long lines are folded at 88 columns and `...` marks a cut.
 
 ```text
 $ cosign signing-config create --out signing-config.json
@@ -68,21 +71,21 @@ auditability verification for the blob.
 Verified OK
 ```
 
-The result is a Sigstore bundle: one JSON file with the signature and what a verifier needs besides the file and the key. `hint` is the SHA-256 of the public key in DER form and `digest` is the SHA-256 of the file. A copy of the file with one added line failed with `invalid signature` and exit code 1.
+The result is a Sigstore bundle: one JSON file with the signature and what a verifier needs besides the file and the key. `hint` is the SHA-256 of the public key in DER form. `digest` is the SHA-256 of the file. A copy of the file with one added line failed with `invalid signature` and exit code 1.
 
-With a key, `--rekor-threshold=0` makes cosign skip the trusted root, so verification fetches nothing. It replaces the deprecated `--insecure-ignore-tlog`. Without it, and with the network available, the same command ended with `not enough verified log entries` and the count `0 < 1`: the default expects one log entry and this bundle has none. A bundle with a log entry or a certificate is verified offline with `--trusted-root <file>`.
+With a key, `--rekor-threshold=0` makes cosign skip the trusted root, so verification fetches nothing. It replaces the deprecated `--insecure-ignore-tlog`. Without it, and with the network available, the same command ended with `not enough verified log entries` and the count `0 < 1`. The default expects one log entry and this bundle has none. A bundle with a log entry or a certificate verifies offline with `--trusted-root <file>`.
 
 ## Signing an image, and where the signature goes
 
 `cosign sign` takes an image reference, signs its digest and stores the same kind of bundle in the registry. A tag is accepted with a warning: "The ability to refer to images by tag will be removed in a future release".
 
-![Where cosign sits. cosign sign pushes a bundle to the OCI registry that holds the image. cosign verify pulls the bundle. Above them are the Sigstore services: Fulcio, Rekor, a timestamp authority and a TUF repository. In the cluster, kube-apiserver sends workloads from labeled namespaces to policy-controller, which applies ClusterImagePolicy objects, fetches the TUF root at start and reads the .sig tag by default.](./images/cosign-where-it-sits.svg)
+![Where cosign sits. cosign sign pushes a bundle to the OCI registry that holds the image. cosign verify pulls the bundle. Above them are the Sigstore services: Fulcio, Rekor, a timestamp authority and a TUF repository. Signing gets a log entry there, and a certificate when keyless; verifying gets the trusted root. In the cluster, kube-apiserver sends pods and workloads from labeled namespaces to policy-controller, which applies ClusterImagePolicy objects, fetches the TUF root at start, resolves tags and reads the .sig tag by default.](./images/cosign-where-it-sits.svg)
 
 *cosign runs where images are built and checked. In the cluster, `policy-controller` does the checking.*
 
 [v3.0.0](https://github.com/sigstore/cosign/blob/v3.1.7/CHANGELOG.md) made the bundle the default and stores an image signature "as an OCI Image 1.1 referring artifact". A referrer is a manifest whose `subject` field names another manifest's digest, and a registry lists them at `/v2/<name>/referrers/<digest>` ([OCI specification](https://github.com/opencontainers/distribution-spec/blob/v1.1.0/spec.md)).
 
-The commands below were run for this post against a stub OCI registry written for it, on the loopback interface with no other network. `$R` is `localhost:5000/v2/app`, `$D` is the image's digest and `$IMG` is the image by that digest. `$B` is the one layer of the manifest that the referrers call lists.
+The commands below ran against a stub OCI registry written for this post, on the loopback interface with no other network. `$IMG` is the image by its digest, and `$D` is that digest. `$R` is `localhost:5000/v2/app`. `$B` is the one layer of the manifest that the referrers call lists.
 
 ```text
 $ cosign sign --key cosign.key --signing-config signing-config.json \
@@ -117,18 +120,20 @@ $ cosign verify --key cosign.pub --rekor-threshold=0 --allow-http-registry $IMG
   - The signatures were verified against the specified public key
 ```
 
-Signing adds no tag. The new manifest's layer is a bundle: the hint for the public key and a Dead Simple Signing Envelope (DSSE) with the signature and the payload above. The payload is an in-toto statement with an empty predicate. An attestation is a signed statement about an artifact, so a v3 signature is an attestation that claims nothing beyond the digest. That is why `cosign verify` with another key failed with `no matching attestations`.
+Signing adds no tag. The new manifest's layer is a bundle with the hint for the public key and a Dead Simple Signing Envelope (DSSE). The envelope holds the signature and the payload above, an in-toto statement with an empty predicate.
+
+An attestation is a signed statement about an artifact. A v3 signature is therefore an attestation that claims nothing beyond the digest. That is why `cosign verify` with another key failed with `no matching attestations`.
 
 A signature can be in two other places:
 
-- **The legacy tag.** Two deprecated flags select it, `--new-bundle-format=false` and `--use-signing-config=false`, and cosign refuses the first alone. Run against the stub, they wrote the tag `sha256-<digest>.sig` and no referrer. `--tlog-upload=false` kept that run off the public log. `policy-controller` reads this tag by default.
-- **The fallback tag.** Against the stub started without the referrers API, cosign wrote an image index at the tag `sha256-<digest>`, and `cosign verify` found the bundle through it.
+- **The legacy tag.** Two deprecated flags select it together, `--new-bundle-format=false` and `--use-signing-config=false`; cosign refuses the first alone. Against the stub, they wrote the tag `sha256-<digest>.sig` and no referrer. `policy-controller` reads this tag by default.
+- **The fallback tag.** Against the stub started without the referrers API, cosign wrote an image index at the tag `sha256-<digest>`. `cosign verify` found the bundle through it.
 
 ## Keyless signing
 
 With no `--key`, cosign signs with a key pair that exists for one signature.
 
-![Keyless signing in seven steps. cosign creates a key pair in memory, gets an identity token, and sends the token, the public key and a proof of possession to Fulcio. Fulcio returns a ten-minute certificate with the identity and its issuer. cosign signs and discards the private key. Rekor returns a log entry. cosign pushes a bundle with all three to the registry. A verifier later checks all three, and the identity and issuer.](./images/cosign-keyless-sequence.svg)
+![Keyless signing in seven steps. cosign creates a key pair in memory, gets an identity token, and sends the token, the public key and a proof of possession to Fulcio. Fulcio returns a ten-minute certificate with the identity and its issuer. cosign signs and discards the private key. The signature, certificate and digest go to Rekor, and a log entry comes back. cosign pushes a bundle with the signature, certificate and log entry to the registry. A verifier later checks all three, and the identity and issuer.](./images/cosign-keyless-sequence.svg)
 
 *Keyless signing replaces a stored key with an identity and a log entry.*
 
@@ -136,7 +141,7 @@ The steps are from the Sigstore documentation ([overview](https://docs.sigstore.
 
 The token comes from an interactive OpenID Connect flow, from `SIGSTORE_ID_TOKEN`, or from a provider named with `--oidc-provider`, such as `github-actions`. The `spiffe` provider asks the SPIFFE Workload API for a token, a JWT-SVID ([Inside SPIFFE and SPIRE](/blog/inside-spiffe-and-spire/)).
 
-Keyless signing was not run for this post, because it writes an identity to the public log. The certificate below ships next to `kubectl` v1.37.4; `base64 -d` and `openssl x509 -noout -text` printed it in a run for this post.
+Keyless signing was not run for this post, because it writes an identity to the public log. The certificate below ships next to `kubectl` v1.37.4. `base64 -d` and `openssl x509 -noout -text` printed it.
 
 ```text
 ...
@@ -153,28 +158,35 @@ Keyless signing was not run for this post, because it writes an identity to the 
 ...
 ```
 
-The subject is empty. The identity is the subject alternative name (SAN), and its issuer is in a Fulcio extension. `--certificate-identity` and `--certificate-oidc-issuer`, or their `-regexp` forms, are compared with those two values. Fulcio describes itself as "built to make short-lived certificates available to anyone", so a valid certificate alone proves little. `v3.1.7` refuses keyless verification without an expected identity.
+The subject is empty. The identity is the subject alternative name (SAN), and its issuer is in a Fulcio extension. `--certificate-identity` and `--certificate-oidc-issuer`, or their `-regexp` forms, are compared with those two values. Fulcio describes itself as "built to make short-lived certificates available to anyone", so a valid certificate alone proves little. Without an expected identity, `v3.1.7` refuses keyless verification:
+
+```text
+...
+Error: --certificate-identity or --certificate-identity-regexp is required for verificat
+ion in keyless mode
+...
+```
 
 ## Attestations
 
-`cosign attest` and `attest-blob` sign a statement that does claim something. They take a predicate file and a `--type`, put both in an in-toto statement about the digest, and sign it in the same bundle format. `--type` accepts ten names or a URI ([`predicate.go`](https://github.com/sigstore/cosign/blob/v3.1.7/cmd/cosign/cli/options/predicate.go)). A run for this post signed one statement per name with `attest-blob` and printed the `predicateType` of each:
+`cosign attest` and `attest-blob` sign a statement that does claim something. They take a predicate file and a `--type`, and put both in an in-toto statement about the digest. The signed statement is stored in the same bundle format.
+
+`--type` accepts ten names or a URI ([`predicate.go`](https://github.com/sigstore/cosign/blob/v3.1.7/cmd/cosign/cli/options/predicate.go)). One `attest-blob` run per name gave the `predicateType` each one writes. These six share one or are easy to confuse; the other four are `link`, `cyclonedx`, `vuln` and `openvex`:
 
 ```text
 custom            https://cosign.sigstore.dev/attestation/v1
 slsaprovenance    https://slsa.dev/provenance/v0.2
 slsaprovenance02  https://slsa.dev/provenance/v0.2
 slsaprovenance1   https://slsa.dev/provenance/v1
-link              https://in-toto.io/Link/v1
+...
 spdx              https://spdx.dev/Document
 spdxjson          https://spdx.dev/Document
-cyclonedx         https://cyclonedx.org/bom
-vuln              https://cosign.sigstore.dev/attestation/vuln/v1
-openvex           https://openvex.dev/ns
+...
 ```
 
-The default is `custom`, which wraps the file as a string in the predicate's `Data` field. A software bill of materials (SBOM) travels as `spdxjson` when it is the SPDX document that [Inside bom](/blog/inside-bom/) produces, and as `cyclonedx` when it is the CycloneDX one that [Inside Trivy](/blog/inside-trivy/) can write.
+The default is `custom`, which wraps the file as a string in the predicate's `Data` field. A software bill of materials (SBOM) takes the type of its format: `spdxjson` for the SPDX document that [Inside bom](/blog/inside-bom/) produces, `cyclonedx` for the CycloneDX document that [Inside Trivy](/blog/inside-trivy/) can write.
 
-`verify-attestation` and `verify-blob-attestation` check the signature as `verify` does, then filter by `--type`. With no match, `verify-attestation` fails with `none of the attestations matched` and lists the types it found. A passing check proves who signed the statement; `--policy` takes CUE or Rego files to judge its content.
+`verify-attestation` and `verify-blob-attestation` check the signature as `verify` does, then filter by `--type`. With no match, `verify-attestation` fails with `none of the attestations matched` and lists the types it found. A passing check proves who signed the statement. `--policy` takes CUE or Rego files to judge its content.
 
 ## Verifying what Kubernetes ships
 
@@ -188,7 +200,7 @@ cosign verify-blob "$BINARY" \
   --certificate-oidc-issuer https://accounts.google.com
 ```
 
-Run for this post on `kubectl` v1.37.4 for `linux/amd64`, downloaded from `dl.k8s.io` with its `.sig` and `.cert` files, it printed:
+On `kubectl` v1.37.4 for `linux/amd64`, downloaded from `dl.k8s.io` with its `.sig` and `.cert` files, it printed:
 
 ```text
 Flag --signature has been deprecated, please use --bundle to provide a signature
@@ -196,8 +208,6 @@ Flag --certificate has been deprecated, please use --bundle with --trusted-root 
 de the public certificate
 Verified OK
 ```
-
-With a different `--certificate-identity` the command fails with `none of the expected identities matched` and names the subject and issuer it found.
 
 For an image the page documents `cosign verify` with a second release identity:
 
@@ -207,7 +217,7 @@ cosign verify registry.k8s.io/kube-apiserver-amd64:v1.37.4 \
   --certificate-oidc-issuer https://accounts.google.com
 ```
 
-Run for this post on 2026-12-28, that command passed for `v1.37.0` and failed for `v1.37.4`:
+Run on 2026-12-28, that command passed for `v1.37.0` and failed for `v1.37.4`:
 
 ```text
 Error: no matching attestations: failed to verify certificate identity: no matching Cert
@@ -216,17 +226,23 @@ erviceaccount.com", got "promoter-summaries@k8s-releng-prod.iam.gserviceaccount.
 ...
 ```
 
-The page gives the cause: releases "published since v1.38.0-beta.0, including the patch releases of older minor versions" carry a signed build provenance, attached to each image as a referrer. It follows Supply-chain Levels for Software Artifacts (SLSA). `cosign tree` shows only the `sha256-<digest>.sig` tag on `v1.37.0`. `v1.37.4` has the tag and two referrers: the provenance, signed by `krel-staging`, and a verification summary, signed by `promoter-summaries`.
+The page explains the new referrers. Releases "published since v1.38.0-beta.0, including the patch releases of older minor versions" come with a signed build provenance, which the images carry as a referrer. It follows Supply-chain Levels for Software Artifacts (SLSA). `cosign tree` shows the difference:
+
+- **`v1.37.0`** has only the `sha256-<digest>.sig` tag.
+- **`v1.37.4`** has that tag and two referrers: the provenance, signed by `krel-staging`, and a verification summary, signed by `promoter-summaries`.
 
 At `v3.1.7`, `cosign verify` reads the `.sig` tag only when no referrer is a bundle ([`verify.go`](https://github.com/sigstore/cosign/blob/v3.1.7/cmd/cosign/cli/verify/verify.go)). Neither bundle is signed by `krel-trust`, so nothing matched, and the legacy signature was never read. The same happens to any image with another signer's bundle next to a legacy signature.
 
-Two commands passed for `v1.37.4`. One is the documented command with the deprecated `--new-bundle-format=false` added. The other is the page's `cosign verify-attestation` for the provenance, with `--type slsaprovenance1` and the `krel-staging` identity.
+Two commands passed for `v1.37.4`:
+
+- The documented command with the deprecated `--new-bundle-format=false` added.
+- The page's `cosign verify-attestation` for the provenance, with `--type slsaprovenance1` and the `krel-staging` identity.
 
 ## What `policy-controller` checks at admission
 
-cosign verifies when someone runs it. To verify before a pod is created, the kubernetes.io task points to `policy-controller`, an admission webhook that links the cosign library, `v3.0.5` at `v0.15.1` ([`go.mod`](https://github.com/sigstore/policy-controller/blob/v0.15.1/go.mod)). This section was read from source and documentation; none of it was run on a cluster. How `kube-apiserver` calls a webhook is in [Inside OPA Gatekeeper](/blog/inside-opa-gatekeeper/), and the built-in `ImagePolicyWebhook` plugin is in [What Kubernetes ships itself](/blog/kubernetes-security-tools-and-the-cks/#what-kubernetes-ships-itself).
+cosign verifies when someone runs it. To verify before a pod is created, the kubernetes.io task points to `policy-controller`, an admission webhook. Release `v0.15.1` links the cosign library at `v3.0.5` ([`go.mod`](https://github.com/sigstore/policy-controller/blob/v0.15.1/go.mod)). How `kube-apiserver` calls a webhook is in [Inside OPA Gatekeeper](/blog/inside-opa-gatekeeper/), and the built-in `ImagePolicyWebhook` plugin is in [What Kubernetes ships itself](/blog/kubernetes-security-tools-and-the-cks/#what-kubernetes-ships-itself).
 
-![What policy-controller decides for one pod. One: without the namespace label policy.sigstore.dev/include set to true, the pod is admitted unchecked. Two: the mutating webhook resolves each tag to a digest. Three: the validating webhook denies an image without one. Four: if no ClusterImagePolicy glob matches, no-match-policy applies, deny by default. Five: in each matching policy one authority has to pass, or the result is failed policy, a warning in mode warn. Six: the pod is admitted.](./images/cosign-admission-decision.svg)
+![What policy-controller decides for one pod. One: without the namespace label policy.sigstore.dev/include set to true, the pod is admitted unchecked. Two: the mutating webhook resolves each tag to a digest. Three: the validating webhook denies an image without one. Four: if no ClusterImagePolicy glob matches, no-match-policy applies: deny by default, or warn, or allow. Five: in each matching policy one authority has to pass, or the result is failed policy, a warning in mode warn. Six: the pod is admitted.](./images/cosign-admission-decision.svg)
 
 *One pod at `policy-controller` `v0.15.1`. The outcomes on the right are denials unless the box says otherwise.*
 
@@ -234,7 +250,7 @@ For workloads the release has a mutating and a validating webhook, both named `p
 
 The mutating webhook resolves each tag to a digest and writes the image back fully qualified: `nginx` becomes `index.docker.io/library/nginx:latest` followed by `@sha256:` and the digest. The validating webhook rejects an image that is still a tag with `must be an image digest`.
 
-What it requires of an image comes from `ClusterImagePolicy` objects. The one below was checked for this post against the release's `v1beta1` schema only.
+What it requires of an image comes from `ClusterImagePolicy` objects. The one below was checked against the release's `v1beta1` schema only.
 
 ```yaml
 apiVersion: policy.sigstore.dev/v1beta1
@@ -259,17 +275,26 @@ spec:
           predicateType: https://slsa.dev/provenance/v1
 ```
 
-`images[].glob` becomes a regular expression anchored at both ends, in which `*` stops at a `/` and `**` does not ([`glob.go`](https://github.com/sigstore/policy-controller/blob/v0.15.1/pkg/apis/glob/glob.go)). It is matched against the registry, the repository and the digest, without the tag, as in `registry.example.com/app/web@sha256:...`. A glob therefore has to end in a wildcard or name the digest, and a glob on a tag never matches. The one above matches repositories below `registry.example.com/app/` and not `registry.example.com/app` itself. The string for `nginx` begins `index.docker.io/library/nginx`. A bare `nginx*` does not match it, although the Sigstore documentation says a missing host is filled in.
+`images[].glob` becomes a regular expression anchored at both ends, in which `*` stops at a `/` and `**` does not ([`glob.go`](https://github.com/sigstore/policy-controller/blob/v0.15.1/pkg/apis/glob/glob.go)).
 
-An authority is exactly one of `key`, `keyless` or `static`. Authorities in one policy are alternatives, and when several policies match an image, every one has to pass. An authority with `attestations` verifies attestations of those predicate types in place of the image signature ([`validator.go`](https://github.com/sigstore/policy-controller/blob/v0.15.1/pkg/webhook/validator.go)), so requiring both takes two policies. `mode: warn` turns a policy's denial into a warning.
+- **What it is compared with.** The registry, the repository and the digest, without the tag: `registry.example.com/app/web@sha256:...`.
+- **How it has to end.** In a wildcard, or with the digest. A glob on a tag never matches.
+- **What the one above matches.** Repositories below `registry.example.com/app/`, and not `registry.example.com/app` itself.
+- **Docker Hub images.** The string for `nginx` begins `index.docker.io/library/nginx`. A bare `nginx*` does not match it, although the Sigstore documentation says a missing host is filled in.
 
-Two defaults decide most rejections. The first is `no-match-policy`, which defaults to `deny` ([`store.go`](https://github.com/sigstore/policy-controller/blob/v0.15.1/pkg/config/store.go)): labeling a namespace before policies cover all of its images, sidecars included, blocks the ones left out. The setting is a key of the ConfigMap `config-policy-controller`. As shipped, its only key is `_example`, a text block that contains `no-match-policy: warn`, and the webhook reads nothing inside it. The key belongs at the top level of `data` (`webhook.configData` in the chart), with `deny`, `warn` or `allow`.
+An authority is exactly one of `key`, `keyless` or `static`. Authorities in one policy are alternatives. When several policies match an image, every one has to pass. `mode: warn` turns a policy's denial into a warning.
 
-The second is `signatureFormat`, which defaults to `legacy`. An authority then reads only the legacy tags, and an image signed with cosign `v3.1.7` defaults has none. `signatureFormat: bundle` does not close the gap: the Sigstore documentation says "Currently only attestations, not plain signatures, are supported in the bundle format" ([policy-controller](https://docs.sigstore.dev/policy-controller/overview/)). For what cosign `v3.1.7` can write, that gives:
+An authority with `attestations` verifies attestations of those predicate types in place of the image signature ([`validator.go`](https://github.com/sigstore/policy-controller/blob/v0.15.1/pkg/webhook/validator.go)). Requiring both therefore takes two policies.
+
+Two defaults decide most rejections. The first is `no-match-policy`, which defaults to `deny` ([`store.go`](https://github.com/sigstore/policy-controller/blob/v0.15.1/pkg/config/store.go)). Labeling a namespace before policies cover all of its images, sidecars included, blocks the ones left out.
+
+The setting belongs at the top level of `data` in the ConfigMap `config-policy-controller` (`webhook.configData` in the chart), with `deny`, `warn` or `allow`. As shipped, the ConfigMap's only key is `_example`. That text block contains `no-match-policy: warn`, and the webhook reads nothing inside it.
+
+The second is `signatureFormat`, which defaults to `legacy`. An authority then reads only the legacy tags, and an image signed with cosign `v3.1.7` defaults has none. `signatureFormat: bundle` does not close the gap. The Sigstore documentation says "Currently only attestations, not plain signatures, are supported in the bundle format" ([policy-controller](https://docs.sigstore.dev/policy-controller/overview/)). For what cosign `v3.1.7` can write, that gives:
 
 - **A signature at the legacy tag** is read by a `key` or `keyless` authority that sets neither `signatureFormat` nor `attestations`.
-- **A keyless attestation in a bundle** is read by an authority like the one in the policy above.
-- **A plain signature in a bundle** is not read. A keyless authority with `signatureFormat: bundle` and no `attestations` fails with the first string below, from the library at `v3.0.5` ([`verify.go`](https://github.com/sigstore/cosign/blob/v3.0.5/pkg/cosign/verify.go)).
+- **A keyless attestation in a bundle** is read by an authority like the one above.
+- **A plain signature in a bundle** is not read. A keyless authority with `signatureFormat: bundle` and no `attestations` fails with the first string below. It comes from the library at `v3.0.5` ([`verify.go`](https://github.com/sigstore/cosign/blob/v3.0.5/pkg/cosign/verify.go)).
 - **A bundle signed with a key** is not read. A `key` authority with `signatureFormat: bundle` fails with the second string, from `validator.go`.
 
 ```text
@@ -277,7 +302,9 @@ bundle support for image signatures is not yet implemented
 when using the new bundle format, the authority must be keyless
 ```
 
-Both strings arrive in the details of a `failed policy: <name>` denial. A pipeline that signs with a key therefore needs the legacy tag. The policy gets an authority with `key` alone: a `secretRef` to a Secret in `cosign-system`, inline `data` or `kms`. The signature comes from the flags of the legacy run above:
+Both strings arrive in the details of a `failed policy: <name>` denial.
+
+A pipeline that signs with a key therefore needs the legacy tag. The policy gets an authority with `key` alone, which takes a `secretRef` to a Secret in `cosign-system`, inline `data` or `kms`. The signature comes from the flags of the legacy run above:
 
 ```bash
 cosign sign --key cosign.key --new-bundle-format=false \
@@ -294,23 +321,25 @@ The v3 defaults left a large share of the command line deprecated.
 
 *More than a third of the flags on the signing and verifying commands are deprecated.*
 
-For this post, each flag name registered in the source was tried on each command of the `v3.1.7` binary. The sums count a flag once per command and leave out the four that every command inherits. The deprecated ones used in this post still worked and printed a notice.
+The deprecated ones include `--new-bundle-format`, `--use-signing-config`, `--tlog-upload`, `--rekor-url`, `--fulcio-url`, `--insecure-ignore-tlog` and `--offline`. Those used in this post still worked and printed a notice. `--output-signature` and `--output-certificate` are different: with the new bundle format, cosign warns that they "will be ignored" ([`common.go`](https://github.com/sigstore/cosign/blob/v3.1.7/cmd/cosign/cli/signcommon/common.go)).
+
+For the counts, each flag name registered in the source was tried on each command of the `v3.1.7` binary.
 
 ## In production
 
 `policy-controller` can be installed from the YAML the project builds from `config/` or from a Helm chart, and the two do not set the same values.
 
-**How it is installed.** cosign is one binary from the GitHub release assets, or the image `ghcr.io/sigstore/cosign/cosign` ([README](https://github.com/sigstore/cosign/blob/v3.1.7/README.md)). The documentation installs `policy-controller` with the chart `sigstore/policy-controller` in the namespace `cosign-system` ([installation](https://docs.sigstore.dev/policy-controller/installation/)). The newest chart on 2026-12-28 was `policy-controller-0.10.8`, with `appVersion: 0.13.1`, two minor releases behind `v0.15.1`. The support table in the `v0.15.1` README ends at Kubernetes 1.29.
+**How it is installed.** cosign is one binary from the GitHub release assets, or the image `ghcr.io/sigstore/cosign/cosign` ([README](https://github.com/sigstore/cosign/blob/v3.1.7/README.md)). The documentation installs `policy-controller` with the chart `sigstore/policy-controller` in the namespace `cosign-system` ([installation](https://docs.sigstore.dev/policy-controller/installation/)). The newest chart on 2026-12-28 was `policy-controller-0.10.8`. Its `appVersion` is `0.13.1`, two minor releases behind `v0.15.1`. The support table in the `v0.15.1` README ends at Kubernetes 1.29.
 
 **Where the key is.** `--key` takes a file, `env://`, `k8s://<namespace>/<secret>`, `gitlab://`, a `pkcs11:` URI, or a KMS reference such as `awskms://`, `gcpkms://`, `azurekms://` or `hashivault://` ([`cosign sign`](https://github.com/sigstore/cosign/blob/v3.1.7/doc/cosign_sign.md), [`keys.go`](https://github.com/sigstore/cosign/blob/v3.1.7/pkg/signature/keys.go)). Keyless signing removes the key and makes the CI job depend on its identity provider, Fulcio and Rekor.
 
-**What the registry has to do.** A bundle is a manifest of its own, which a tool that copies only the image leaves behind. `cosign copy` is deprecated at `v3.1.7`; its notice names `oras copy -r`, which "will copy images and referring artifacts".
+**What the registry has to do.** A bundle is a manifest of its own. A tool that copies only the image leaves it behind. `cosign copy` is deprecated at `v3.1.7`, and its notice names `oras copy -r`, which "will copy images and referring artifacts".
 
-**What it costs.** With default settings every signature is a request to the TUF repository and an entry in the public Rekor. At admission a workload in a labeled namespace waits for the registry lookups. `failurePolicy` is `Fail` and there is one replica, in the YAML and in the chart, so creates and updates there are refused while that pod does not answer.
+**What it costs.** With default settings every signature is a request to the TUF repository and an entry in the public Rekor. At admission a workload in a labeled namespace waits for the registry lookups. In the YAML and in the chart, `failurePolicy` is `Fail` and there is one replica. Creates and updates in those namespaces are refused while that pod does not answer.
 
-The pod needs the network to start. It fetches TUF metadata from `--tuf-mirror`, by default the public Sigstore one, and panics when it cannot, unless `--disable-tuf` is set ([`main.go`](https://github.com/sigstore/policy-controller/blob/v0.15.1/cmd/webhook/main.go)). The YAML sets `timeoutSeconds: 25`; the chart sets none, which leaves the API server's default of 10. The chart requests `100m` of CPU and `128Mi` of memory, with limits of `200m` and `512Mi`.
+The pod needs the network to start. It fetches TUF metadata from `--tuf-mirror`, by default the public Sigstore one. It panics when it cannot, unless `--disable-tuf` is set ([`main.go`](https://github.com/sigstore/policy-controller/blob/v0.15.1/cmd/webhook/main.go)). The YAML sets `timeoutSeconds: 25`; the chart sets none, which leaves the API server's default of 10. The chart requests `100m` of CPU and `128Mi` of memory, with limits of `200m` and `512Mi`.
 
-**What it cannot do.** A signature says who signed a digest. It says nothing about what is inside; [Inside Trivy](/blog/inside-trivy/) covers that check. `policy-controller` acts on create and update, so pods that already run are not checked again, and what a running container does is left to [Inside Falco](/blog/inside-falco/). A verification with `--rekor-threshold=0` trusts the key alone and gives up the log.
+**What it cannot do.** A signature says who signed a digest. It says nothing about what is inside, which is the subject of [Inside Trivy](/blog/inside-trivy/). `policy-controller` acts on create and update, so pods that already run are not checked again. What a running container does is left to [Inside Falco](/blog/inside-falco/). A verification with `--rekor-threshold=0` trusts the key alone and gives up the log.
 
 ## When it does not work
 
@@ -324,8 +353,10 @@ cosign tree <image>
 kubectl label namespace <namespace> policy.sigstore.dev/include=true
 kubectl get namespaces -l policy.sigstore.dev/include=true
 
-# The webhook's log: Helm install, then release YAML
+# The webhook's log, Helm install
 kubectl logs -n cosign-system deployment/policy-controller-webhook
+
+# The webhook's log, release YAML
 kubectl logs -n cosign-system deployment/webhook
 
 # Settings, policies in use, one policy's conditions
@@ -337,10 +368,15 @@ kubectl get clusterimagepolicy <name> -o yaml
 - **`cosign verify` ends with `no signatures found`.**
   - Nothing is attached in any layout. The exit code was 10 (run), the one [`cosign_exit_codes.md`](https://github.com/sigstore/cosign/blob/v3.1.7/doc/cosign_exit_codes.md) gives for "no signature".
 - **`cosign verify` ends with `no matching attestations`.**
-  - With a bundle this is the wrong-key and wrong-identity error. The exit code was 1 (run), not the 12 that page gives for "no matching signature". Only the legacy path of `verify.go` sets those codes, so a script that branches on 12 breaks with v3 defaults.
-  - The image has referrers that are not its signature, as `kube-apiserver` v1.37.4 does (run). `cosign tree` lists them; `--new-bundle-format=false` reads the `.sig` tag.
+  - With a bundle this is the wrong-key and wrong-identity error.
+  - The exit code was 1 (run), not the 12 that page gives for "no matching signature". Only the legacy path of `verify.go` sets those codes, so a script that branches on 12 breaks with v3 defaults.
+  - The image has referrers that are not its signature, as `kube-apiserver` v1.37.4 does (run). `cosign tree` lists them. `--new-bundle-format=false` reads the `.sig` tag.
+- **`cosign verify-blob` ends with `none of the expected identities matched`** (run).
+  - The line ends with the subject and issuer in the certificate. Compare them with `--certificate-identity` and `--certificate-oidc-issuer`.
+- **Verification ends with `not enough verified log entries`, and `0 < 1`** (run).
+  - The bundle has no Rekor entry. If it was signed with a signing config that names no log, verify with the key and `--rekor-threshold=0`.
 - **Signing in CI ends with `user declined the prompt`** (run).
-  - `--yes` publishes the entry; a signing config without a log does not.
+  - The signing config names the public Rekor, and nothing answered the consent prompt. `--yes` publishes the entry. A signing config without a log does not.
 - **A workload is rejected with `must be an image digest`.**
   - The mutating webhook could not resolve the tag, which it logs at debug level only. Check the tag, and the webhook pod's access to the registry.
 - **A workload is rejected with `no matching policies`.**
@@ -356,7 +392,7 @@ kubectl get clusterimagepolicy <name> -o yaml
 The next step depends on the reader's side of the signature.
 
 - **Platform teams.** Write the policies and set `no-match-policy` before labeling a namespace, then read how the API server treats a webhook that does not answer: [Inside OPA Gatekeeper](/blog/inside-opa-gatekeeper/).
-- **CKS candidates.** Practice `cosign verify-blob` and `cosign verify` on a release with the kubernetes.io task open. Then produce the SBOM an attestation can carry: [Inside bom](/blog/inside-bom/).
-- **Application teams.** Sign by digest in the pipeline and ask which layout the cluster's policy reads. Then see what watches running pods: [Inside Falco](/blog/inside-falco/).
+- **CKS candidates.** Practice `cosign verify-blob` and `cosign verify` on a release with the kubernetes.io task open. Then read how Falco rules are written: [Inside Falco](/blog/inside-falco/#the-rule-language).
+- **Application teams.** Sign by digest in the pipeline and ask which layout the cluster's policy reads. Then see what watches running pods: [Inside Falco](/blog/inside-falco/#from-a-syscall-to-an-alert).
 
 The names in this post were checked against cosign `v3.1.7` and `v3.0.5`, `policy-controller` `v0.15.1`, the chart `policy-controller-0.10.8`, the OCI distribution specification v1.1.0, the Kubernetes v1.37 documentation, the CKS curriculum v1.37 and docs.sigstore.dev on 2026-12-28. Nothing here was run on a Kubernetes cluster for this post. The `v3.1.7` release binary was run in a Linux container: offline with a generated key pair against local files and a stub registry, and with the network to verify `kubectl` and two `kube-apiserver` images. Nothing was written to the public transparency log. If cosign behaves differently from what is described, I'd like to hear about it in the [Sigstore Slack](https://sigstore.slack.com) workspace.

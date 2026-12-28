@@ -6,7 +6,7 @@ series: "Kubernetes security tools and the CKS"
 seriesOrder: 8
 ---
 
-A pod starts with an image from a registry that the cluster's policy does not allow. The constraint exists, and its action is `deny`. For a few seconds no Gatekeeper pod answered, the webhook that carries the policy is registered with `failurePolicy: Ignore`, and `kube-apiserver` admitted the request. The user gets no error. The trace is on the API server: the counter `apiserver_admission_webhook_fail_open_count` and a log line, put together here from the API server's format strings and wrapped:
+A pod starts with an image from a registry that the cluster's policy does not allow. The constraint exists, and its action is `deny`. For a few seconds no Gatekeeper pod answered. The webhook that carries the policy is registered with `failurePolicy: Ignore`, so `kube-apiserver` admitted the request. The user gets no error. The trace is on the API server: the counter `apiserver_admission_webhook_fail_open_count` and this log line, put together from the API server's format strings and wrapped:
 
 ```text
 Failed calling webhook, failing open validation.gatekeeper.sh: failed calling
@@ -19,9 +19,11 @@ When Gatekeeper answers, the same request is refused, with the constraint's name
 admission webhook "validation.gatekeeper.sh" denied the request: [<constraint>] <msg>
 ```
 
-OPA Gatekeeper is an admission webhook for Kubernetes with a policy engine inside. A `ConstraintTemplate` holds a policy's logic, in Rego or in the Common Expression Language (CEL), a constraint applies it to a set of objects, and an audit loop evaluates the objects already in the cluster. For a policy in Rego, such as the library's registry template `k8sallowedrepos`, the webhook is Gatekeeper's only check at admission, and the failure above lets the pod in. From a CEL source Gatekeeper also generates a `ValidatingAdmissionPolicy`, which the API server enforces itself.
+OPA Gatekeeper is an admission webhook for Kubernetes with a policy engine inside. A `ConstraintTemplate` holds a policy's logic, in Rego or in the Common Expression Language (CEL). A constraint applies that logic to a set of objects. An audit loop evaluates the objects already in the cluster.
 
-The O'Reilly CKS study guide covers OPA Gatekeeper. The curriculum of the Certified Kubernetes Security Specialist (CKS) exam does not name it. [The overview](/blog/kubernetes-security-tools-and-the-cks/) places it as the one tool of this series in the admission chain. This post follows one request from the API server to Gatekeeper and back, for three readers:
+The language decides who enforces the policy at admission. For a policy in Rego, such as the library's registry template `k8sallowedrepos`, the webhook is Gatekeeper's only check, and the failure above lets the pod in. From a CEL source Gatekeeper also generates a `ValidatingAdmissionPolicy`, which the API server enforces itself.
+
+The O'Reilly CKS study guide covers OPA Gatekeeper. The curriculum of the Certified Kubernetes Security Specialist (CKS) exam does not name it. [The overview](/blog/kubernetes-security-tools-and-the-cks/) places it at admission, as the general policy engine of the series. The other webhook there is the Sigstore `policy-controller` ([Inside cosign](/blog/inside-cosign/)). This post follows one request from the API server to Gatekeeper and back, for three readers:
 
 - **Platform teams** who put this webhook in front of every write and have to choose between failing open and failing closed.
 - **CKS candidates** who have to read a `ConstraintTemplate` and a constraint and say why a request was refused.
@@ -31,7 +33,7 @@ Everything below was read from Gatekeeper `v3.24.0`, the OPA `v1.23.0` it links,
 
 ## Where the CKS puts it
 
-Admission policy falls in the domain Minimize Microservice Vulnerabilities, which is 20% of the exam. Its first line reads "Use appropriate pod security standards", and the built-in Pod Security Admission answers it. The word "admission" does not appear in the [curriculum](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) v1.37. OPA was named as an example until v1.24 ([What is not in the curriculum](/blog/kubernetes-security-tools-and-the-cks/#what-is-not-in-the-curriculum)). The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no entry for Gatekeeper or OPA, and the [candidate instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) mention neither. Under `kubernetes.io/docs/`, [Dynamic Admission Control](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/) covers the webhook mechanism that the next section describes.
+Admission policy falls in the domain Minimize Microservice Vulnerabilities, which is 20% of the exam. Its first line reads "Use appropriate pod security standards", and the built-in Pod Security Admission answers it. The word "admission" does not appear in the [curriculum](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) v1.37. OPA was named as an example until v1.24 ([What is not in the curriculum](/blog/kubernetes-security-tools-and-the-cks/#what-is-not-in-the-curriculum)). The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no entry for Gatekeeper or OPA. Under `kubernetes.io/docs/`, [Dynamic Admission Control](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/) covers the webhook mechanism.
 
 ## How the API server calls a webhook
 
@@ -51,10 +53,11 @@ A `MutatingWebhookConfiguration` or a `ValidatingWebhookConfiguration` registers
 
 - **`rules`** match on `operations`, `apiGroups`, `apiVersions`, `resources` and `scope`. The resource `"*"` matches all resources "but not subresources".
 - **`namespaceSelector` and `objectSelector`** filter on the labels of the namespace or of the object. A `namespaceSelector` never skips a cluster-scoped object other than a Namespace.
+- **`matchConditions`** are CEL expressions that all have to be true.
 - **`timeoutSeconds`** is between 1 and 30 and defaults to 10.
 - **`failurePolicy`** is `Fail` or `Ignore` and defaults to `Fail`.
 
-The call is a POST with an `AdmissionReview` object of `admission.k8s.io/v1` as JSON. Its `request` carries a `uid`, the `operation`, the caller's `userInfo`, the `object` and, for an update, the `oldObject`. The webhook answers with the same kind: `response.uid`, `response.allowed` and, for a refusal, a `status` with a `code` and a `message`. The API server puts `admission webhook "<name>" denied the request:` in front of that message ([`statuserror.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.4/staging/src/k8s.io/apiserver/pkg/admission/plugin/webhook/errors/statuserror.go)).
+The call is a POST with an `AdmissionReview` object of `admission.k8s.io/v1` as JSON. Its `request` carries a `uid`, the `operation`, the caller's `userInfo`, the `object` and, for an update, the `oldObject`. The webhook answers with the same kind. Its `response` has to carry `uid` and `allowed`, and a refusal can add a `status` with a `code` and a `message`. The API server puts `admission webhook "<name>" denied the request:` in front of that message ([`statuserror.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.4/staging/src/k8s.io/apiserver/pkg/admission/plugin/webhook/errors/statuserror.go)).
 
 `failurePolicy` covers errors in calling the webhook: a network error, a timeout, a non-2xx status, a malformed response. With `Ignore` the request continues. With `Fail` it is rejected. An answer is never a failure: "An explicit rejection, correctly transmitted, always denies the API request, regardless of the `failurePolicy` setting".
 
@@ -66,8 +69,6 @@ The call is a POST with an `AdmissionReview` object of `admission.k8s.io/v1` as 
 - **`validation.gatekeeper.sh`**, in `gatekeeper-validating-webhook-configuration`: path `/v1/admit`, `failurePolicy: Ignore`, `timeoutSeconds: 3`.
 - **`check-ignore-label.gatekeeper.sh`**, in the same configuration: path `/v1/admitlabel`, `failurePolicy: Fail`, `timeoutSeconds: 3`, for `namespaces` only.
 
-Two Deployments run in `gatekeeper-system`. `gatekeeper-controller-manager` has three replicas with `--operation=webhook` and `--operation=mutation-webhook`. `gatekeeper-audit` has one replica with the operations `audit`, `status`, `mutation-status` and `generate`. The last one "should be run as a singleton" ([operations](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/website/docs/operations.md)). While that pod is down the webhooks keep enforcing what they have loaded. A new template gets no constraint kind, no policy or binding is generated, and `status.byPod` on templates and constraints is no longer refreshed.
-
 The first two webhooks match `CREATE` and `UPDATE` on every resource of every API group. Their rules add 18 named subresources, such as `pods/ephemeralcontainers` and `deployments/scale`. `DELETE` and `CONNECT` are not in the rules, so no constraint sees a deletion or a `kubectl exec` until the operation is added.
 
 Their `namespaceSelector` leaves out two sets of namespaces, and the API server never calls Gatekeeper for them:
@@ -75,11 +76,26 @@ Their `namespaceSelector` leaves out two sets of namespaces, and the API server 
 - **`gatekeeper-system`**, by the label `kubernetes.io/metadata.name`.
 - **Any namespace with the label key `admission.gatekeeper.sh/ignore`.**
 
-The third webhook guards that label. It refuses the label on any namespace that no `--exempt-namespace` flag covers, and the manifest passes that flag once, for `gatekeeper-system`. Without the check, permission to label a namespace would be permission to switch policy off in it, which is why this webhook is `Fail`. The `Config` resource can exclude namespaces too, but Gatekeeper decides that itself, so the API server still calls the webhook ([exempting namespaces](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/website/docs/exempt-namespaces.md)).
+The third webhook guards that label. It refuses the label on any namespace that no `--exempt-namespace` flag covers. The manifest passes that flag once, for `gatekeeper-system`. Without the check, permission to label a namespace would be permission to switch policy off in it, which is why this webhook is `Fail`.
 
-So Gatekeeper fails open by default: "when the webhook is down, or otherwise unreachable, constraints will not be enforced" ([failing closed](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/website/docs/failing-closed.md)). That holds in full only for a Rego template. A CEL source is also enforced by a generated policy that calls no webhook ([CEL, and the policies Gatekeeper generates](#cel-and-the-policies-gatekeeper-generates)).
+The `Config` resource can exclude namespaces too. Gatekeeper decides that itself, so the API server still calls the webhook ([exempting namespaces](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/website/docs/exempt-namespaces.md)).
 
-`Ignore` covers only a call that fails. An error inside Gatekeeper is an answer: the validating handler returns `admission.Errored` with code 500 ([`policy.go`](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/pkg/webhook/policy.go)), which is `allowed: false`, and the request is refused under either policy. It does so when it cannot read the request's Namespace, when an `ExpansionTemplate` or the review fails, or when the request's context ends while it waits for a serving slot. The mutating handler also answers its own errors with code 500, so `mutation.gatekeeper.sh` can refuse a request although it is `Ignore`.
+So Gatekeeper fails open by default: "when the webhook is down, or otherwise unreachable, constraints will not be enforced" ([failing closed](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/website/docs/failing-closed.md)). For a Rego template the webhook is the only enforcement. A CEL source is also enforced by a policy that calls no webhook ([The generated policy](#the-generated-policy)).
+
+`Ignore` covers only a call that fails. An error inside Gatekeeper is an answer. The validating handler returns `admission.Errored` with code 500 ([`policy.go`](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/pkg/webhook/policy.go)). That is `allowed: false`, and the request is refused under either policy. These errors lead there:
+
+- Gatekeeper cannot read the request's Namespace.
+- An `ExpansionTemplate` fails.
+- The review itself fails.
+
+The mutating handler also answers its own errors with code 500, so `mutation.gatekeeper.sh` can refuse a request although it is `Ignore`.
+
+Two Deployments run in `gatekeeper-system`:
+
+- **`gatekeeper-controller-manager`** has three replicas with `--operation=webhook` and `--operation=mutation-webhook`.
+- **`gatekeeper-audit`** has one replica with the operations `audit`, `status`, `mutation-status` and `generate`. The last one "should be run as a singleton" ([operations](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/website/docs/operations.md)).
+
+While the audit pod is down, the webhooks keep enforcing what they have loaded. A new template gets no constraint kind, and no policy or binding is generated. `status.byPod` on templates and constraints is no longer refreshed.
 
 ## Templates and constraints
 
@@ -144,7 +160,7 @@ spec:
 - **`enforcementAction`** defaults to `deny`.
   - `warn` admits the request and returns the message as a warning.
   - `dryrun` admits it and returns nothing.
-  - `scoped` reads `scopedEnforcementActions`, which sets an action per enforcement point, a place where a constraint is evaluated: `validation.gatekeeper.sh`, `audit.gatekeeper.sh`, `gator.gatekeeper.sh` and `vap.k8s.io`.
+  - `scoped` reads `scopedEnforcementActions`, which sets an action per enforcement point. Those are the places where a constraint is evaluated: `validation.gatekeeper.sh`, `audit.gatekeeper.sh`, `gator.gatekeeper.sh` and `vap.k8s.io`.
 
 For a refusal, Gatekeeper joins one line per violated `deny` constraint, each built as `[<constraint name>] <msg>`.
 
@@ -154,7 +170,7 @@ For a refusal, Gatekeeper joins one line per violated `deny` constraint, each bu
 
 ## Rego, and what OPA does here
 
-Open Policy Agent (OPA) is a general-purpose policy engine, and Rego is its language. Gatekeeper runs no OPA server. It links OPA as a Go library ([`go.mod`](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/go.mod)) through the constraint framework, and the manifest starts it with `--disable-opa-builtin={http.send}`, so a template cannot call `http.send`. Outbound calls go through an external data `Provider` and the `external_data` built-in.
+Open Policy Agent (OPA) is a general-purpose policy engine, and Rego is its language. Gatekeeper runs no OPA server. It links OPA as a Go library ([`go.mod`](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/go.mod)) through the constraint framework. The manifest starts Gatekeeper with `--disable-opa-builtin={http.send}`, so a template cannot call `http.send`. Outbound calls go through an external data `Provider` and the `external_data` built-in.
 
 This is the Rego rule of the template above, with its last statement wrapped:
 
@@ -177,31 +193,28 @@ violation[{"msg": msg, "details": {}}] {
 - **Every statement of the body has to hold.** `c := input_containers[_]` tries each container in turn, and `input_containers` is a helper rule over `containers`, `initContainers` and `ephemeralContainers`.
 - **A missing field is undefined, not an error.** OPA's [documentation](https://github.com/open-policy-agent/opa/blob/v1.23.3/docs/docs/policy-language.md) says "Expressions that refer to undefined values are also undefined". A container without `securityContext` makes `c.securityContext.privileged` undefined, and the rule yields nothing for it. In a rule that should fire because a field is missing, the same behavior gives a policy that never fires.
 
-Two syntaxes exist. The `rego` field, and a `Rego` source without a version, are parsed as Rego v0. The v1 syntax (`violation contains ... if`) is accepted only in `code`, with `version: "v1"` in the source ([constraint templates](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/website/docs/constrainttemplates.md)). OPA's own CLI defaults to v1. Run for this post on the v0 rule of Gatekeeper's `demo/basic` template, `opa eval` at `1.23.3` stopped with `` `if` keyword is required before rule body `` and evaluated it with `--v0-compatible`.
+Two syntaxes exist. The `rego` field, and a `Rego` source without a version, are parsed as Rego v0. The v1 syntax (`violation contains ... if`) is accepted only in `code`, with `version: "v1"` in the source ([constraint templates](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/website/docs/constrainttemplates.md)). OPA's own CLI defaults to v1. On the v0 rule of Gatekeeper's `demo/basic` template, `opa eval` at `1.23.3` stopped with `` `if` keyword is required before rule body ``. With `--v0-compatible` it evaluated the rule.
 
 ## CEL, and the policies Gatekeeper generates
 
 The template above has a second engine. `K8sNativeValidation` holds `variables` and `validations` in CEL, as a `ValidatingAdmissionPolicy` does. Its status at `v3.24.0`:
 
 - **CEL in a template is stable** since v3.18, and `--enable-k8s-native-validation` defaults to `true`.
-- **One engine runs per template.** `K8sNativeValidation` "has higher priority than the `Rego` engine with no fallback mechanism". The older `rego` field takes precedence over a Rego entry in `code`. In the library, all 49 templates have Rego and 16 also carry CEL.
-- **Gatekeeper does not catch a CEL error when it loads the template**, as it does a Rego error ([`driver.go`](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/pkg/drivers/k8scel/driver.go)). In the webhook, an expression that does not compile makes every matched object a violation, unless the source sets `failurePolicy: Ignore`.
+- **One engine runs per template.** `K8sNativeValidation` "has higher priority than the `Rego` engine with no fallback mechanism". The older `rego` field takes precedence over a Rego entry in `code`.
+- **A CEL error is not caught when the template loads**, unlike a Rego error ([`driver.go`](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/pkg/drivers/k8scel/driver.go)). In the webhook, a CEL expression that does not compile makes every matched object a violation, unless the source sets `failurePolicy: Ignore`.
 - **Generating `ValidatingAdmissionPolicy` objects is beta and on by default.** `--default-create-vap-for-templates` and `--default-create-vap-binding-for-constraints` both default to `true` ([`constraint_controller.go`](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/pkg/controller/constraint/constraint_controller.go)).
 
-![Stacked bars of the 49 templates in gatekeeper-library. library/general has 30: 29 with Rego only and 1 that also carries CEL. library/pod-security-policy has 19: 4 with Rego only and 15 that also carry CEL.](./images/gatekeeper-library-templates.svg)
+The wording of a refusal shows which engine ran; [gator, without a cluster](#gator-without-a-cluster) has both.
 
-*Counted for this post from the `template.yaml` files of the library at commit `b6285b3`.*
+In the library, all 49 templates have Rego and 16 also carry CEL:
 
-The audit pod writes the policies and bindings, because it has the `generate` operation. For a template with a CEL source it works in this order:
+![Stacked bars of the 49 templates in gatekeeper-library. library/general has 30: 29 with Rego only and 1 that also carries CEL. library/pod-security-policy has 19: 4 with Rego only and 15 that also carry CEL. Where both exist, CEL is the engine that runs.](./images/gatekeeper-library-templates.svg)
 
-1. It creates the constraint CRD.
-2. It annotates the template with a time 30 seconds ahead (`--default-wait-for-vapb-generation`).
-3. It creates the policy `gatekeeper-<template>`.
-4. For each constraint it waits until that time, "to make sure api-server has cached constraint CRD". Then it creates the binding `gatekeeper-<kind>-<constraint>`, with the kind in lower case and a `paramRef` that names the constraint.
+*Counted from the `template.yaml` files of the library at commit `b6285b3`.*
 
-The constraint's `status.byPod[].enforcementPointsStatus` has an entry for `vap.k8s.io`, which reads `waiting` and then `generated`. A failure to create the binding is in `status.byPod[].errors`. For a Rego-only template the entry reads `error`, and the webhook still enforces the constraint.
+## The generated policy
 
-From then on the constraint is enforced twice. The API server evaluates the policy itself, one step before the validating webhooks, and the chain stops at the first refusal. The webhook does not skip a constraint that has a binding, so it alone enforces during the 30 seconds and whenever generation fails.
+A constraint whose template has a CEL source is enforced twice. The API server evaluates the generated policy itself, one step before the validating webhooks, and the chain stops at the first refusal. On a default install on Kubernetes v1.30 or later, that policy refuses a privileged pod before any validating webhook is called, and without a Gatekeeper pod.
 
 A client reads the policy's refusal in this form, put together from the API server's format strings ([`dispatcher.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.4/staging/src/k8s.io/apiserver/pkg/admission/plugin/policy/validating/dispatcher.go)) and wrapped:
 
@@ -210,10 +223,32 @@ pods "<name>" is forbidden: ValidatingAdmissionPolicy 'gatekeeper-<template>'
 with binding 'gatekeeper-<kind>-<constraint>' denied request: <message>
 ```
 
-Its code is 422, where the webhook's refusal has 403. On a default install on Kubernetes v1.30 or later, the generated policy refuses a privileged pod before any validating webhook is called, and without waiting for a Gatekeeper pod. Two things bound it:
+Its code is 422, where the webhook's refusal has 403.
 
-- **Its scope is the webhook's.** It inherits the webhook's `namespaceSelector` and the `Config` exclusions. A template with Rego only stays in the webhook, and so does a CEL template with `generateVAP: false` in its source.
-- **Its `failurePolicy` is its own.** It is `Fail` unless the CEL source's `failurePolicy` or a Gatekeeper flag says otherwise. The policy needs no Gatekeeper pod, but it needs the constraint: "When the Kubernetes API server cannot resolve the Constraint resource referenced by a generated VAP's `paramKind`, `failurePolicy: Fail` rejects matching requests" ([Validating Admission Policy](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/website/docs/validating-admission-policy.md)).
+The audit pod writes the policies and bindings, because it has the `generate` operation. For a template with a CEL source it works in this order:
+
+1. It creates the constraint CRD.
+2. It annotates the template with a time 30 seconds ahead (`--default-wait-for-vapb-generation`).
+3. It creates the policy `gatekeeper-<template>`.
+4. For each constraint it waits until that time, "to make sure api-server has cached constraint CRD".
+5. It creates the binding `gatekeeper-<kind>-<constraint>`, with the kind in lower case and a `paramRef` that names the constraint.
+
+The webhook does not skip a constraint that has a binding. It alone enforces during the 30 seconds and whenever generation fails.
+
+In the constraint, `status.byPod[].enforcementPointsStatus` has an entry for `vap.k8s.io`:
+
+- `waiting`, then `generated`, for a template with a CEL source.
+- `error` for a Rego-only template. The webhook still enforces the constraint.
+
+A failure to create the binding is in `status.byPod[].errors`.
+
+Three things bound the generated policy:
+
+- **Not every template gets one.** A template with Rego only stays in the webhook, and so does a CEL template with `generateVAP: false` in its source.
+- **Its scope is the webhook's.** It inherits the webhook's `namespaceSelector` and the `Config` exclusions.
+- **Its `failurePolicy` is its own.** It is `Fail` unless the CEL source's `failurePolicy` or a Gatekeeper flag says otherwise. The API server also has to resolve the constraint. When it cannot, "`failurePolicy: Fail` rejects matching requests" ([Validating Admission Policy](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/website/docs/validating-admission-policy.md)).
+
+## gator, without a cluster
 
 `gator`, Gatekeeper's command-line tool, evaluates the same objects without a cluster. This is `gator test`, run for this post with the `v3.24.0` binary on the template, the constraint and the library's `example_disallowed.yaml`. The paths are copies in the run directory, and `fold` wrapped the lines:
 
@@ -227,18 +262,18 @@ is not allowed: nginx-init, securityContext.privileged: true"
 exit status: 1
 ```
 
-That is the CEL message: one violation that names both containers. With `--enable-k8s-native-validation=false` the same command printed two violations, one per container, each ending in `securityContext: {\"privileged\": true}`, which is the Rego message. The wording of a refusal says which engine ran.
+That is the CEL message: one violation that names both containers. With `--enable-k8s-native-validation=false` the same command printed two violations, one per container. Each ended in `securityContext: {\"privileged\": true}`, which is the Rego message.
 
-## gator, without a cluster
-
-`gator test` exits with 1 for a violated `deny` constraint and with 0 when the violated constraint is `warn` or `dryrun`. It reviews each file as audit reviews a stored object, with no request ([`test.go`](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/pkg/gator/test/test.go)). The webhook's `rules` and the ignore label play no part. `gator verify` runs a suite file of cases with expected results, and the library's suite for this template passed its five cases when run for this post.
+- **Exit code.** `gator test` exits with 1 for a violated `deny` constraint, and with 0 when the violated constraint is `warn` or `dryrun`.
+- **No request.** It reviews each file as audit reviews a stored object ([`test.go`](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/pkg/gator/test/test.go)). The webhook's `rules` and the ignore label play no part.
+- **Suites.** `gator verify` runs a suite file of cases with expected results. The library's suite for this template passed its five cases.
 
 ## Audit and replicated data
 
 The webhook sees requests. The audit pod evaluates what is already stored: objects older than a constraint, objects admitted while the webhook failed open, and objects under `dryrun` and `warn` constraints.
 
 - **Interval.** `--audit-interval` defaults to 60 seconds.
-- **Scope.** A run lists every resource from the API server, 500 objects per page (`--audit-chunk-size`). `--audit-match-kind-only=true` limits it to the kinds that constraints name, if every constraint names kinds.
+- **Scope.** A run lists every resource from the API server, 500 objects per page (`--audit-chunk-size`). `--audit-match-kind-only=true` limits it to the kinds that constraints name, and only if every constraint names kinds.
 - **Results.** They go to each constraint's `status`: `auditTimestamp`, `totalViolations` and a `violations` list of at most 20 entries (`--constraint-violations-limit`), each message cut at 256 characters ([`manager.go`](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/pkg/audit/manager.go)). Every violation is also a log line with `event_type: violation_audited`.
 - **What audit lacks.** Audit builds `input.review` from the stored object, with no request, so `userInfo`, `operation`, `oldObject` and `dryRun` are empty. The documentation calls a template that relies on `userInfo` "not auditable".
 
@@ -255,11 +290,18 @@ Only kinds that are replicated appear there. The `Config` resource, which has to
 
 ## Mutation
 
-The mutating webhook applies mutators, separate custom resources with no Rego. The kinds in `mutations.gatekeeper.sh` are `AssignMetadata`, `Assign`, `ModifySet` and `AssignImage` ([mutation](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/website/docs/mutation.md)). A mutator selects objects with "the same match criteria" as a constraint. `mutation.gatekeeper.sh` has a one-second timeout and `failurePolicy: Ignore`, so a default that matters for security needs a constraint behind it.
+The mutating webhook applies mutators, separate custom resources with no Rego. Four kinds exist in `mutations.gatekeeper.sh` ([mutation](https://github.com/open-policy-agent/gatekeeper/blob/v3.24.0/website/docs/mutation.md)):
+
+- **`AssignMetadata`** changes the metadata section.
+- **`Assign`** changes any field outside the metadata section.
+- **`ModifySet`** adds or removes list entries, such as arguments.
+- **`AssignImage`** changes parts of an image string.
+
+A mutator selects objects with "the same match criteria" as a constraint. `mutation.gatekeeper.sh` is `Ignore`, so a default that matters for security needs a constraint behind it.
 
 ## Against the built-ins
 
-Kubernetes ships two admission mechanisms that need no webhook, and [the overview](/blog/kubernetes-security-tools-and-the-cks/#what-kubernetes-ships-itself) has both. Pod Security Admission enforces the Pod Security Standards per namespace. Its levels are fixed, so it cannot say "images from this registry only". `ValidatingAdmissionPolicy` takes any CEL rule and runs in the API server. Gatekeeper adds audit, mutation and `gator` to both, and its documentation lists what stays with Rego: referential policies and external data.
+Kubernetes ships two admission mechanisms that need no webhook, and [the overview](/blog/kubernetes-security-tools-and-the-cks/#what-kubernetes-ships-itself) has both. Pod Security Admission enforces the Pod Security Standards per namespace. Its levels are fixed, so it cannot say "images from this registry only". `ValidatingAdmissionPolicy` takes any CEL rule and runs in the API server. Gatekeeper adds audit, mutation and `gator` to both. Its documentation lists what stays with Rego: referential policies and external data. Image signatures are the work of `policy-controller` ([Inside cosign](/blog/inside-cosign/)).
 
 ## In production
 
@@ -269,13 +311,19 @@ Gatekeeper sits on the write path of the whole API, so its settings are availabi
 
 **Failing open or closed.** The chart value is `validatingWebhookFailurePolicy`, default `Ignore`.
 
-- **`Ignore`** admits whatever arrives while no pod answers, except what a generated policy refuses. Alert on `apiserver_admission_webhook_fail_open_count`, which counts per webhook and does not say which object got through. The API server names the webhook on that request's audit event, in an annotation with the key below, if [the audit log](/blog/kubernetes-security-tools-and-the-cks/#what-kubernetes-ships-itself) is on and records the request. Gatekeeper's audit reports the object on its next run.
+- **`Ignore`** admits whatever arrives while no pod answers, except what a generated policy refuses. Three places show such a request:
+  - The API server's fail-open counter, which the last command below reads. Alert on it. It counts per webhook and does not say which object got through.
+  - Gatekeeper's audit, which reports the object on its next run.
+  - The API server's [audit log](/blog/kubernetes-security-tools-and-the-cks/#what-kubernetes-ships-itself), if it is on and records the request. The event has an annotation with the key below, which names the webhook.
 
-  ```text
-  failed-open.validating.webhook.admission.k8s.io/round_0_index_<i>
-  ```
+    ```text
+    failed-open.validating.webhook.admission.k8s.io/round_0_index_<i>
+    ```
 
-- **`Fail`** ties every matched write to Gatekeeper's availability. The documentation describes the deadlock: with every node gone, a request to add a Node "cannot succeed until the webhook can serve". The way out is to delete the `ValidatingWebhookConfiguration`, which always works: webhooks "are never called on admission requests for ValidatingWebhookConfiguration and MutatingWebhookConfiguration objects" ([`types.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.4/staging/src/k8s.io/api/admissionregistration/v1/types.go)). That deletion does not stop a generated policy. Delete the constraint for that, because the audit pod puts back a deleted binding.
+- **`Fail`** ties every matched write to Gatekeeper's availability.
+  - The documentation describes the deadlock: with every node gone, a request to add a Node "cannot succeed until the webhook can serve".
+  - The way out is to delete the `ValidatingWebhookConfiguration`. That always works: webhooks "are never called on admission requests for ValidatingWebhookConfiguration and MutatingWebhookConfiguration objects" ([`types.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.4/staging/src/k8s.io/api/admissionregistration/v1/types.go)).
+  - That deletion does not stop a generated policy. Delete the constraint for that, because the audit pod puts back a deleted binding.
 - **`check-ignore-label.gatekeeper.sh` is already `Fail`.** While no webhook pod answers, a `CREATE` or `UPDATE` of a Namespace is rejected.
 
 **What it costs.** Every matched `CREATE` and `UPDATE` waits for two calls, with budgets of one and three seconds. Each container requests `100m` CPU and `512Mi` of memory, with a `512Mi` limit. Gatekeeper serves metrics on port 8888, among them `gatekeeper_validation_request_duration_seconds`, `gatekeeper_audit_duration_seconds` and `gatekeeper_violations`.
@@ -293,6 +341,9 @@ kubectl get validatingwebhookconfiguration,mutatingwebhookconfiguration \
 
 # Are webhook pods running and ready
 kubectl get pods -n gatekeeper-system -l gatekeeper.sh/operation=webhook
+
+# Errors inside the webhook: failed reviews and mutations
+kubectl logs -n gatekeeper-system -l gatekeeper.sh/operation=webhook --tail=-1
 
 # A template: errors and vapGenerationStatus, per Gatekeeper pod
 kubectl get constrainttemplate <name> -o jsonpath='{.status}'
@@ -326,7 +377,8 @@ kubectl describe replicaset <name>
 - **A Namespace cannot be created or updated.**
   - No webhook pod answers and `check-ignore-label.gatekeeper.sh` is `Fail`. The message starts with `Internal error occurred: failed calling webhook`.
 - **Applying a constraint fails with `no matches for kind`.**
-  - The template did not compile, and compiling comes before the CRD. The error is in the template's `status.byPod[].errors`, with the code `ingest_error` and a message that starts with `Could not ingest Rego`. On v1 syntax in the `rego` field, `gator test` stopped with `rego_parse_error: unexpected : token` (run).
+  - The template did not compile, and compiling comes before the CRD. The error is in the template's `status.byPod[].errors`, with the code `ingest_error` and a message that starts with `Could not ingest Rego`.
+  - The template has v1 syntax in the `rego` field. `gator test` stopped on it with `rego_parse_error: unexpected : token` (run).
   - No rule is named `violation`. `gator` rejects that template with `missing required rules: [violation]` (run).
   - The audit pod is down, or the constraint was applied before that pod had created the CRD.
 - **A template loads and nothing is ever reported.**
@@ -334,7 +386,9 @@ kubectl describe replicaset <name>
 - **A refusal has no `admission webhook` prefix.**
   - It reads `<resource> "<name>" is forbidden:` and then `ValidatingAdmissionPolicy 'gatekeeper-`, with code 422. A generated policy refused the request in the API server.
 - **A Deployment is created and has no pods.**
-  - The constraint matches Pods, and the pod creations are refused. The ReplicaSet controller records a `Warning` event with the reason `FailedCreate` and the message `Error creating: <the refusal>`, and sets the condition `ReplicaFailure`.
+  - The constraint matches Pods, and the pod creations are refused. The ReplicaSet controller records a `Warning` event with the reason `FailedCreate` and the message `Error creating: <the refusal>`. It also sets the condition `ReplicaFailure`.
+- **Audit shows 20 violations and no more.**
+  - `--constraint-violations-limit` caps the `violations` list. `totalViolations` has the count.
 
 ## Where each reader goes next
 
@@ -344,4 +398,4 @@ The next step depends on the side of the webhook.
 - **CKS candidates.** Learn the built-ins before Gatekeeper, because the curriculum line asks for pod security standards: [What Kubernetes ships itself](/blog/kubernetes-security-tools-and-the-cks/#what-kubernetes-ships-itself).
 - **Application teams.** Run `gator test` with the cluster's templates and constraints against the manifest before `kubectl apply` does. For a check that needs no policy files from the cluster, score the manifest: [Inside Kubesec](/blog/inside-kubesec/).
 
-The names in this post were checked against OPA Gatekeeper `v3.24.0`, its constraint framework at commit `d5552c6adcde`, OPA `v1.23.0` as the library Gatekeeper links and `v1.23.3` for the CLI and the documentation, `gatekeeper-library` at commit `b6285b3`, controller-runtime `v0.25.3`, the Kubernetes `v1.37.4` source and the v1.37 documentation on 2026-12-28. Nothing here was run on a Kubernetes cluster for this post. The `gator` `v3.24.0` and `opa` `1.23.3` release binaries ran in a Linux container, on the library's template, constraint and sample pods, on Gatekeeper's `demo/basic` files and on four broken copies of them, and a shell script counted the library's templates. If Gatekeeper behaves differently from what is described, I'd like to hear about it in `#opa-gatekeeper` on OPA Slack.
+The names in this post were checked against OPA Gatekeeper `v3.24.0`, its constraint framework at commit `d5552c6adcde`, OPA `v1.23.0` as the library Gatekeeper links and `v1.23.3` for the CLI and the documentation, `gatekeeper-library` at commit `b6285b3`, controller-runtime `v0.25.3`, the Kubernetes `v1.37.4` source and the v1.37 documentation on 2026-12-28. Nothing here was run on a Kubernetes cluster for this post. The `gator` `v3.24.0` and `opa` `1.23.3` release binaries ran in a Linux container, on the library's files for one template, on Gatekeeper's `demo/basic` files and on four broken copies of them. A shell script counted the library's templates. If Gatekeeper behaves differently from what is described, I'd like to hear about it in `#opa-gatekeeper` on OPA Slack.

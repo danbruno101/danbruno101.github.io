@@ -34,7 +34,7 @@ Everything below was read from SPIRE `v1.17.0`, `spiffe-csi` `v0.4.0`, `spire-co
 
 ## Where the CKS puts it
 
-The curriculum v1.37 has no line for workload identity beyond what Kubernetes issues, so SPIFFE and SPIRE belong to no domain: their status is "my addition". Two lines cover what a pod has instead. Cluster Hardening (15%) says "Exercise caution in using service accounts e.g. disable defaults, minimize permissions on newly created ones", and Minimize Microservice Vulnerabilities (20%) says "Manage kubernetes secrets". Both are answered by built-ins ([What Kubernetes ships itself](/blog/kubernetes-security-tools-and-the-cks/#what-kubernetes-ships-itself)). The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no entry for SPIFFE or SPIRE. One page under `kubernetes.io/docs/` names SPIFFE: [Service Accounts](https://v1-37.docs.kubernetes.io/docs/concepts/security/service-accounts/) lists SPIFFE SVIDs among the alternatives to ServiceAccount tokens. Its link goes to cert-manager's CSI driver, not to `spiffe-csi`.
+The curriculum v1.37 has no line for workload identity beyond what Kubernetes issues, so SPIFFE and SPIRE belong to no domain: their status is "my addition". Two lines cover what a pod has instead. Cluster Hardening (15%) says "Exercise caution in using service accounts e.g. disable defaults, minimize permissions on newly created ones", and Minimize Microservice Vulnerabilities (20%) says "Manage kubernetes secrets". Both are answered by built-ins ([What Kubernetes ships itself](/blog/kubernetes-security-tools-and-the-cks/#what-kubernetes-ships-itself)). The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no entry for SPIFFE or SPIRE. One page under `kubernetes.io/docs/` names SPIFFE: [Service Accounts](https://v1-37.docs.kubernetes.io/docs/concepts/security/service-accounts/) lists SPIFFE SVIDs among the alternatives to ServiceAccount tokens.
 
 ## What a pod has without SPIRE
 
@@ -42,7 +42,7 @@ Kubernetes already gives a pod one credential that nobody had to put there. The 
 
 - **Its subject is a ServiceAccount.** Two Deployments that share a ServiceAccount share an identity.
 - **It is a bearer token.** Whoever receives it can present it again until it expires, and it cannot be the client certificate of a mutual TLS connection.
-- **The verifier has to trust this cluster.** Another service validates the token through this cluster's `TokenReview` API or through OIDC discovery of its issuer. A second cluster is a second issuer.
+- **The verifier has to trust this cluster.** Another service validates the token through this cluster's `TokenReview` API or through OIDC discovery of its issuer.
 
 Kubernetes v1.37 also has a certificate path: with a `podCertificate` projected volume the kubelet generates a key, creates a `PodCertificateRequest` and refreshes the certificate. The feature gate is GA in `v1.37.4` ([`kube_features.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.4/pkg/features/kube_features.go)), and Kubernetes ships no signer for it. The one well-known signer name, `kubernetes.io/kube-apiserver-client-pod`, "is currently unimplemented" ([`types.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.4/staging/src/k8s.io/api/certificates/v1/types.go)). SPIRE `v1.17.0` signs on its own path, and its source never mentions `PodCertificateRequest`.
 
@@ -56,7 +56,7 @@ SPIFFE is a set of documents in [`spiffe/spiffe`](https://github.com/spiffe/spif
 spiffe://k8s-west.example.com/ns/staging/sa/default
 ```
 
-**The SVID** (SPIFFE Verifiable Identity Document) carries one SPIFFE ID and is signed by an authority of its trust domain. Two formats are stable.
+**The SVID** (SPIFFE Verifiable Identity Document) carries one SPIFFE ID and is signed by an authority of its trust domain. Two formats are stable; a third, the WIT-SVID, is marked "Incubating".
 
 - **X.509-SVID.** A certificate with the SPIFFE ID as a URI subject alternative name (SAN). It "MUST contain exactly one URI SAN" ([X509-SVID](https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/X509-SVID.md)). The workload holds the private key, so the SVID can be either end of a mutual TLS connection.
 - **JWT-SVID.** A JWT whose `sub` claim is the SPIFFE ID. The `aud` and `exp` claims are mandatory, and a validator rejects a token whose audience is not its own ([JWT-SVID](https://github.com/spiffe/spiffe/blob/14c9d4ff5094a8a6bd1613136bba3d4e46a799f7/standards/JWT-SVID.md)). It is a bearer token, for "asserting identity across Layer 7 boundaries".
@@ -73,11 +73,11 @@ The caller presents no credential, by rule. A workload that is starting has no s
 
 SPIRE has two binaries. `spire-server` holds the signing keys of one trust domain and a datastore of registration entries, the rules that say which workload gets which SPIFFE ID. `spire-agent` runs on every node, serves the Workload API there and caches the SVIDs of the workloads on its node. On the same socket it serves Envoy's Secret Discovery Service (SDS).
 
-![Where SPIRE sits on a Kubernetes cluster. Outside the node: the kube-apiserver and a spire-server pod that also runs the spire-controller-manager. On each node: a spire-agent pod with the spiffe-csi-driver, the kubelet, and a workload pod with a CSI volume and no secret. Five numbered arrows: node attestation, the token check, entry writes, the workload's call, and the kubelet lookup. A note names the three cluster name fields.](./images/spire-on-kubernetes.svg)
+![Where SPIRE sits on a Kubernetes cluster. Outside the node: the kube-apiserver and a spire-server pod that also runs the spire-controller-manager. On each node: a spire-agent pod with the spiffe-csi-driver, the kubelet, and a workload pod with a CSI volume and no secret. Five numbered arrows, in order: the agent attests its node to the server, the server checks the token with the kube-apiserver, the controller manager writes entries, the workload calls the agent, the agent asks the kubelet for pods.](./images/spire-on-kubernetes.svg)
 
 *Two SPIRE processes and two helper projects.*
 
-Two attestations replace the secret. Attestation here establishes who is asking; it is not the signed statement of [Inside cosign](/blog/inside-cosign/). In node attestation the agent proves to the server which node it runs on. In workload attestation the agent works out which process is on the other end of the socket. Both are plugins, configured as `NodeAttestor` and `WorkloadAttestor` ([`spire_server.md`](https://github.com/spiffe/spire/blob/v1.17.0/doc/spire_server.md), [`spire_agent.md`](https://github.com/spiffe/spire/blob/v1.17.0/doc/spire_agent.md)). An attestor reports selectors, `type:value` facts about a node or a process.
+Two attestations replace the secret. Attestation here establishes who is asking, unlike the signed statement of [Inside cosign](/blog/inside-cosign/). In node attestation the agent proves to the server which node it runs on. In workload attestation the agent works out which process is on the other end of the socket. Both are plugins, configured as `NodeAttestor` and `WorkloadAttestor` ([`spire_server.md`](https://github.com/spiffe/spire/blob/v1.17.0/doc/spire_server.md), [`spire_agent.md`](https://github.com/spiffe/spire/blob/v1.17.0/doc/spire_agent.md)). An attestor reports selectors, `type:value` facts about a node or a process.
 
 A workload's private key is generated on its node. For each entry the agent creates a key and a certificate signing request (CSR), and sends only the CSR to the server ([`sync.go`](https://github.com/spiffe/spire/blob/v1.17.0/pkg/agent/manager/sync.go)). It does so before any workload calls, for up to `x509_svid_cache_max_size` entries (1000 by default), and on demand past that. The agent therefore usually holds the SVID before the workload asks, and attestation decides who receives it.
 
@@ -90,7 +90,12 @@ A workload's private key is generated on its node. For each entry the agent crea
 On Kubernetes the agent's proof is a projected ServiceAccount token, and the plugin on both sides is `k8s_psat`. Nothing secret is placed on the node first: no certificate, and no join token (a one-time token generated on the server).
 
 - **What the agent presents.** The token at `/var/run/secrets/tokens/spire-agent`, projected into the agent pod with the audience `spire-server`, and the `cluster` name from its plugin configuration ([agent plugin](https://github.com/spiffe/spire/blob/v1.17.0/doc/plugin_agent_nodeattestor_k8s_psat.md)).
-- **How the server checks it.** It refuses a name that is not a key of `clusters` in its own configuration, with `not configured for cluster`. It sends the token to the `TokenReview` API with that audience and compares the ServiceAccount with that cluster's `service_account_allow_list`. It then reads the pod the token is bound to, compares its UID with the token's, and reads the pod's node ([`psat.go`](https://github.com/spiffe/spire/blob/v1.17.0/pkg/server/plugin/nodeattestor/k8spsat/psat.go)). The server needs `get` on pods and nodes and `create` on `tokenreviews`.
+- **How the server checks it.** In this order ([`psat.go`](https://github.com/spiffe/spire/blob/v1.17.0/pkg/server/plugin/nodeattestor/k8spsat/psat.go)):
+  - It refuses a cluster name that is not a key of `clusters` in its own configuration, with `not configured for cluster`.
+  - It sends the token to the `TokenReview` API with that audience.
+  - It compares the ServiceAccount with that cluster's `service_account_allow_list`.
+  - It reads the pod the token is bound to, compares its UID with the token's, and reads the pod's node.
+- **What the server needs.** `get` on pods and nodes, and `create` on `tokenreviews`.
 - **What the agent gets.** An X.509-SVID for an ID built from the node's UID, plus selectors such as `k8s_psat:agent_ns` and `k8s_psat:agent_node_name` ([server plugin](https://github.com/spiffe/spire/blob/v1.17.0/doc/plugin_server_nodeattestor_k8s_psat.md)):
 
 ```text
@@ -106,20 +111,20 @@ The agent has to turn a socket connection into a pod without asking the caller a
 1. **The caller's PID.** The kernel reports it for the socket through `SO_PEERCRED` ([`uds_linux.go`](https://github.com/spiffe/spire/blob/v1.17.0/pkg/common/peertracker/uds_linux.go)). The agent keeps a handle on that process and checks it after the attestors return, so a reused PID fails the call.
 2. **The pod UID and the container ID.** The plugin reads them from `/proc/<pid>/cgroup`. A caller with no container ID in its cgroups is not a pod and gets no `k8s` selectors.
 3. **The pod.** The plugin requests `/pods` from the kubelet on port `10250`, by default with the agent's own ServiceAccount token, and looks for the container ID in each pod's status. A container can call before the kubelet reports its ID, so the plugin retries up to 60 times, 500 ms apart (`max_poll_attempts`, `poll_retry_interval`). All callers on the node share those requests.
-4. **The selectors.** The pod becomes a list of selectors. The plugin documents fifteen, among them `k8s:ns`, `k8s:sa` and `k8s:pod-uid`. With a `sigstore` block it adds ten about the image's signature, which ties an identity to a signed image ([Inside cosign](/blog/inside-cosign/)). cosign v3's default layout needs `registry_referrers = true`.
+4. **The selectors.** The pod becomes a list of selectors. The plugin documents fifteen, among them `k8s:ns`, `k8s:sa` and `k8s:pod-uid`. With a `sigstore` block it adds ten about the image's signature, which ties an identity to a signed image ([Inside cosign](/blog/inside-cosign/)). To find cosign v3 bundles, set `registry_referrers = true` in that block (default `false`).
 5. **The match.** The agent returns the SVID of every cached entry whose selectors are all in the caller's list.
 
 The documentation states a limit of step 2: cgroup membership "is an authoritative identity signal only against unprivileged workloads". Root on the node "can change cgroup membership and can access the agent's credentials".
 
 ## Registration entries
 
-An entry holds a SPIFFE ID, a parent ID and a list of selectors. The parent ID names the agent, or group of agents, that may issue the SVID. Until an entry matches, the Workload API refuses the caller. An entry works the same way without Kubernetes, with other attestors: the run for this post used a join token and the `unix` workload attestor. Its first call to `spire-agent api fetch x509` came before the workload had an entry:
+An entry holds a SPIFFE ID, a parent ID and a list of selectors. The parent ID names the agent, or group of agents, that may issue the SVID. Until an entry matches, the Workload API refuses the caller. The run at the top of this post used a join token and the `unix` workload attestor, without Kubernetes. The first call came before the workload had an entry:
 
 ```text
 rpc error: code = PermissionDenied desc = no identity issued
 ```
 
-The entry was then created with `spire-server entry create` and the selector `unix:uid:0`. The agent syncs entries every 5 seconds (`sync_interval`), and the next call returned the SVID shown at the top of this post.
+The entry was then created with `spire-server entry create` and the selector `unix:uid:0`. The agent syncs entries every 5 seconds (`sync_interval`), and the next call returned the SVID.
 
 On Kubernetes `spire-controller-manager` creates the entries. It watches pods and `ClusterSPIFFEID` objects and keeps the server's entries in step ([README](https://github.com/spiffe/spire-controller-manager/blob/v0.8.1/README.md)). Quoted from its [documentation](https://github.com/spiffe/spire-controller-manager/blob/v0.8.1/docs/clusterspiffeid-crd.md), with the template string split over two lines:
 
@@ -136,13 +141,21 @@ spec:
       backend: "true"
 ```
 
-`podSelector` narrows the selection further, and `ttl` and `jwtTtl` cap the SVID lifetimes. For each selected pod the controller writes one entry with the single selector `k8s:pod-uid:<uid>`. Its parent is the `k8s_psat` ID of the agent on the pod's node, built from the controller's own `clusterName` ([`entries.go`](https://github.com/spiffe/spire-controller-manager/blob/v0.8.1/pkg/spireentry/entries.go)).
+`podSelector` narrows the selection further, and `ttl` and `jwtTtl` cap the SVID lifetimes.
 
-One cluster name therefore has to be written identically in three places: `cluster` in the agent's `k8s_psat` plugin, a key of `clusters` in the server's, and `clusterName` in the controller manager's configuration. If the third differs, node attestation still succeeds and the controller writes every entry under a parent ID that no agent has. `spire-server entry show` lists the entries, but no agent receives them and the workloads get `no identity issued`. To check, compare `SPIFFE ID` in `spire-server agent list` with `Parent ID` in `entry show`.
-
-A new pod's entry takes a few seconds to arrive. The controller writes it once the pod has a node, the server reloads its entry cache every 5 seconds (`cache_reload_interval`), and the agent's next sync brings it. The agent then requests the SVID. A container that calls the Workload API in its first seconds can therefore get `PermissionDenied`. The standard expects it: a client "MAY retry with a backoff".
-
-Whoever can create a `ClusterSPIFFEID` can give a pod any name in the trust domain, and its `admin` field marks a workload that "can access SPIRE administrative APIs". A second resource, `ClusterStaticEntry`, writes an entry with any `spiffeID`, `parentID` and `selectors`. RBAC on `clusterspiffeids` and `clusterstaticentries` in the API group `spire.spiffe.io` decides who names workloads. `pods/exec` on the server pod is the same power: the `spire-server` CLI is in the image, and the `spiffe-csi` example registers its workload through `kubectl exec`.
+- **One entry per selected pod.** The controller writes it once the pod has a node ([`entries.go`](https://github.com/spiffe/spire-controller-manager/blob/v0.8.1/pkg/spireentry/entries.go)).
+  - Its selector is `k8s:pod-uid:<uid>`, plus any rendered from `workloadSelectorTemplates`.
+  - Its parent ID is the `k8s_psat` ID of the agent on the pod's node, built from the controller's own `clusterName`.
+  - It takes a few seconds to reach the agent. The server reloads its entry cache every 5 seconds (`cache_reload_interval`), the agent's next sync brings the entry, and the agent then requests the SVID.
+  - A container that calls the Workload API before that can get `PermissionDenied`. The standard expects it: a client "MAY retry with a backoff".
+- **One cluster name in three places.** The same name has to be `cluster` in the agent's `k8s_psat` plugin, a key of `clusters` in the server's, and `clusterName` in the controller manager's configuration.
+  - If the third differs, node attestation still succeeds. The controller writes every entry under a parent ID that no agent has.
+  - `spire-server entry show` lists those entries, but no agent receives them, and the workloads get `no identity issued`.
+  - To check, compare `SPIFFE ID` in `spire-server agent list` with `Parent ID` in `entry show`.
+- **RBAC decides who names workloads.** Guard `clusterspiffeids` and `clusterstaticentries` in the API group `spire.spiffe.io`.
+  - A `ClusterSPIFFEID` can give a pod any name in the trust domain. Its `admin` field marks a workload that "can access SPIRE administrative APIs".
+  - A `ClusterStaticEntry` writes an entry with any `spiffeID`, `parentID` and `selectors`.
+  - `pods/exec` on the server pod is the same power. The `spire-server` CLI is in the image, and the `spiffe-csi` example registers its workload through `kubectl exec`.
 
 ## Getting the socket into a pod
 
@@ -167,7 +180,7 @@ spec:
       readOnly: true
 ```
 
-The pod carries no Secret. The volume is the agent's whole socket directory, so the file name in `SPIFFE_ENDPOINT_SOCKET` is that of the agent's `socket_path`: `spire-agent.sock` here, `api.sock` by default.
+The volume is the agent's whole socket directory, so the file name in `SPIFFE_ENDPOINT_SOCKET` is that of the agent's `socket_path`: `spire-agent.sock` here, `api.sock` by default.
 
 ## Lifetimes and rotation
 
@@ -201,7 +214,7 @@ The documentation names three kinds of consumer.
 
 Running SPIRE means running a certificate authority, and the decisions are the ones a CA brings.
 
-**How it is installed.** The server runs with `spire-controller-manager` in the same pod. The agent is a DaemonSet, and the `spiffe-csi` driver runs beside it on every node, in the agent's pod or in a DaemonSet of its own.
+**How it is installed.** The server runs with `spire-controller-manager` in the same pod. The agent is a DaemonSet. The `spiffe-csi` driver runs in the agent's pod or in a DaemonSet of its own.
 
 **The server and its datastore.** SQLite "is the default datastore", which fits one server. For more than one, all servers of a trust domain read and write one shared datastore, PostgreSQL or MySQL through the `sql` plugin, and each keeps its own CA ([`scaling_spire.md`](https://github.com/spiffe/spire/blob/v1.17.0/doc/scaling_spire.md)).
 
@@ -210,14 +223,16 @@ Running SPIRE means running a certificate authority, and the decisions are the o
 - With an unexpired token in its cache, it logs `Unable to renew JWT; returning cached copy` and returns that token. That lasts under 5 minutes.
 - For a new audience, the call fails.
 
-The agent's `availability_target` moves rotation earlier, for X.509-SVIDs only. It has to be at least 24 hours, with an SVID lifetime over 12 hours longer. The one-sixth rule then takes a `ca_ttl` above nine days.
+The agent's `availability_target` moves rotation earlier, for X.509-SVIDs only. Its minimum is 24 hours, and the SVID lifetime has to be over 12 hours longer than the target. By the one-sixth rule, an SVID of more than 36 hours needs a `ca_ttl` above nine days.
 
 **An upstream authority.** By default each server's CA is self-signed. An `UpstreamAuthority` plugin makes it an intermediate of an existing PKI. The plugins include `disk`, `vault` and `cert-manager`. `ca_ttl` then becomes the lifetime the server requests. If the upstream issues less, the server logs a warning that starts with `Upstream authority issued an X509 CA`, with the same `alert_type` tag.
 
-**What it costs.** The manifests here are the `spiffe-csi` example's.
+**What it costs.** The manifests are the `spiffe-csi` example's.
 
 - **The agent's host access.** It runs with `hostPID: true` and `hostNetwork: true`. The example gives the attestor no node name, so the attestor reaches the kubelet on `127.0.0.1`, which needs host networking.
-- **The agent's kubelet permission.** Its ClusterRole grants `get` on `nodes/proxy`, which the Kubernetes documentation says "is not a read-only permission, and authorizes executing commands in any container running on the node" ([kubelet authorization](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/)). `/pods` is the only kubelet path the attestor requests. In `v1.37.4`, where the `KubeletFineGrainedAuthz` gate is locked on, the kubelet checks that path against `nodes/pods` before `nodes/proxy`, so `get` on `nodes/pods` is enough. That is read from source, not run. Every agent manifest at the pinned tags still grants `nodes/proxy`.
+- **The agent's kubelet permission.** `get` on `nodes/pods` is enough in `v1.37.4` (read from source, not run).
+  - `/pods` is the only kubelet path the attestor requests. With the `KubeletFineGrainedAuthz` gate, which is locked on, the kubelet checks it against `nodes/pods` before `nodes/proxy`.
+  - The example's ClusterRole grants `get` on `nodes/proxy` instead. The Kubernetes documentation says that permission "is not a read-only permission, and authorizes executing commands in any container running on the node" ([kubelet authorization](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/)).
 - **The CSI driver.** Its container is `privileged: true` and mounts `/var/lib/kubelet/pods` with `mountPropagation: Bidirectional`. The Baseline level forbids host namespaces, `hostPath` volumes and privileged containers, so the SPIRE namespace cannot enforce it.
 - **The server.** Its memory and CPU use "tends to grow proportionally to the number of Workload Registration entries", and the controller manager writes one entry per pod.
 - **The applications.** Each has to speak the Workload API or sit behind a proxy that does.
@@ -242,18 +257,30 @@ kubectl exec -n <spire-namespace> <spire-server-pod> -c spire-server -- \
 
 - **The workload gets `PermissionDenied` with `no identity issued`** (run).
   - No entry on this agent matches the caller. The agent logs `No identity issued` with `registered=false`, and with the caller's selectors if `log_selectors` lists their prefixes.
-  - In a pod's first seconds the entry is still on its way. Retry with backoff before treating it as a registration problem.
-  - After that: no `ClusterSPIFFEID` selects the pod, its namespace matches `ignoreNamespaces` (by default `kube-system`, `kube-public` and `spire-system`), or the controller's `clusterName` differs from the agent's `cluster`.
+  - At log level `DEBUG` the agent prints `PID attested to have selectors` with the full list.
+  - In a pod's first seconds the entry is still on its way. After that, one of these is wrong:
+    - No `ClusterSPIFFEID` selects the pod.
+    - The pod's namespace matches `ignoreNamespaces` (by default `kube-system`, `kube-public` and `spire-system`).
+    - The controller's `clusterName` differs from the agent's `cluster`.
   - `status.stats` on the `ClusterSPIFFEID` counts `podsSelected`, `namespacesIgnored`, `podEntryRenderFailures` and `entryFailures`. A template with a trust domain other than the controller's `trustDomain` is a render failure.
 - **The workload gets `Unavailable` with `workload attestation failed`.**
-  - Every workload attestor on the agent failed, and the example manifests configure only `k8s`. Where a second one such as `unix` succeeds, the caller's list has no `k8s` selectors, and it gets `no identity issued` instead. Either way the agent logs `workload attestor "k8s" failed` with the cause.
-  - The plugin returns the errors below only after its 60 attempts, so the call hangs for about 30 seconds or longer.
+  - Every workload attestor on the agent failed. The agent logs `workload attestor "k8s" failed` with the cause: see the next two symptoms.
+  - Both come only after the plugin's 60 attempts, so the call hangs for about 30 seconds or longer.
+  - If a second attestor such as `unix` succeeds, the log line is the same but the caller gets `no identity issued`: its list has no `k8s` selectors.
+- **The agent's log says the kubelet request failed.**
   - `unexpected status code on pods response: 401`: the kubelet does not accept the token. It needs `--authentication-token-webhook` and a reachable API server.
   - `unexpected status code on pods response: 403`: the agent's ClusterRole has neither `nodes/pods` nor `nodes/proxy`.
-  - `unable to perform request` is the HTTPS request failing. `kubelet_ca_path` defaults to the cluster CA, and "By default the kubelet serving certificate deployed by kubeadm is self-signed" ([kubeadm certificates](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/)). There the check fails until the kubelets run with `serverTLSBootstrap: true` and their serving CSRs are approved. The `spiffe-csi` example sets `skip_kubelet_verification = true` and trusts any kubelet that answers.
-  - `no selectors found after max poll attempts`: the container ID was never in the kubelet's pod list. The plugin searches `containerStatuses` and `initContainerStatuses` only, so a call from an ephemeral container (`kubectl debug`) ends here. The documentation also names pods "that use lifecycle hooks to alter pod start behavior".
-  - `disable_container_selectors` makes the plugin attest such a pod with pod-level selectors, which is enough for a `k8s:pod-uid` entry. It covers every pod on the agent, so entries that rely on `k8s:container-name` or `k8s:container-image` stop matching.
-  - A gVisor sandbox needs that setting and two more: `--host-uds` set to `open` or `all` for `runsc`, and `allow_pidfd_uid_gid_mismatch = true` on the agent ([`gvisor.md`](https://github.com/spiffe/spire/blob/v1.17.0/doc/gvisor.md), [Inside gVisor](/blog/inside-gvisor/)).
+  - `unable to perform request`: the HTTPS request failed.
+    - `kubelet_ca_path` defaults to the cluster CA, and "By default the kubelet serving certificate deployed by kubeadm is self-signed" ([kubeadm certificates](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/)).
+    - There the check fails until the kubelets run with `serverTLSBootstrap: true` and their serving CSRs are approved.
+    - The `spiffe-csi` example sets `skip_kubelet_verification = true` and trusts any kubelet that answers.
+- **The agent's log says `no selectors found after max poll attempts`.** The caller's container ID was never in the kubelet's pod list.
+  - The plugin searches `containerStatuses` and `initContainerStatuses` only, so a call from an ephemeral container (`kubectl debug`) ends here.
+  - The documentation also names pods "that use lifecycle hooks to alter pod start behavior", such as Istio workloads with `holdApplicationUntilProxyStarts` set to true.
+  - `disable_container_selectors = true` makes the plugin attest such a pod with pod-level selectors, which is enough for a `k8s:pod-uid` entry. It covers every pod on the agent, so entries that rely on `k8s:container-name` or `k8s:container-image` stop matching.
+  - A gVisor sandbox needs that setting and two more ([`gvisor.md`](https://github.com/spiffe/spire/blob/v1.17.0/doc/gvisor.md), [Inside gVisor](/blog/inside-gvisor/)):
+    - `--host-uds` set to `open` or `all` for `runsc`.
+    - `allow_pidfd_uid_gid_mismatch = true` on the agent, which needs Linux 6.5 or later on the node.
 - **The CSI volume does not mount.**
   - The driver logs `Failed to publish volume` with the reason.
   - `csi.readOnly must be set to 'true'`: the volume has no `readOnly: true`.
@@ -264,7 +291,8 @@ kubectl exec -n <spire-namespace> <spire-server-pod> -c spire-server -- \
   - Not yet valid: the verifier's clock is more than 10 seconds behind the signing server's.
 - **The agent logs `Could not reattest agent`.**
   - A `k8s_psat` agent is re-attestable and repeats node attestation each time its SVID is due.
-  - The server's log has the reason, such as `is not an allowed service account` or `not configured for cluster`.
+  - The server logs the reason, such as `is not an allowed service account` or `not configured for cluster`.
+  - An agent that used a join token cannot re-attest. It renews its SVID while the old one is valid, and a failure logs `Could not rotate agent SVID`. Once that SVID has expired, the agent needs a new token, which gives it a new agent ID.
 
 ## Where each reader goes next
 

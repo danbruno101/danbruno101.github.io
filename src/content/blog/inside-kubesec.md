@@ -6,7 +6,7 @@ series: "Kubernetes security tools and the CKS"
 seriesOrder: 10
 ---
 
-A CI job runs `kubesec scan` on a Deployment that sets no `securityContext`. The report says `Passed with a score of 0 points`, and the job fails with exit code 2. A second job scans a pod that mounts the node's root filesystem, runs as UID 0 and adds `SYS_MODULE`. It passes with a score of 3, because the pod names a ServiceAccount. Both were run for this post.
+A CI job runs `kubesec scan` on a Deployment that sets no `securityContext`. The report says `Passed with a score of 0 points`, and the job fails with exit code 2. A second job scans a pod that mounts the node's root filesystem, runs as UID 0 and adds `SYS_MODULE`. It passes with a score of 3, because the pod names a ServiceAccount.
 
 Kubesec reads one Kubernetes resource and adds up points from 30 rules compiled into the binary. It contacts no cluster, and the score counts fields in a file.
 
@@ -24,19 +24,22 @@ The curriculum v1.37 puts static analysis in Supply Chain Security, which is 20%
 
 ## One resource, thirty rules
 
-Kubesec works from the file. The only thing it fetches is a JSON schema.
+The only thing Kubesec fetches is a JSON schema.
 
-![Rendered YAML or JSON arrives as a file, on standard input or as the body of POST /scan. Kubesec splits it into documents, validates each against a JSON schema, evaluates 30 rules and writes a JSON report and an exit code. It never contacts the cluster.](./images/kubesec-where-it-sits.svg)
+![Rendered YAML or JSON arrives as a file, on standard input or as the body of POST /scan. Kubesec splits it into documents, validates each against a JSON schema from GitHub or --schema-location, evaluates 30 rules and writes a JSON report and an exit code. It runs before kubectl apply and never contacts the cluster.](./images/kubesec-where-it-sits.svg)
 
 *One manifest in, one report and one exit code out.*
 
 `kubesec scan` takes a file, or `-` for standard input, and does three things.
 
 1. **Split.** Input that parses as JSON is one document. Anything else is cut where a line is exactly `---` ([`ruleset.go`](https://github.com/controlplaneio/kubesec/blob/v2.15.0/pkg/ruler/ruleset.go#L324)).
-2. **Validate.** [kubeconform](https://github.com/yannh/kubeconform/blob/v0.8.0/pkg/validator/validator.go#L76) checks each document with `Strict: true`, so a field the schema does not know is an error. With no flag it downloads the `master` schemas of `yannh/kubernetes-json-schema` from `raw.githubusercontent.com`. A document that fails gets `"valid": false` and no rule runs on it.
+2. **Validate.** [kubeconform](https://github.com/yannh/kubeconform/blob/v0.8.0/pkg/validator/validator.go#L76) checks each document against the JSON schema of its kind.
+   - It runs with `Strict: true`, so a field the schema does not know is an error.
+   - With no flag it downloads the `master` schemas of `yannh/kubernetes-json-schema` from `raw.githubusercontent.com`.
+   - A document that fails gets `"valid": false`, and no rule runs on it.
 3. **Evaluate.** Every rule that lists the document's `kind` runs. The score is the sum of the points of those that matched.
 
-The rules are a Go slice in [`ruleset.go`](https://github.com/controlplaneio/kubesec/blob/v2.15.0/pkg/ruler/ruleset.go#L34), and no flag or file adds one. This is one of them:
+The rules are a Go slice in [`ruleset.go`](https://github.com/controlplaneio/kubesec/blob/v2.15.0/pkg/ruler/ruleset.go#L34), and no flag or file adds one:
 
 ```go
 {
@@ -49,24 +52,24 @@ The rules are a Go slice in [`ruleset.go`](https://github.com/controlplaneio/kub
 },
 ```
 
-`Predicate` is the Go function that does the check. `Selector` is text for the report: nothing evaluates it, and a predicate can match more or less than it says. The sign of `Points` decides where the rule lands in the report:
+`Predicate` is the Go function that does the check. `Selector` is text that nothing evaluates, and a predicate can match more or less than it says. The sign of `Points` decides where the rule lands in the report:
 
 - **Positive points, 17 rules.** A match goes to `passed` and adds the points. No match goes to `advise` and adds nothing.
 - **Negative points, 13 rules.** A match goes to `critical` and subtracts the points. No match appears nowhere, so `allowPrivilegeEscalation: false` earns nothing.
 
-`critical` means only that the points are negative, although `--format table` heads the column `Severity`: `SeccompUnconfined` costs one point and lands there.
+`critical` means only that the points are negative: `SeccompUnconfined` costs one point and lands there.
 
-![Bar chart of the 30 rules by points. Seventeen add points, 21 in all: two worth 3 and fifteen worth 1. Thirteen take away 152: two at minus 1, one each at minus 3, 5 and 7, five at minus 9 and three at minus 30.](./images/kubesec-rules-by-points.svg)
+![Bar chart of the 30 rules by points. Seventeen add points, 21 in all: two worth 3 and fifteen worth 1. Thirteen take away 152: two at minus 1, one each at minus 3, 5 and 7, five at minus 9 and three at minus 30, which are BindingsToSystemAnonymous, CapSysAdmin and Privileged.](./images/kubesec-rules-by-points.svg)
 
 *Counted from the output of `kubesec print-rules` at `v2.15.0`.*
 
-A predicate returns a count, usually of containers, and the rule matches when it is above 0 ([`ruleset.go`](https://github.com/controlplaneio/kubesec/blob/v2.15.0/pkg/ruler/ruleset.go#L480)): one container is enough, and the points are added once.
+A predicate returns a count, usually of containers, and the rule matches when it is above 0 ([`ruleset.go`](https://github.com/controlplaneio/kubesec/blob/v2.15.0/pkg/ruler/ruleset.go#L480)). One container is enough, and the points are added once.
 
 The `Kinds` lists decide what Kubesec scores:
 
 - **`Pod`, `Deployment`, `DaemonSet`:** 27 rules, and a highest score of 19.
 - **`StatefulSet`:** 29 rules, two of them for `volumeClaimTemplates`, and a highest score of 21.
-- **`ReplicaSet`, `Job`, `CronJob`:** one rule, `SecretsAsEnvironmentVariables`. A Job with a privileged container, run for this post, got `Passed with a score of 0 points`.
+- **`ReplicaSet`, `Job`, `CronJob`:** one rule, `SecretsAsEnvironmentVariables`.
 - **`RoleBinding`, `ClusterRoleBinding`:** one rule, `BindingsToSystemAnonymous`.
 - **Every other kind:** no rule, and the message `This resource kind is not supported by kubesec`.
 
@@ -103,8 +106,11 @@ exit code: 2
 The report is a JSON array with one object per document:
 
 - **`object`** is `<kind>/<name>.<namespace>`, with `default` when the manifest names no namespace.
-- **`valid`** is `false` when schema validation failed, and **`message`** is then the validator's error.
-- **`scoring`** holds `critical`, `passed` and `advise`. An empty list is left out, and each list is sorted by points, largest first.
+- **`valid`** is `false` when schema validation failed.
+- **`fileName`** is the argument as given, `STDIN` for standard input, or `API` in HTTP mode.
+- **`message`** is the validator's error when `valid` is `false`. Otherwise it is `Passed` or `Failed` with the score, or the unsupported-kind message.
+- **`score`** is the sum of the matched points.
+- **`scoring`** holds `critical`, `passed` and `advise`. An empty list is left out. Each list is sorted by points, the largest gain or deduction first.
 
 The hardened manifest sets what thirteen of those fifteen ask for. This is its pod template `spec`, valid against the `v1.37.4` schema:
 
@@ -135,37 +141,43 @@ spec:
           memory: 64Mi
 ```
 
-The scan now reports `Passed with a score of 15 points` and exits 0: twelve rules worth 1 and `ServiceAccountName` worth 3. `drop: ["ALL"]` satisfies both `CapDropAny` and `CapDropAll`. A second container with no `securityContext`, added for this post, left the score at 15.
+The scan now reports `Passed with a score of 15 points` and exits 0: twelve rules worth 1 and `ServiceAccountName` worth 3. `drop: ["ALL"]` satisfies both `CapDropAny` and `CapDropAll`.
 
-The three `runAs` fields and the seccomp profile count at pod level, as here: a container that leaves one out takes the pod's result ([`helper.go`](https://github.com/controlplaneio/kubesec/blob/v2.15.0/pkg/rules/helper.go#L25-L67)). `RunAsUser` and `RunAsGroup` need a value above 10000. A pod that set both to 10000, run for this post, kept both in `advise`.
+The three `runAs` fields and the seccomp profile count at pod level: a container that leaves one out takes the pod's result ([`helper.go`](https://github.com/controlplaneio/kubesec/blob/v2.15.0/pkg/rules/helper.go#L25-L67)). `RunAsUser` and `RunAsGroup` need a value above 10000. A pod with both at exactly 10000 kept both in `advise`.
 
-`ApparmorAny` (3) and `HostUsers` (1) stay in `advise`: whether a node can load an AppArmor profile or run a pod in a user namespace is a fact about the cluster. `ApparmorAny` reads the `appArmorProfile` field ([Inside AppArmor on Kubernetes](/blog/inside-apparmor-on-kubernetes/)). The annotation that field replaced, set on the pod above, earned nothing.
+`ApparmorAny` (3) and `HostUsers` (1) stay in `advise` for the hardened Deployment. Whether a node can load an AppArmor profile or run a pod in a user namespace is a fact about the cluster. `ApparmorAny` reads the `appArmorProfile` field ([Inside AppArmor on Kubernetes](/blog/inside-apparmor-on-kubernetes/)). The annotation that field replaced earned nothing on the pod with both IDs at 10000:
+
+```yaml
+container.apparmor.security.beta.kubernetes.io/app: runtime/default
+```
 
 ## What decides the exit code
 
-The message and the exit code use different thresholds. The message says `Passed` at a score of 0 or more. `kubesec scan` exits 0 when every report has a score above 0, and 2 when one does not ([`scan.go`](https://github.com/controlplaneio/kubesec/blob/v2.15.0/cmd/scan.go#L144-L150)). `--exit-code` changes the 2.
+The message and the exit code use different thresholds. The message says `Passed` at a score of 0 or more. `kubesec scan` exits 0 when every score is above 0, and 2 when any score is 0 or below ([`scan.go`](https://github.com/controlplaneio/kubesec/blob/v2.15.0/cmd/scan.go#L144-L150)). `--exit-code` changes the 2.
 
-![Decision flow. An invalid document, or one of a kind no rule lists, gets score 0. Otherwise the score is the sum of the matched rules. kubesec scan exits 0 if every score is above 0, 2 if any is 0 or below, and 1 with no report.](./images/kubesec-report-decision.svg)
+![Decision flow. An invalid document, or one of a kind no rule lists, gets score 0. Otherwise the score is the sum of the matched rules. The message says Failed below 0 and Passed from 0 up. The scan exits 0 if every score is above 0, 2 if any is 0 or below, and 1 with no report.](./images/kubesec-report-decision.svg)
 
 *Three checks per document, then one exit code for the whole input.*
 
-Exit code 1 means there is no report: a missing file, an empty file, an unknown ID in `--rules`, or one document that is not valid YAML, whatever came before it. The error goes to standard output, where a script expects JSON.
+Exit code 1 means there is no report. The cause is a missing file, an empty file, an unknown ID in `--rules` or one document that is not valid YAML, even after valid ones. The error goes to standard output, where a script expects JSON.
 
-Two results follow, each run for this post:
+The threshold has four consequences:
 
-- **A rendered chart fails.** A ServiceAccount, a Service and the hardened Deployment in one file exit 2: the two unsupported kinds score 0. A Job or a ClusterRoleBinding, whose only rule is negative, fails the same way.
-- **Negative rules alone always fail.** `--rules Privileged,CapSysAdmin,HostNetwork` on the hardened Deployment scores 0 and exits 2. With `--rules`, a kind that none of the chosen rules lists gets the unsupported-kind message.
+- **A rendered chart fails.** A ServiceAccount, a Service and the hardened Deployment in one file exit 2, because the two unsupported kinds score 0.
+- **A kind with one rule fails.** The one rule of a Job or a ClusterRoleBinding is negative, so neither ever scores above 0.
+- **Negative rules alone fail.** `--rules Privileged,CapSysAdmin,HostNetwork` on the hardened Deployment scores 0.
+- **A kind outside the chosen `--rules` fails.** It gets the unsupported-kind message.
 
 ## How to read a score
 
-A score adds up 30 fixed checks on one file. It does not rank workloads by risk.
+A score adds up fixed checks. It does not rank workloads by risk.
 
-A passing score can hide what the rules do not look for. The pod from the first paragraph mounts `hostPath: /`, sets `runAsUser: 0` and adds `SYS_MODULE`. No negative rule covers any of that: UID 0 only leaves `RunAsUser` in `advise`, and `ServiceAccountName` gives the pod 3 points.
+A passing score can hide what the rules do not look for. The pod from the first paragraph mounts `hostPath: /`, sets `runAsUser: 0` and adds `SYS_MODULE`. No negative rule covers any of that: UID 0 only leaves `RunAsUser` in `advise`.
 
-It can also hide what a rule looks for and misses. Several predicates in [`pkg/rules`](https://github.com/controlplaneio/kubesec/tree/v2.15.0/pkg/rules) are a text search. Each Kubesec result below was run for this post:
+A rule can also miss what it is named for, or match something else. The predicates are in [`pkg/rules`](https://github.com/controlplaneio/kubesec/tree/v2.15.0/pkg/rules), and the first four below are text searches:
 
 - **`CapSysAdmin`** searches `capabilities.add` for the text `SYS_ADMIN`. `add: ["ALL"]` costs nothing, although containerd then adds every capability ([`spec_opts.go`](https://github.com/containerd/containerd/blob/v2.4.4/internal/cri/opts/spec_opts.go#L209)).
-- **`DockerSock`** matches a `hostPath` that contains `/var/run/docker.sock`. `/run/docker.sock`, the same socket where `/var/run` links to `/run`, costs nothing.
+- **`DockerSock`** matches a `hostPath` that contains `/var/run/docker.sock`. `/run/docker.sock` costs nothing. It is the same socket on a node where `/var/run` links to `/run`.
 - **`ProcMount`** matches any `hostPath` that contains `/proc`: `/data/processed` costs 9 points.
 - **`BindingsToSystemAnonymous`** searches subject names for `system:anonymous`. A binding of `cluster-admin` to `system:unauthenticated`, the group of every anonymous request, scored 0.
 - **`AllowPrivilegeEscalation`** matches an explicit `true`. Leaving the field out costs nothing, and the kubelet does not ask for `no_new_privs` ([`util.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.4/pkg/securitycontext/util.go#L179-L191)).
@@ -173,33 +185,42 @@ It can also hide what a rule looks for and misses. Several predicates in [`pkg/r
 
 A low score can describe a workload the cluster already protects. On a node with `seccompDefault` on, a container that sets no profile and is not privileged gets `RuntimeDefault` ([What a pod gets](/blog/inside-seccomp-on-kubernetes/#what-a-pod-gets)), and Kubesec still leaves `SeccompAny` in `advise`.
 
-Read `critical` first and treat `advise` as fields to consider. Compare a manifest with its own earlier score.
+Read `critical` first and treat `advise` as fields to consider. Compare a manifest with its own earlier score. [KubeLinter](/blog/inside-kubelinter/) gives no score: its checks pass or fail.
 
 ## Six ways to run it
 
-The [README](https://github.com/controlplaneio/kubesec/blob/v2.15.0/README.md) documents six ways to run Kubesec. Three are in its repository.
+The [README](https://github.com/controlplaneio/kubesec/blob/v2.15.0/README.md) documents six ways to run Kubesec. The first three are in its repository. For the other three, only the READMEs were read.
 
 - **The command.** `kubesec scan` writes `json`, `table` or `template` output (`--format`). The repository ships `templates/sarif.tpl` for SARIF.
-- **The HTTP server.** `kubesec http 8080` accepts a manifest on `POST /scan`, takes `?rule=<ID>` to filter and serves Prometheus metrics on `/metrics`. A pod at -37, run for this post, got a 200.
-- **The container image.** `docker.io/kubesec/kubesec:v2` was not pulled for this post. Its [`Dockerfile`](https://github.com/controlplaneio/kubesec/blob/v2.15.0/Dockerfile) starts `kubesec http 8080` and sets `SCHEMA_LOCATION=/schemas`. That directory holds the `master` schemas of Pod, DaemonSet, Deployment and StatefulSet, fetched when the image is built. Every other kind gets `could not find schema for <Kind>`, so a Job's one rule never runs. `--schema-location default` restores the upstream URL.
-
-The other three live elsewhere, and only their READMEs were read. `https://v2.kubesec.io/scan` is ControlPlane's hosted API: the README says "Do not submit sensitive YAML to this public service". The [`kubectl` plugin's README](https://github.com/controlplaneio/kubectl-kubesec/blob/v1.1.0/README.md) says "By default the plugin will send scan requests to the hosted version". The [admission webhook](https://github.com/controlplaneio/kubesec-webhook/blob/v0.1.1/README.md), whose newest tag is `v0.1.1`, rejects workloads below `-min-score`.
+- **The HTTP server.** `kubesec http 8080` accepts a manifest on `POST /scan`, takes `?rule=<ID>` to filter and serves Prometheus metrics on `/metrics`. It answers 200 for any score: a pod at -37 got one.
+- **The container image.** `docker.io/kubesec/kubesec:v2` was not pulled for this post. Its [`Dockerfile`](https://github.com/controlplaneio/kubesec/blob/v2.15.0/Dockerfile) starts `kubesec http 8080` and sets `SCHEMA_LOCATION=/schemas`.
+  - That directory holds the `master` schemas of Pod, DaemonSet, Deployment and StatefulSet.
+  - Every other kind gets `could not find schema for <Kind>`, so a Job's one rule never runs.
+  - `--schema-location default` restores the upstream URL.
+- **The hosted service.** `https://v2.kubesec.io/scan` is ControlPlane's API. The README says "Do not submit sensitive YAML to this public service".
+- **The `kubectl` plugin.** Its [README](https://github.com/controlplaneio/kubectl-kubesec/blob/v1.1.0/README.md) says "By default the plugin will send scan requests to the hosted version". `--url` points it at your own server.
+- **The admission webhook.** [`kubesec-webhook`](https://github.com/controlplaneio/kubesec-webhook/blob/v0.1.1/README.md), newest tag `v0.1.1`, rejects workloads below `-min-score`. A namespace opts in with the label `kubesec-validation=enabled`. The call is in [Inside OPA Gatekeeper](/blog/inside-opa-gatekeeper/#how-the-api-server-calls-a-webhook).
 
 ## In production
 
-In production Kubesec is a step in a CI job.
+Kubesec runs as a step in a CI job.
 
-**Install.** The release has archives for Linux and macOS and a `kubesec_checksums.txt`. The archive used here matched it.
+**Install.** The release has archives for Linux and macOS and a `kubesec_checksums.txt`. The archive used here matched.
 
-**Configuration.** Pin the schema. `--kubernetes-version 1.37.4` (no `v`) replaces `master`, and `--schema-location` takes a directory or a URL. `K8S_SCHEMA_VER` and `SCHEMA_LOCATION` set the same from the environment. A directory holds one file per kind ([`registry.go`](https://github.com/yannh/kubeconform/blob/v0.8.0/pkg/registry/registry.go#L22-L39)):
+**Configuration.** Pin the schema with two flags or their environment variables:
+
+- **`--kubernetes-version 1.37.4`** (no `v`) or `K8S_SCHEMA_VER` replaces `master`.
+- **`--schema-location`** or `SCHEMA_LOCATION` takes a directory or a URL.
+
+A directory holds one file per kind ([`registry.go`](https://github.com/yannh/kubeconform/blob/v0.8.0/pkg/registry/registry.go#L22-L39)):
 
 ```text
 schemas/v1.37.4-standalone-strict/deployment-apps-v1.json
 ```
 
-With the download blocked, a scan with both flags, run for this post, read that file and reported 15.
+With both flags and the download blocked, a scan reported 15 from that file.
 
-Kubesec has no threshold flag, so a gate reads the JSON. This one takes a manifest and a minimum score. With `--exit-code 0`, a scan fails only when there is no report:
+**The gate.** Kubesec has no threshold flag, so a gate reads the JSON. This one takes a manifest and a minimum score. With `--exit-code 0`, a scan fails only when there is no report:
 
 ```bash
 manifest=$1 min=$2
@@ -220,11 +241,24 @@ jq -e --argjson min "$min" '
 ' report.json > /dev/null
 ```
 
-Run for this post on nine files with a minimum of 10, it passed only the rendered chart. It failed the privileged Job and a privileged pod behind `--- # debug pod`.
+The gate accepts YAML only. It counts lines that start with `kind:`, so a JSON manifest always fails.
 
-**What it costs.** By default each document costs one schema download, with no cache: [`schema.go`](https://github.com/controlplaneio/kubesec/blob/v2.15.0/pkg/ruler/schema.go#L37) builds a new validator per document. `master` is not a release: a scan validates against whatever it holds that day.
+With a minimum of 10, the gate passed the rendered chart and failed eight other files:
 
-**What it cannot do.** Kubesec scores one resource at a time: it does not follow a ServiceAccount to its RBAC or a pod to a NetworkPolicy. It reads rendered YAML and does not render Helm or Kustomize. No rule can be switched off for one resource. A Job, a CronJob and a ReplicaSet get one rule. A ReplicationController and a `kind: List` get none, so the gate refuses all five. `kubectl get pods -o yaml` prints a `kind: List`.
+- the Deployment with no `securityContext`, and one with a misspelled field
+- a Job, a ReplicationController and a `kind: List`, each with a privileged container
+- the hardened Deployment and a privileged pod, separated once by `---` and once by `--- # debug pod`
+- the hardened Deployment and a document that is not valid YAML
+
+**What it costs.** By default each document costs one schema download. Nothing is cached, because [`schema.go`](https://github.com/controlplaneio/kubesec/blob/v2.15.0/pkg/ruler/schema.go#L37) builds a new validator per document. `master` is not a release, so a scan validates against whatever it holds that day.
+
+**What it cannot do.** Kubesec sees one rendered resource at a time:
+
+- It does not follow a ServiceAccount to its RBAC or a pod to a NetworkPolicy.
+- It does not render Helm or Kustomize.
+- No rule can be switched off for one resource.
+- A privileged container costs nothing in a Job, a CronJob, a ReplicaSet, a ReplicationController or a `kind: List`, so the gate refuses all five.
+- `kubectl get pods -o yaml` prints a `kind: List`, so its pods are not scored.
 
 ## When it does not work
 
@@ -235,7 +269,7 @@ The symptoms below come from reading the source and the documentation at the ver
 kubesec scan --exit-code 0 app.yaml |
   jq -r '.[] | [.object, .valid, .score, .message] | @tsv'
 
-# Which rules matched and which did not, on standard error
+# Rules that matched, and positive rules that did not, on standard error
 kubesec scan --debug app.yaml
 ```
 
@@ -244,17 +278,17 @@ kubesec scan --debug app.yaml
   - Use `--schema-location` with a local directory.
 - **`"valid": false` and `additional properties '<field>' not allowed`** (run).
   - Strict validation found a field the schema lacks. `readOnlyRootFileSystem`, with a capital S, produced it.
-  - The message names the schema URL and the field's path.
 - **`could not find schema for <Kind>`** (run).
   - The kind is a custom resource (a cert-manager `Certificate` produced it), or the schema directory lacks its file.
   - No flag skips a kind. Scan workloads in a file of their own.
 - **Exit code 2, and every workload says `Passed`** (run).
   - One report has a score of 0, and the first command above shows which.
 - **A document is missing from the report** (run).
-  - The splitter cuts only on a line that is exactly `---`. The hardened Deployment, then `--- # debug pod`, then a privileged pod produced one report, a score of 15 and exit code 0.
-  - A trailing space after `---` did the same. So did CRLF line endings, which `detectLineBreak` accepts only on Windows.
+  - The splitter cuts only on a line that is exactly `---`. The hardened Deployment, `--- # debug pod` and a privileged pod produced one report, a score of 15 and exit code 0.
+  - A trailing space after `---` did the same.
+  - So did CRLF line endings. `detectLineBreak` accepts them only on Windows.
   - The uncut chunk goes to `yaml.YAMLToJSON`, which decodes the first YAML document and stops. The rest is dropped without an error.
-  - A second file argument is ignored: `kubesec scan a.yaml b.yaml` reports `a.yaml` only.
+  - A second file argument is ignored.
   - Count the documents, as the gate does.
 - **`/healthz` returns an empty reply in HTTP mode** (run).
   - The handler panics in `(*httpError).Msg` on each request, and `/scan` keeps answering.
@@ -268,4 +302,4 @@ The next step depends on what the score is used for.
 - **CKS candidates.** Practice the loop: scan, read `critical` and `advise`, edit, scan again. Then learn the other tool in the same curriculum line: [Inside KubeLinter](/blog/inside-kubelinter/).
 - **Application teams.** Fix what is in `critical`, then set the `advise` fields the workload can run with. Read what the cluster can refuse at admission: [Inside OPA Gatekeeper](/blog/inside-opa-gatekeeper/).
 
-The names in this post were checked against Kubesec `v2.15.0`, kubeconform `v0.8.0`, `sigs.k8s.io/yaml` `v1.6.0`, Kubernetes `v1.37.4`, containerd `v2.4.4`, `kubectl-kubesec` `v1.1.0`, `kubesec-webhook` `v0.1.1`, the `v1.37.4` schemas of `yannh/kubernetes-json-schema`, the CKS curriculum v1.37 and the Linux Foundation pages on 2026-12-28. Nothing here was run on a Kubernetes cluster for this post. The `kubesec` `v2.15.0` release binary was run in a Linux container: 39 `scan` commands on test manifests, the gate script and two earlier versions of it, and `print-rules` in both formats. Its HTTP server got eight requests on the loopback address. If Kubesec behaves differently from what is described, I'd like to hear about it in an issue on `controlplaneio/kubesec`.
+The names in this post were checked against Kubesec `v2.15.0`, kubeconform `v0.8.0`, `sigs.k8s.io/yaml` `v1.6.0`, Kubernetes `v1.37.4`, containerd `v2.4.4`, `kubectl-kubesec` `v1.1.0`, `kubesec-webhook` `v0.1.1`, the `v1.37.4` schemas of `yannh/kubernetes-json-schema`, the CKS curriculum v1.37 and the Linux Foundation pages on 2026-12-28. Nothing here was run on a Kubernetes cluster for this post. The `kubesec` `v2.15.0` release binary was run in a Linux container: 39 `scan` commands, the gate on nine files, `print-rules` and eight requests to its HTTP server. If Kubesec behaves differently from what is described, I'd like to hear about it in an issue on `controlplaneio/kubesec`.

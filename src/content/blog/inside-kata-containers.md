@@ -22,13 +22,13 @@ Everything below was read from Kata Containers `4.5.0`, gVisor `release-20261228
 
 ## Where the CKS puts it
 
-The [curriculum](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) puts sandboxing in the domain Minimize Microservice Vulnerabilities, which is 20% of the exam. The line reads "Understand and implement isolation techniques (multi-tenancy, sandboxed containers, etc.)". The v1.29 line it replaced named gVisor and Kata Containers ([What changed since v1.29](/blog/kubernetes-security-tools-and-the-cks/#what-changed-since-v129)). The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no entry for Kata. The pages a candidate can open are under `kubernetes.io/docs/`: [Runtime Class](https://v1-37.docs.kubernetes.io/docs/concepts/containers/runtime-class/), "Sandboxing containers" in Multi-tenancy, and [Pod Overhead](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/pod-overhead/), whose example is a `kata-fc` `RuntimeClass` with `120Mi` and `250m` of overhead. The [candidate instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) name no Kata release. The curriculum names no hypervisor and no handler. What a candidate works with is `RuntimeClass`, which [Inside gVisor](/blog/inside-gvisor/) covers.
+Kata Containers falls under the same curriculum line as gVisor, in the domain Minimize Microservice Vulnerabilities (20% of the exam), and [Inside gVisor](/blog/inside-gvisor/#where-the-cks-puts-it) has the full line and its history. The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no entry for Kata. The pages a candidate can open are under `kubernetes.io/docs/`: [Runtime Class](https://v1-37.docs.kubernetes.io/docs/concepts/containers/runtime-class/), "Sandboxing containers" in Multi-tenancy, and [Pod Overhead](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/pod-overhead/). The Pod Overhead example is a `kata-fc` `RuntimeClass` with `120Mi` and `250m` of overhead. The curriculum names no hypervisor and no handler: a candidate works with the `RuntimeClass` object.
 
 ## Where the virtual machine sits
 
 For a pod with a Kata `RuntimeClass`, containerd starts `containerd-shim-kata-v2`, one process per pod, where it would start the `runc` shim. The shim reads a TOML file, starts a virtual machine monitor (VMM) and passes every later request for that pod to an agent inside the guest ([architecture](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/design/architecture/README.md)).
 
-![One node. The kubelet calls containerd over the Container Runtime Interface (CRI), and containerd starts the shim at runtime_path. The host side of one pod holds containerd-shim-kata-v2, virtiofsd, QEMU and the pod network namespace, where two TC filters join eth0 and tap0_kata. The virtual machine holds kata-agent, two containers, the guest kernel and the guest image. The shim reaches the agent with ttRPC over vsock, virtiofsd shares files over virtio-fs, and packets cross virtio-net. The host kernel below has KVM at /dev/kvm and the vhost_vsock and vhost_net modules. The pod's syscalls stop at the guest kernel, and the host kernel sees the shim's, virtiofsd's and QEMU's.](./images/kata-where-it-sits.svg)
+![One node. The kubelet calls containerd over the Container Runtime Interface (CRI), and containerd starts the shim at runtime_path. The host side of one pod holds containerd-shim-kata-v2, virtiofsd, QEMU and the pod network namespace, where two TC filters join eth0 and tap0_kata. The virtual machine holds kata-agent, two containers, the guest kernel and the guest image. The shim reaches the agent with ttRPC over vsock, virtiofsd shares files over virtio-fs, and packets cross virtio-net. The host kernel below has KVM at /dev/kvm and the vhost_vsock and vhost_net modules.](./images/kata-where-it-sits.svg)
 
 *One pod on a Kata node: three host processes, one VM and a guest kernel between the containers and the host kernel.*
 
@@ -68,7 +68,7 @@ The path from the kubelet to the first process crosses five actors.
 6. The shim dials the agent on vsock port `1024`, retrying for up to ten seconds by default, and calls `CreateSandbox`.
 7. The kubelet creates and starts each container through containerd, which calls the same shim.
 8. The shim calls `CreateContainer` and `StartContainer` on the agent.
-9. The shim waits on `WaitProcess` until the process exits.
+9. `ReadStdout` and `ReadStderr` carry the process's output back to the host. When both streams end, the shim calls `WaitProcess` for the exit code.
 
 ## How the virtual machine is sized
 
@@ -101,11 +101,15 @@ With `sandbox_cgroup_only`, the pod's Kata processes on the host run in the pod'
 - **CPU and memory limits.** `vm_vcpus` is the sum of the CPU limits plus `overhead_vcpus`, rounded up. `vm_memory` is the sum of the memory limits plus `overhead_memory`. Limits of 1.5 CPUs and `600Mi` give 2 vCPUs and 632 MiB.
 - **One limit only.** "once any limit exists, overhead logic applies to both dimensions". A pod with a CPU limit and no memory limit gets a guest with `0 + overhead_memory`, which is 32 MiB on these defaults.
 
-The same document says workload CPU and memory limits "**must** be set". The shim accepts a hypervisor [pod annotation](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/pod-annotations.md) only when `enable_annotations` lists its name. `default_vcpus` and `default_memory`, under the prefix `io.katacontainers.config.hypervisor.`, are on the default list in the `Makefile`. They size only a pod with no limits: once a limit exists, the sizing above overwrites both.
+The same document says workload CPU and memory limits "**must** be set".
+
+A pod without limits can ask for another size with two [pod annotations](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/pod-annotations.md), `default_vcpus` and `default_memory`, under the prefix `io.katacontainers.config.hypervisor.`. The shim accepts a hypervisor annotation only when `enable_annotations` lists its name. Both are on the default list in the `Makefile`. Once a limit exists, the sizing above overwrites both.
 
 ## What the chart adds to the cluster
 
-The project's installer is the `kata-deploy` Helm chart. It "creates one `RuntimeClass` per enabled shim" (installation). What each field of a `RuntimeClass` does at admission is in [RuntimeClass, from the object to the handler](/blog/inside-gvisor/#runtimeclass-from-the-object-to-the-handler). For `qemu-runtime-rs` the [template](https://github.com/kata-containers/kata-containers/blob/4.5.0/tools/packaging/kata-deploy/helm-chart/kata-deploy/templates/runtimeclasses.yaml) produces the object below, written out by hand from the template and the default values:
+The project's installer is the `kata-deploy` Helm chart. It "creates one `RuntimeClass` per enabled shim" (installation). A `RuntimeClass` maps the name in the pod to a containerd handler. Admission copies its `overhead` into the pod's `spec.overhead` and merges its `nodeSelector` into the pod's own ([RuntimeClass, from the object to the handler](/blog/inside-gvisor/#runtimeclass-from-the-object-to-the-handler)).
+
+For `qemu-runtime-rs` the [template](https://github.com/kata-containers/kata-containers/blob/4.5.0/tools/packaging/kata-deploy/helm-chart/kata-deploy/templates/runtimeclasses.yaml) produces the object below, written out by hand from the template and the default values:
 
 ```yaml
 kind: RuntimeClass
@@ -128,29 +132,38 @@ scheduling:
     kata-deploy.katacontainers.io/default: "true"
 ```
 
-- **`handler`** equals the name: `kata-` plus the shim. On each node, `kata-deploy` writes a containerd entry with the same name, with `runtime_type`, `runtime_path` and `options.ConfigPath`, into a drop-in named `kata-deploy.toml`. On plain containerd its directory depends on the version ([`config.rs`](https://github.com/kata-containers/kata-containers/blob/4.5.0/tools/packaging/kata-deploy/binary/src/config.rs)):
+- **`handler`** equals the name: `kata-` plus the shim. On each node, `kata-deploy` writes a containerd entry with the same name, with `runtime_type`, `runtime_path` and `options.ConfigPath`. The entry goes into a drop-in named `kata-deploy.toml`, whose directory depends on the containerd version and the distribution ([`config.rs`](https://github.com/kata-containers/kata-containers/blob/4.5.0/tools/packaging/kata-deploy/binary/src/config.rs)):
   - **2.2 or newer, with a `config.toml` that imports `/etc/containerd/conf.d/*.toml`** as the default configuration of `v2.4.4` does: `/etc/containerd/conf.d/`.
   - **2.0 or 2.1, or no such import:** `/opt/kata/containerd/config.d/`, and `kata-deploy` adds the file to the `imports` of `config.toml`.
-- **`overhead.podFixed`** is `320Mi` and `250m` for the two QEMU classes of a default install, and `130Mi` and `250m` for the other six. The template's table has 27 entries, up to `10240Mi` for the `qemu-nvidia-gpu` shims. Admission copies the value into the pod's `spec.overhead`.
-- **`scheduling.nodeSelector`** names two labels. A dispatcher Job, which the chart runs as a Helm hook, sets `katacontainers.io/kata-runtime` to `false` on a node before its install Job starts. It sets `true` only once that Job has succeeded, the node is `Ready` again and its `status.runtimeHandlers` lists a handler the release installed.
+  - **k3s and RKE2:** `config.toml.d/` or `config-v3.toml.d/` in the distribution's own containerd directory. The install fails if the rendered `config.toml` does not import that directory.
+- **`overhead.podFixed`** is `320Mi` and `250m` for the two QEMU classes of a default install, and `130Mi` and `250m` for the other six. The template's table has 27 entries, up to `10240Mi` for the `qemu-nvidia-gpu` shims.
+- **`scheduling.nodeSelector`** names two labels. A dispatcher Job, which the chart runs as a Helm hook, sets `katacontainers.io/kata-runtime` to `false` on a node before the node's install Job starts. It sets `true` only when three things hold:
+  - the install Job has succeeded;
+  - the node is `Ready` again;
+  - the node's `status.runtimeHandlers` lists a handler the release installed.
 
-The default [`values.yaml`](https://github.com/kata-containers/kata-containers/blob/4.5.0/tools/packaging/kata-deploy/helm-chart/kata-deploy/values.yaml) defines eight shims, so a default install creates eight classes: `kata-qemu-runtime-rs`, `kata-qemu`, `kata-clh-runtime-rs`, `kata-clh`, `kata-dragonball`, `kata-clh-azure-runtime-rs`, `kata-clh-azure` and `kata-openvmm-azure-runtime-rs`. The two QEMU shims list `amd64`, `arm64`, `s390x` and `ppc64le`. The other six list `amd64` only. "For a general-purpose deployment, start with `kata-qemu-runtime-rs`" ([RuntimeClass guide](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/kata-deploy-runtimeclasses.md)).
+The default [`values.yaml`](https://github.com/kata-containers/kata-containers/blob/4.5.0/tools/packaging/kata-deploy/helm-chart/kata-deploy/values.yaml) defines eight shims, so a default install creates eight classes:
+
+- **For `amd64`, `arm64`, `s390x` and `ppc64le`:** `kata-qemu-runtime-rs` and `kata-qemu`.
+- **For `amd64` only:** `kata-clh-runtime-rs`, `kata-clh`, `kata-dragonball`, `kata-clh-azure-runtime-rs`, `kata-clh-azure` and `kata-openvmm-azure-runtime-rs`.
+
+"For a general-purpose deployment, start with `kata-qemu-runtime-rs`" ([RuntimeClass guide](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/kata-deploy-runtimeclasses.md)).
 
 No class named `kata` exists unless `runtimeClasses.createDefault` is `true`. Even then, `defaultShim` "does not choose the runtime for pods that omit `runtimeClassName`".
 
-`podFixed` and `overhead_memory` are two budgets. Kata adds `overhead_memory` to the guest's memory. Kubernetes adds `podFixed` to the pod's requests, and to the pod cgroup's limit when every container has a limit (Pod Overhead). `podFixed` has to cover the guest-side overhead and the host processes, "while Kata `overhead_*` accounts for the guest-side part only" (sizing).
+`podFixed` and `overhead_memory` are two budgets. Kata adds `overhead_memory` to the guest's memory. Kubernetes counts `podFixed` on top of the pod's containers. [The same section of Inside gVisor](/blog/inside-gvisor/#runtimeclass-from-the-object-to-the-handler) says how it reaches requests and limits. `podFixed` has to cover the guest-side overhead and the host processes, "while Kata `overhead_*` accounts for the guest-side part only" (sizing).
 
-![One container with a 600Mi memory limit under kata-qemu-runtime-rs, as two bars of equal width. Kubernetes sets the pod cgroup's memory limit to the container limit plus overhead.podFixed, 920Mi. Kata sizes the VM at the limit plus overhead_memory, 632 MiB, leaving 288Mi of the cgroup for QEMU itself, the shim and virtiofsd. With no limit on any container the VM gets default_memory, 2048 MiB, and the scheduler counts the pod's requests plus 320Mi.](./images/kata-pod-memory-budget.svg)
+![One container with a 600Mi memory limit under kata-qemu-runtime-rs, as two bars of equal width. The pod cgroup's limit is the container limit plus podFixed, 920Mi. The VM is the limit plus overhead_memory, 632 MiB, which leaves 288Mi for QEMU itself, the shim and virtiofsd. With no limit on any container the VM gets default_memory, 2048 MiB.](./images/kata-pod-memory-budget.svg)
 
 *Two budgets for one pod: the cgroup limit Kubernetes computes and the VM size Kata computes.*
 
-A comment in the template says why the QEMU shims declare `320Mi` and not `160Mi`: on `aarch64`, QEMU's own memory is about `160Mi` before any guest memory, so "a 160Mi overhead lets the VMM get OOM-killed for small-memory-limit pods".
+A comment in the template says why the QEMU shims declare `320Mi` and not `160Mi`. On `aarch64`, QEMU's own memory is about `160Mi` before any guest memory. There "a 160Mi overhead lets the VMM get OOM-killed for small-memory-limit pods".
 
 ## What a node needs
 
-"Kata Containers runs on bare metal, or inside a VM that has nested virtualization enabled" (installation). On x86-64 the CPU has to expose Intel VT-x or AMD-V, and the node needs `/dev/kvm`. A cloud instance is itself a VM, so the provider has to expose those extensions to it. On hosts backed by the Microsoft Hypervisor the device is `/dev/mshv`, which the `clh-azure` classes use.
+"Kata Containers runs on bare metal, or inside a VM that has nested virtualization enabled" (installation). On x86-64 the CPU has to expose Intel VT-x or AMD-V, and the node needs `/dev/kvm`. On a cloud instance, itself a VM, the provider has to expose those extensions. On hosts backed by the Microsoft Hypervisor the device is `/dev/mshv`, which the `clh-azure` classes use.
 
-The install Job also loads kernel modules. On x86-64 it requires `vhost` and `vhost_net`. It requires `vhost_vsock` when a QEMU shim is enabled: "QEMU is the only shim that talks to the guest through the host's /dev/vhost-vsock" ([`main.rs`](https://github.com/kata-containers/kata-containers/blob/4.5.0/tools/packaging/kata-deploy/binary/src/main.rs)). The installation document asks for Kubernetes v1.22 or newer and recommends containerd `v2.1.x` or newer.
+The install Job also loads kernel modules. On x86-64 it requires `vhost` and `vhost_net`. A QEMU shim also needs `vhost_vsock`: "QEMU is the only shim that talks to the guest through the host's /dev/vhost-vsock" ([`main.rs`](https://github.com/kata-containers/kata-containers/blob/4.5.0/tools/packaging/kata-deploy/binary/src/main.rs)). The installation document asks for Kubernetes v1.22 or newer and recommends containerd `v2.1.x` or newer.
 
 `kata-runtime check` tests one host. It ships with the deprecated Go runtime, so only a node with a Go shim has it. Its Rust counterpart is `kata-ctl check all` ([`kata-ctl`](https://github.com/kata-containers/kata-containers/blob/4.5.0/src/tools/kata-ctl/README.md)), which `kata-deploy` installs only with `debug: true`.
 
@@ -159,12 +172,12 @@ The install Job also loads kernel modules. On x86-64 it requires `vhost` and `vh
 Both projects put a second kernel between a container and the host kernel. The Kubernetes documentation names the pair without naming the projects: "Virtual machines and userspace kernels are two popular approaches to sandboxing."
 
 - **The boundary.** Kata's is the hardware virtualization interface, "a second layer of isolation on top of those provided by traditional-containers" ([threat model](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/threat-model/threat-model.md)). gVisor's is a process: "an application kernel that implements a Linux-like interface" ([README](https://github.com/gvisor/gvisor/blob/release-20261228.0/README.md)).
-- **The kernel the workload sees.** In Kata it is a Linux kernel built with only the services a container workload needs ([guest assets](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/design/architecture/guest-assets.md)). In gVisor "if a kernel feature isn't reimplemented in gVisor, then the sandboxed workload cannot use it" ([introduction](https://github.com/gvisor/gvisor/blob/release-20261228.0/g3doc/architecture_guide/intro_to_gvisor.md)).
+- **The kernel the workload sees.** In Kata it is a Linux kernel built with only the services a container workload needs ([guest assets](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/design/architecture/guest-assets.md)). gVisor has only what it implements: "if a kernel feature isn't reimplemented in gVisor, then the sandboxed workload cannot use it" ([introduction](https://github.com/gvisor/gvisor/blob/release-20261228.0/g3doc/architecture_guide/intro_to_gvisor.md)).
 - **The pod's seccomp profile.** Kata drops it by default. gVisor loads it inside the sandbox: `--oci-seccomp` defaults to `true` ([`flags.go`](https://github.com/gvisor/gvisor/blob/release-20261228.0/runsc/config/flags.go)).
 - **What the node needs.** Kata needs hardware virtualization, nested when the node is a VM. gVisor's default platform, `systrap`, "does not require virtualization support from the host" (introduction).
 - **Resources.** A Kata VM gets its vCPUs and memory before boot, and its class charges a `podFixed`. gVisor's [performance guide](https://github.com/gvisor/gvisor/blob/release-20261228.0/g3doc/architecture_guide/performance.md) says "there are no changes to the fundamental resource model".
 
-Neither project publishes a figure that compares the two, and this post has none.
+Neither project publishes a figure that compares the two.
 
 ## In production
 
@@ -177,13 +190,24 @@ CHART="oci://ghcr.io/kata-containers/kata-deploy-charts/kata-deploy"
 helm install kata-deploy "${CHART}" --version 4.5.0
 ```
 
-`deploymentMode` defaults to `job`. The dispatcher Job creates one install Job per selected node. That Job loads the kernel modules, checks the host, copies the artifacts to `/opt/kata`, writes the containerd drop-in and restarts the container runtime. Then it exits: "there is **no always-on component**" ([Helm configuration](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/helm-configuration.md)). The restart "makes the node NotReady for a moment" (`values.yaml`), and `job.parallelism` (default `100`) caps how many nodes do it at once. The dispatcher runs only on `helm install`, `helm upgrade` and `helm uninstall`. A node that joins later has no Kata until the next `helm upgrade --reuse-values`, or until the reconcile `CronJob` runs when `job.reconcile.enabled` is `true` (default `false`). `deploymentMode: daemonset` keeps the older behavior: a privileged pod on every node for the life of the release.
+`deploymentMode` defaults to `job`: the dispatcher Job creates one install Job per selected node. That Job loads the kernel modules, checks the host, copies the artifacts to `/opt/kata`, writes the containerd drop-in and restarts the container runtime. Then it exits: "there is **no always-on component**" ([Helm configuration](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/helm-configuration.md)). The restart "makes the node NotReady for a moment" (`values.yaml`). `job.parallelism` (default `100`) caps how many nodes do it at once.
 
-**The configuration that matters.** Change settings with a drop-in, not in the base file: `shims.<shim>.dropIn` in the chart becomes `config.d/50-user-overrides.toml` for that shim. On a cluster with more than one architecture, give the `amd64`-only shims a `runtimeClass.nodeSelector`. "RuntimeClasses are cluster-wide and do not schedule by architecture" (`values.yaml`), so a `kata-clh` pod can land on an `arm64` node that has no such handler.
+A node that joins later has no Kata, because the dispatcher runs only on `helm install`, `helm upgrade` and `helm uninstall`. Run `helm upgrade --reuse-values` after adding nodes, or set `job.reconcile.enabled` to `true` (default `false`) for a `CronJob` that installs new nodes on a schedule.
 
-On a cluster with tenants, narrow `enable_annotations` in the same drop-in. The default list also has `kernel_params`, and `kata-deploy` has containerd forward the annotations on the list, so a pod author can set guest kernel parameters.
+`deploymentMode: daemonset` keeps the older behavior: a privileged pod on every node for the life of the release.
 
-**What it costs.** Each pod is charged the class's `podFixed` on top of its containers. The project says it cannot ship one correct value, because the real overhead depends on the hypervisor, the file sharing and the image (sizing). Its rough measure of the host side is the pod cgroup's `memory.current` minus the nominal VM size. Each pod boots a kernel before its first container starts. The project's documents at `4.5.0` give no start time in seconds, only a ranking: "Fastest startup time" goes to Dragonball and Firecracker ([virtualization](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/design/virtualization.md)).
+**The configuration that matters.** Change settings with a drop-in, not in the base file: `shims.<shim>.dropIn` in the chart becomes `config.d/50-user-overrides.toml` for that shim.
+
+On a cluster with more than one architecture, give the `amd64`-only shims a `runtimeClass.nodeSelector`. "RuntimeClasses are cluster-wide and do not schedule by architecture" (`values.yaml`), so a `kata-clh` pod can land on an `arm64` node that has no such handler.
+
+By default a pod author can set guest kernel parameters: `kernel_params` is on the default `enable_annotations` list, and `kata-deploy` has containerd forward the annotations on that list. On a cluster with tenants, narrow the list in the same drop-in. A list in a drop-in replaces the default one. This one, for a QEMU shim, keeps only the two size annotations:
+
+```toml
+[hypervisor.qemu]
+enable_annotations = ["default_vcpus", "default_memory"]
+```
+
+**What it costs.** Each pod is charged the class's `podFixed`. The project says it cannot ship one correct value, because the real overhead depends on the hypervisor, the file sharing and the image (sizing). Its rough measure of the host side is the pod cgroup's `memory.current` minus the nominal VM size. Each pod boots a kernel before its first container starts. The project's documents at `4.5.0` give no start time in seconds, only a ranking: "Fastest startup time" goes to Dragonball and Firecracker ([virtualization](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/design/virtualization.md)).
 
 **What it cannot do.** The limitations document lists what a pod loses, and a design document adds the last item:
 
@@ -193,7 +217,9 @@ On a cluster with tenants, narrow `enable_annotations` in the same drop-in. The 
 - Host devices in a privileged container.
 - `inotify` events on host files shared through virtio-fs. A workaround covers ConfigMap and Secret mounts of at most eight files and 1 MB ([inotify](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/design/inotify.md)).
 
-Kata also leaves the host kernel in the path. The VMM is a host process that makes syscalls and uses KVM, and with KVM all VMs "share the same host kernel" (threat model). Cloud Hypervisor, Firecracker and Dragonball run under their own seccomp filter by default. QEMU does not, except in the NVIDIA configurations ([seccomp](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/how-to/how-to-use-seccomp-with-runtime-rs.md)). A tool that reads syscalls from the host kernel, such as Falco ([Inside Falco](/blog/inside-falco/)), sees the calls of the shim, the VMM and `virtiofsd`, and not the workload's. A file the workload opens on a shared directory reaches the host as a request that `virtiofsd` serves.
+Kata also leaves the host kernel in the path. The VMM is a host process that makes syscalls and uses KVM, and with KVM all VMs "share the same host kernel" (threat model). Cloud Hypervisor, Firecracker and Dragonball run under their own seccomp filter by default. QEMU does not, except in the NVIDIA configurations ([seccomp](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/how-to/how-to-use-seccomp-with-runtime-rs.md)).
+
+A tool that reads syscalls from the host kernel, such as Falco ([Inside Falco](/blog/inside-falco/)), sees the calls of the shim, the VMM and `virtiofsd`, and not the workload's. A file the workload opens on a shared directory reaches the host as a request that `virtiofsd` serves.
 
 ## When it does not work
 
@@ -237,18 +263,29 @@ journalctl -q -o cat -a -t kata
   - On x86-64 the per-node Job fails in its `load-kernel-modules` stage, before it copies any artifact. Its message carries `neither /dev/kvm nor /dev/mshv is present`.
   - The same reason is on the `Node`: an Event with reason `JobFailed`, and the annotation `kata-deploy-job-dispatcher/error`. On a cloud instance, check the instance type for nested virtualization.
 - **The API server rejects the pod.**
-  - The `RuntimeClass` admission plugin returns `pod rejected: RuntimeClass "<name>" not found`. The pod names a class the chart did not create, such as `kata` with `createDefault: false`.
+  - The message from the `RuntimeClass` admission plugin names the reason:
+    ```text
+    pod rejected: RuntimeClass "<name>" not found
+    pod rejected: Pod's Overhead doesn't match RuntimeClass's defined Overhead
+    ```
+  - `not found`: the pod names a class the chart did not create, such as `kata` with `createDefault: false`.
+  - `Pod's Overhead doesn't match`: the manifest sets its own `overhead` and the value differs from the class's. Remove the field, and admission fills it in.
 - **The pod stays `Pending`.**
   - The class's `nodeSelector` asks for `katacontainers.io/kata-runtime=true` and no node with room carries it. A node added after the last `helm upgrade` has no such label.
   - The scheduler adds `podFixed` to the requests: `320Mi` more for a QEMU class.
 - **The pod is scheduled and no sandbox is created.**
-  - The kubelet records a `Warning` event with reason `FailedCreatePodSandBox`. When containerd has no entry for the handler, the message carries `no runtime for "<handler>" is configured`. A `RuntimeClass` created by hand, or an `amd64`-only class on another architecture, points at a node where `kata-deploy` wrote no such entry.
-  - When the entry exists and the file at its `runtime_path` does not, the message carries `failed to resolve runtime path` and `invalid custom binary path` ([`shim_manager.go`](https://github.com/containerd/containerd/blob/v2.4.4/core/runtime/v2/shim_manager.go)). A node rebuilt in place under the same `Node` object is one case: the reconcile `CronJob` skips it, and a `helm upgrade` checks the host again.
+  - The kubelet records a `Warning` event with reason `FailedCreatePodSandBox`. Its message names the cause.
+  - `no runtime for "<handler>" is configured`: containerd on that node has no entry for the handler. The `RuntimeClass` was created by hand, or an `amd64`-only class was used on another architecture.
+  - `failed to resolve runtime path` and `invalid custom binary path`: the entry exists and the file at its `runtime_path` does not ([`shim_manager.go`](https://github.com/containerd/containerd/blob/v2.4.4/core/runtime/v2/shim_manager.go)). A node rebuilt in place under the same `Node` object is one case. The reconcile `CronJob` skips it, and a `helm upgrade` checks the host again.
+- **A pod with a CPU limit and no memory limit cannot run its workload.**
+  - Its VM has 32 MiB of memory on the QEMU defaults, "which is almost certainly too small to run a real workload" (sizing).
+  - Set both limits on every container.
 - **The sandbox fails after the shim starts.**
   - The `runtime-rs` shim logs to journald as `kata`, the Go shim to the containerd log ([Developer Guide](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/Developer-Guide.md)).
-  - An error that carries `vsock: failed to connect to` means the VMM started and the agent did not answer in time. The shim retries the dial until `reconnect_timeout_ms` runs out: `3000` in the file, which the code raises to `10000` ([`sock`](https://github.com/kata-containers/kata-containers/blob/4.5.0/src/runtime-rs/crates/agent/src/sock/mod.rs)) because "tiny CPU allocations can make early guest boot/agent startup exceed 3s on loaded nodes".
-  - A CPU limit with no memory limit gives a 32 MiB guest, "which is almost certainly too small to run a real workload" (sizing). Set both limits.
-  - For guest logs, install the chart with `debug: true`. It adds a `kata-<shim>-debug` class per shim, and only that class carries the guest debug settings. Where a Go shim is installed, `kata-collect-data.sh` gathers what the project asks for in an issue.
+  - `vsock: failed to connect to`: the VMM started and the agent did not answer in time. The shim retries the dial until `reconnect_timeout_ms` runs out.
+  - That timeout is `3000` in the file. The code raises it to `10000` ([`sock`](https://github.com/kata-containers/kata-containers/blob/4.5.0/src/runtime-rs/crates/agent/src/sock/mod.rs)) because "tiny CPU allocations can make early guest boot/agent startup exceed 3s on loaded nodes".
+  - For guest logs, install the chart with `debug: true`. It adds a `kata-<shim>-debug` class per shim, and only that class carries the guest debug settings. Set the pod's `runtimeClassName` to that class and reproduce.
+  - Where a Go shim is installed, `kata-collect-data.sh` gathers what the project asks for in an issue.
 
 ## Where each reader goes next
 

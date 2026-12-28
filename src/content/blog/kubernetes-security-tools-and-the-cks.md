@@ -121,7 +121,7 @@ Six command-line tools run before the cluster sees the workload. A failed check 
 
 ### At admission
 
-One tool of the series sits in the API server's admission chain, where a request can still be refused. A webhook's refusal has the first form below (here Gatekeeper's), and one from the built-in Pod Security Admission has the second:
+One tool of the series is built for general policy in the API server's admission chain, where a request can still be refused. The Sigstore `policy-controller`, listed at cosign above, is a second webhook there, for signatures and attestations. A webhook's refusal has the first form below (here Gatekeeper's), and one from the built-in Pod Security Admission has the second:
 
 ```text
 admission webhook "validation.gatekeeper.sh" denied the request: <message>

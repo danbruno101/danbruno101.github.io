@@ -81,7 +81,7 @@ text{fill:#e5e7eb}
 <circle class="num" cx="200" cy="248" r="9"/>
 <text x="200" y="252" class="numt" text-anchor="middle">3</text>
 <line class="ln" x1="210" y1="248" x2="344" y2="248" marker-end="url(#a)"/>
-<rect class="box" x="356" y="232" width="250" height="32" rx="8"/>
+<rect class="box" x="356" y="232" width="286" height="32" rx="8"/>
 <text x="366" y="252" class="s">CRI RunPodSandbox, runtime_handler runsc</text>
 <circle class="num" cx="345" cy="300" r="9"/>
 <text x="345" y="304" class="numt" text-anchor="middle">4</text>

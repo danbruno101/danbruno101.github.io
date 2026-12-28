@@ -13,7 +13,7 @@ Error: container has runAsNonRoot and image has non-numeric user (app), cannot
 verify user is non-root (pod: "<pod>", container: <name>)
 ```
 
-The `USER` line was there to read before the image was built. Run for this post on that Dockerfile, Hadolint prints:
+That `USER` line could be read before the image was built. Run for this post on that Dockerfile, Hadolint prints:
 
 ```text
 Dockerfile:3 DL3066 info: Non-numeric user-id may not be resolvable by host system
@@ -27,11 +27,11 @@ The Certified Kubernetes Security Specialist (CKS) curriculum does not name Hado
 - **CKS candidates** who need to read a finding, find its rule and fix the Dockerfile.
 - **Application teams** whose pull request fails on a rule code and who want to know what the rule read.
 
-Everything below was read from Hadolint `v2.18.0` and `language-docker` `v16.0.2`, and the release binary was run for this post; the full list is at the end.
+Everything below was read from Hadolint `v2.18.0` and `language-docker` `v16.0.2`, and the release binary was run; the full list is at the end.
 
 ## Where the CKS puts it
 
-The v1.37 curriculum never mentions a Dockerfile. The nearest domain is Supply Chain Security, 20% of the exam ([the overview](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) has the rest). Its closest line reads "Perform static analysis of user workloads and container images (e.g. Kubesec, KubeLinter)". A Dockerfile is neither a workload manifest nor an image, and both tools the line names read manifests ([Inside Kubesec](/blog/inside-kubesec/), [Inside KubeLinter](/blog/inside-kubelinter/)). The v1.29 line gave "docker files" as an example, and the v1.37 line does not ([What changed since v1.29](/blog/kubernetes-security-tools-and-the-cks/#what-changed-since-v129)). The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no entry for Hadolint, ShellCheck or the Dockerfile reference.
+The v1.37 curriculum never mentions a Dockerfile. The nearest domain is Supply Chain Security, 20% of the exam ([the overview](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) has the rest). Its closest line reads "Perform static analysis of user workloads and container images (e.g. Kubesec, KubeLinter)". Both tools the line names read manifests, not Dockerfiles ([Inside Kubesec](/blog/inside-kubesec/), [Inside KubeLinter](/blog/inside-kubelinter/)). The v1.29 line gave "docker files" as an example, and the v1.37 line does not ([What changed since v1.29](/blog/kubernetes-security-tools-and-the-cks/#what-changed-since-v129)). The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no entry for Hadolint, ShellCheck or the Dockerfile reference.
 
 ## From text to findings
 
@@ -43,18 +43,22 @@ Hadolint makes one pass over a parsed file and executes nothing in it.
 
 - **Parse.** `Language.Docker.Parser` turns the text into a list of instructions. It is the project's own [`language-docker`](https://github.com/hadolint/language-docker/tree/v16.0.2), not BuildKit's parser.
 - **Parse the shell.** [`Hadolint.Shell`](https://github.com/hadolint/hadolint/blob/v2.18.0/src/Hadolint/Shell.hs) runs ShellCheck's parser over every `RUN`, read as Bash, and keeps each command with its arguments.
-- **Apply the rules.** [`Hadolint.Process`](https://github.com/hadolint/hadolint/blob/v2.18.0/src/Hadolint/Process.hs) joins 74 modules, `Hadolint.Rule.DL1001` to `DL4006`, with `Hadolint.Rule.Shellcheck`. Each rule is a fold over the instructions with its own state, such as a stage's last `USER`.
+- **Apply the rules.** [`Hadolint.Process`](https://github.com/hadolint/hadolint/blob/v2.18.0/src/Hadolint/Process.hs) joins 74 modules, `Hadolint.Rule.DL1001` to `DL4006`, with `Hadolint.Rule.Shellcheck`. Each rule is a fold: it goes through the instructions in order and keeps its own state, such as a stage's last `USER`.
 
-For each `RUN` in shell form, `Shell.shellcheck` builds a script: a `#!` line with the stage's shell, an `export NAME=1` line per `ARG` and `ENV` name, then the `RUN` text. ShellCheck's checker runs on it.
+For each `RUN` in shell form, `Shell.shellcheck` builds a script and runs ShellCheck's checker on it. The script is a `#!` line with the stage's shell, an `export NAME=1` line per `ARG` and `ENV` name, then the `RUN` text.
 
-- **The shell is `/bin/sh`** unless a `SHELL` instruction or a `# hadolint shell=` comment names another, or the `RUN` is a heredoc fed to `bash`, `ksh`, `ash` or `dash` (`RUN <<EOF bash`). Bash syntax under the default is a finding: `SC3010`, "In POSIX sh, [[ ]] is undefined."
+- **The shell is `/bin/sh` by default.** Bash syntax is then a finding: `SC3010`, "In POSIX sh, [[ ]] is undefined." Three things change it:
+  - a `SHELL` instruction
+  - a `# hadolint shell=` comment
+  - a heredoc fed to `bash`, `ksh`, `ash` or `dash` (`RUN <<EOF bash`)
 - **A `RUN` in exec form** (a JSON array) gets the `DL` rules and no ShellCheck.
 - **An `SC` finding carries the line of the `RUN` keyword**, however long the command.
-- **An `SC` finding keeps ShellCheck's level** (`SC2086` is `info`). `ignored`, `override` and the ignore comments take `SC` codes.
+- **An `SC` finding keeps ShellCheck's level** (`SC2086` is `info`).
+- **`ignored`, `override` and the ignore comments** take `SC` codes too.
 
 ## A bad Dockerfile and a fixed one
 
-Eight lines, written for this post, are enough for ten findings:
+Eight lines are enough for ten findings:
 
 ```dockerfile
 FROM alpine
@@ -130,28 +134,37 @@ The [README](https://github.com/hadolint/hadolint/blob/v2.18.0/README.md#rules) 
 
 ![Bar chart of Hadolint v2.18.0's 74 DL rules by default severity: 14 error, 46 warning, 11 info, 1 style and 2 ignore. At the default threshold the first three make the exit code 1. The style rule is printed and leaves it at 0. The ignore rules, DL1001 and DL3057, are not reported.](./images/hadolint-rules-by-severity.svg)
 
-*Counted for this post from `src/Hadolint/Rule/DL*.hs` at `v2.18.0`.*
+*Counted from `src/Hadolint/Rule/DL*.hs` at `v2.18.0`.*
 
 - **The base image.**
   - `DL3006` fires on a `FROM` with no tag and no digest. `scratch`, an earlier stage's alias and a name that starts with a variable (`FROM ${BASE}`) pass.
   - `DL3007` fires on the literal tag `latest`. `FROM ubuntu:${TAG}` passes whatever `TAG` holds.
   - No rule asks for a digest.
 - **The user.**
-  - `DL3002` fires for every stage, build stages included, whose last `USER` is `root` or `0`, with or without a group.
-  - `DL3066` fires when the last `USER` of the last stage has a user part that is not all digits, the case the kubelet refuses above.
-  - A stage with no `USER` gets no finding (run for this post).
-  - A `USER` set from an `ARG` passes both. `DL3002` expands a variable from the stage's `ENV` lines only, and `DL3066` passes any user that names a declared `ARG` or `ENV`. Run for this post, `ARG RUN_AS=root` with `USER ${RUN_AS}` prints nothing.
+  - `DL3002` fires when a stage's last `USER` is `root` or `0`, with or without a group. It checks build stages too.
+  - `DL3066` checks the last stage only. It fires when the user part of the last `USER` is not all digits, the case the kubelet refuses above.
+  - A stage with no `USER` gets no finding from either rule.
+- **A user set from a variable.** `ARG RUN_AS=root` with `USER ${RUN_AS}` prints nothing.
+  - `DL3002` expands a variable from `ENV` lines only, those of an earlier stage it builds on included.
+  - `DL3066` passes any user that names a declared `ARG` or `ENV`.
 - **`sudo`.** `DL3004` fires when `sudo` is a command in a `RUN`.
 - **`ADD`.** `DL3020` fires on an `ADD` whose source is neither a URL nor a file with an archive extension. An `ADD` from a URL passes without `--checksum`.
 - **Pipes.** `DL4006` fires on a `RUN` with a pipe.
   - A `SHELL` instruction that sets `-o pipefail` for `bash`, `zsh` or `ash` turns it off.
-  - `set -o pipefail` inside the `RUN` counts only in a heredoc fed to `bash`, `zsh`, `ash` or `ksh`, before its first pipe.
-- **Unpinned packages.** `DL3018` (`apk`) and eleven more of the kind are warnings. `DL3018` passes any package argument that contains `=`, `~`, `>` or `<`.
-- **Secrets.** `DL3064` compares the name of an `ARG` or `ENV` variable with 40 names and eight substrings such as `token`. It never reads the value.
+  - `set -o pipefail &&` inside an ordinary `RUN` does not.
+  - `set -o pipefail` in a heredoc fed to `bash`, `zsh`, `ash` or `ksh` does, if it comes before the first pipe.
+- **Unpinned packages.** `DL3008` (`apt-get`), `DL3013` (`pip`), `DL3016` (`npm`), `DL3018` (`apk`) and eight more of the kind are warnings. `DL3018` passes any package argument that contains `=`, `~`, `>` or `<`.
+- **Secrets.** `DL3064` compares the name of an `ARG` or `ENV` variable with 40 names and eight substrings such as `token`. A name that ends in `_FILE` passes. It never reads the value.
 
 ## Configuration and ignore comments
 
-Settings come from `HADOLINT_*` environment variables, then one configuration file, then flags ([`app/Main.hs`](https://github.com/hadolint/hadolint/blob/v2.18.0/app/Main.hs)). For a single value the later source wins. Lists are joined. The help text of `--ignore` says the opposite ("If present, the ignore list in the config file is ignored"), but in a run for this post both applied.
+Hadolint reads its settings from three sources, in this order ([`app/Main.hs`](https://github.com/hadolint/hadolint/blob/v2.18.0/app/Main.hs)):
+
+1. environment variables (`HADOLINT_IGNORE`, `HADOLINT_FAILURE_THRESHOLD`, `HADOLINT_TRUSTED_REGISTRIES` and others)
+2. one configuration file
+3. flags
+
+For a single value the later source wins. Lists are joined. The help text of `--ignore` says the opposite ("If present, the ignore list in the config file is ignored"), but in a run both lists applied.
 
 Without `--config`, Hadolint uses the first of these that exists, `.yaml` before `.yml` in each place:
 
@@ -160,7 +173,7 @@ Without `--config`, Hadolint uses the first of these that exists, `.yaml` before
 - `hadolint.yaml` or `config.yaml` in `~/.hadolint/`
 - `~/.hadolint.yaml`
 
-The binary loaded this file for this post:
+This file loads as written:
 
 ```yaml
 failure-threshold: warning
@@ -178,8 +191,11 @@ trustedRegistries:
 - **`override`** has the lists `error`, `warning`, `info` and `style`. A code in two lists takes the higher severity.
 - **`trustedRegistries`** turns on `DL3026`, an error.
   - It checks `FROM`, `COPY --from=<image>` and the `from=` of a `RUN --mount`.
-  - An entry has to equal the registry, port included. A `*` at either end makes it a suffix or a prefix: run for this post, `*.gcr.io` allows `eu.gcr.io` and refuses `gcr.io`.
+  - An entry has to equal the registry, port included.
+  - A `*` at either end of an entry stands for the rest: `*.gcr.io` allows `eu.gcr.io` and refuses `gcr.io`.
   - A name whose first part has no dot, such as `alpine` or `localhost/app`, needs `docker.io` or `hub.docker.com` in the list.
+- **`label-schema`** turns on label checks (`DL3049` to `DL3056` and `DL3058`).
+- **`strict-labels`** makes `DL3050` report any label not in the schema.
 
 Comments in the Dockerfile do the rest:
 
@@ -193,22 +209,27 @@ FROM alpine:3.24
 RUN apk add --no-cache tini
 ```
 
-`ignore=` covers the line directly below it, `stage ignore=` a stage and `global ignore=` the file. `disable-ignore-pragma` turns all three off.
+- **`ignore=`** covers the line directly below it.
+- **`global ignore=`** covers the file.
+- **`stage ignore=`** covers a stage. It is in [`Pragma.hs`](https://github.com/hadolint/hadolint/blob/v2.18.0/src/Hadolint/Pragma.hs) and not in the README.
+  - To cover a whole stage, put it directly above the `FROM`, with no blank line between. The `FROM` line itself is not covered.
+  - Inside a stage it covers only what follows, starting two lines below the comment.
 
-The stage form is in [`Pragma.hs`](https://github.com/hadolint/hadolint/blob/v2.18.0/src/Hadolint/Pragma.hs) and not in the README. It has to sit directly above its `FROM`, with no blank line between, and it does not cover the `FROM` line itself (both run for this post).
+`disable-ignore-pragma` turns all three off.
 
 ## From a finding to the exit code
 
-A CI job reads only the exit code, and five steps decide it. Ignore comments drop a finding first, and the `override` lists then set its severity. The `ignored` list comes after both: a code in `override` and in `ignored` is never printed (run for this post).
+A CI job reads only the exit code, and five steps decide it. Ignore comments drop a finding first. The `override` lists then set its severity. The `ignored` list comes after both, so a code in `override` and in `ignored` is never printed.
 
 ![Flow from a finding to the exit code. A rule emits a finding with a default severity. 1: an ignore pragma covering the line drops it. 2: an override list replaces its severity, error winning over warning and info. 3: the ignored list, or the default severity ignore of DL1001 and DL3057, drops it. 4: the rest is printed. 5: at or above failure-threshold, info by default, the exit code is 1, otherwise 0. --no-fail and the formats codeclimate and codacy always exit 0. Otherwise a parse error exits 1 with no rule run.](./images/hadolint-finding-to-exit.svg)
 
 *One finding, from the rule to the exit code.*
 
-- **`failure-threshold`** (`-t`) defaults to `info`. `none` is the lowest threshold, not an off switch: run for this post, a file with one `style` finding exits 0 by default and 1 with `-t none`.
-- **`--no-fail`** and `HADOLINT_NOFAIL` exit 0 whatever is found, a parse error included. So do the formats `codeclimate` and `codacy`.
-- **`--format`** (`-f`) takes ten values, `sarif` and `junit` among them.
-  - `-f` and `-o` repeat and pair up in order: run for this post, `-f sarif -o hadolint.sarif -f tty` writes the file and prints the findings.
+- **`failure-threshold`** (`-t`) defaults to `info`. `none` is the lowest threshold, not an off switch: a file with one `style` finding exits 0 by default and 1 with `-t none`.
+- **`--no-fail`** and `HADOLINT_NOFAIL` exit 0 whatever is found, a parse error included.
+- **The formats `codeclimate` and `codacy`** do the same. `gitlab_codeclimate` does not: it follows the threshold.
+- **`--format`** (`-f`) takes `tty`, `json`, `checkstyle`, `codeclimate`, `gitlab_codeclimate`, `gnu`, `codacy`, `sonarqube`, `sarif` and `junit`.
+  - `-f` and `-o` repeat and pair up in order: `-f sarif -o hadolint.sarif -f tty` writes the file and prints the findings.
   - `tty`, the default, colors its output in a pipe too, unless `--no-color` or `NO_COLOR` is set.
 
 ## In production
@@ -221,9 +242,9 @@ Hadolint has no server side: it runs where the Dockerfile is.
 
 **The configuration that matters.** Commit `.hadolint.yaml` at the repository root and run the job from there, or pass `--config`: the lookup starts in the current directory, not next to the Dockerfile. Choose `failure-threshold` on purpose: the default fails a build on `info` advice such as `DL3059`.
 
-**What it costs.** The Linux binary is 52 MB, needs no daemon and made no network call in a run traced for this post. The larger cost is triage: 46 of the 74 rules are warnings.
+**What it costs.** The Linux binary is 52 MB, needs no daemon and made no network call in a traced run. The larger cost is triage: 46 of the 74 rules are warnings.
 
-**What it cannot do.** Hadolint reads the Dockerfile and never the image. It does not know what the base image contains, whether a tag exists, which user an image without `USER` runs as or what a `RUN` installs. `nodejs=${NODEJS_VERSION}` satisfies `DL3018` with no value behind it, and `USER ${RUN_AS}` passes with `root` behind it. Scanning the built image for known vulnerabilities is Trivy's job ([Inside Trivy](/blog/inside-trivy/)).
+**What it cannot do.** Hadolint never reads the image. It does not know what the base image contains, whether a tag exists, which user an image without `USER` runs as or what a `RUN` installs. `nodejs=${NODEJS_VERSION}` satisfies `DL3018` with no value behind it. Scanning the built image for known vulnerabilities is Trivy's job ([Inside Trivy](/blog/inside-trivy/)).
 
 ## When it does not work
 
@@ -235,22 +256,27 @@ hadolint --verbose Dockerfile
 
 # Findings as JSON: a parse error has the code DL1000
 hadolint --format json Dockerfile
+
+# The exit code of hadolint, not of the last command in the pipe (Bash)
+hadolint --no-color Dockerfile | tee hadolint.txt; echo "${PIPESTATUS[0]}"
 ```
 
 - **A parse error instead of findings.**
   - The line reads `<file>:<line>:<column> unexpected ...`. The exit code is 1 and no rule ran (run).
-  - Heredocs and `RUN --mount` parse at `v2.18.0`: ten of eleven heredoc forms did (run). The other closes a `<<-EOF` heredoc with a tab before the marker, which the [Dockerfile reference](https://github.com/moby/buildkit/blob/dockerfile/1.29.0/frontend/dockerfile/docs/reference.md#here-documents) allows.
-  - The parser wants that marker in column 1. Its error names the first body line: 3:9, `unexpected 'e'`.
+  - `RUN --mount` and ten of eleven heredoc forms parse at `v2.18.0` (run).
+  - The eleventh is a `<<-EOF` heredoc with a tab before the closing marker. The [Dockerfile reference](https://github.com/moby/buildkit/blob/dockerfile/1.29.0/frontend/dockerfile/docs/reference.md#here-documents) allows the tab, and Hadolint wants the marker in column 1. Its error names the first body line, not the marker (run).
 - **`SC2215` on a `RUN` with a flag.**
   - The parser knows `--mount`, `--network` and `--security`. It reads `--device=...` as the start of the command, and ShellCheck reports the flag (run).
 - **`SC1071` or `SC1072` on every `RUN`.**
-  - A `SHELL` that names `pwsh`, `powershell` or `cmd` switches ShellCheck off (run with `pwsh`). A Windows image with no `SHELL` instruction needs the comment `# hadolint shell=powershell` (run).
-  - Another interpreter, such as `fish`, gets `SC1071`, and `DL4006` on a pipe. Put `# hadolint stage ignore=SC1071,DL4006` directly above the `FROM` (run).
+  - `SC1072` on a Windows image: with no `SHELL` instruction, PowerShell is read as `/bin/sh`. Add the comment `# hadolint shell=powershell` (run).
+  - A `SHELL` that names `pwsh`, `powershell` or `cmd` also switches ShellCheck off (run with `pwsh`).
+  - `SC1071` on another interpreter, such as `fish`: ShellCheck does not support it, and a pipe adds `DL4006`. Put `# hadolint stage ignore=SC1071,DL4006` directly above the `FROM` (run).
 - **A finding that is wrong for this file.**
-  - `DL3064` fires on `ENV DB_USERNAME=app`: the name contains `username` (run).
+  - `DL3064` fires on `ENV DB_USERNAME=app`: the name contains `username` (run). If the variable holds a path, end its name in `_FILE` (run).
   - Put `# hadolint ignore=<code>` on the line above. A blank line between the two cancels it (run).
 - **The configuration has no effect.**
-  - A file that does not parse is reported on standard error, and the run continues without it: only environment variables and flags apply (run). `trustedRegistries: docker.io`, a string as the README's schema allows, fails with `expected !!seq instead of !!str`.
+  - A file that does not parse is reported on standard error, and the run continues without it. Only environment variables and flags apply (run).
+  - `trustedRegistries: docker.io` is such a file: the README's schema allows a string, and the parser fails with `expected !!seq instead of !!str` (run).
   - A misspelled key, such as `trusted-registries`, is skipped without a message (run).
 
 ## Where each reader goes next
