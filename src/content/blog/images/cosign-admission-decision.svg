@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="462" viewBox="0 0 720 462" role="img" aria-labelledby="t d">
+<title id="t">What policy-controller decides for one pod</title>
+<desc id="d">Six steps. One: the namespace must carry the label policy.sigstore.dev/include set to true, or the webhook is not called and the pod is admitted unchecked. Two: the mutating webhook resolves each tag to a digest and appends it. Three: the validating webhook requires every image to be a digest, or denies with must be an image digest. Four: with no ClusterImagePolicy matching the image, no-match-policy applies: deny by default, or warn, or allow. Five: in each matching policy at least one authority must pass, or the result is failed policy, a denial, or a warning when the policy&#x27;s mode is warn. Six: every matching policy passed, and the pod is admitted.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="462"/>
+<rect class="box" x="16" y="16" width="456" height="56" rx="8"/>
+<circle class="num" cx="38" cy="44" r="9"/>
+<text x="38" y="48" class="numt" text-anchor="middle">1</text>
+<text x="60" y="40" class="b">Namespace labelled policy.sigstore.dev/include: &quot;true&quot;?</text>
+<text x="60" y="58" class="xs mu">the namespaceSelector of both webhooks</text>
+<line class="ln" x1="244" y1="72" x2="244" y2="86" marker-end="url(#a)"/>
+<rect class="warn" x="512" y="20" width="192" height="48" rx="6"/>
+<text x="522" y="40" class="xs">no: webhook not called,</text>
+<text x="522" y="56" class="xs">pod admitted unchecked</text>
+<line class="ln" x1="472" y1="44" x2="510" y2="44" marker-end="url(#a)"/>
+<rect class="box" x="16" y="90" width="456" height="56" rx="8"/>
+<circle class="num" cx="38" cy="118" r="9"/>
+<text x="38" y="122" class="numt" text-anchor="middle">2</text>
+<text x="60" y="114" class="b">Mutating webhook: resolve each tag to a digest</text>
+<text x="60" y="132" class="xs mu">app:v1 becomes app:v1@sha256:...</text>
+<line class="ln" x1="244" y1="146" x2="244" y2="160" marker-end="url(#a)"/>
+<rect class="box" x="512" y="94" width="192" height="48" rx="6"/>
+<text x="522" y="114" class="xs">lookup fails: the tag</text>
+<text x="522" y="130" class="xs">stays, step 3 denies</text>
+<line class="ln" x1="472" y1="118" x2="510" y2="118" marker-end="url(#a)"/>
+<rect class="box" x="16" y="164" width="456" height="56" rx="8"/>
+<circle class="num" cx="38" cy="192" r="9"/>
+<text x="38" y="196" class="numt" text-anchor="middle">3</text>
+<text x="60" y="188" class="b">Validating webhook: is every image a digest?</text>
+<text x="60" y="206" class="xs mu">containers, initContainers, ephemeralContainers</text>
+<line class="ln" x1="244" y1="220" x2="244" y2="234" marker-end="url(#a)"/>
+<rect class="au" x="512" y="168" width="192" height="48" rx="6"/>
+<text x="522" y="188" class="xs">no: denied,</text>
+<text x="522" y="204" class="xs">&quot;must be an image digest&quot;</text>
+<line class="ln" x1="472" y1="192" x2="510" y2="192" marker-end="url(#a)"/>
+<rect class="box" x="16" y="238" width="456" height="56" rx="8"/>
+<circle class="num" cx="38" cy="266" r="9"/>
+<text x="38" y="270" class="numt" text-anchor="middle">4</text>
+<text x="60" y="262" class="b">Does a ClusterImagePolicy glob match the image?</text>
+<text x="60" y="280" class="xs mu">spec.images[].glob</text>
+<line class="ln" x1="244" y1="294" x2="244" y2="308" marker-end="url(#a)"/>
+<rect class="au" x="512" y="242" width="192" height="48" rx="6"/>
+<text x="522" y="262" class="xs">none: no-match-policy,</text>
+<text x="522" y="278" class="xs">deny (default), warn, allow</text>
+<line class="ln" x1="472" y1="266" x2="510" y2="266" marker-end="url(#a)"/>
+<rect class="box" x="16" y="312" width="456" height="56" rx="8"/>
+<circle class="num" cx="38" cy="340" r="9"/>
+<text x="38" y="344" class="numt" text-anchor="middle">5</text>
+<text x="60" y="336" class="b">In each matching policy, does one authority pass?</text>
+<text x="60" y="354" class="xs mu">authorities are alternatives; policies all have to pass</text>
+<line class="ln" x1="244" y1="368" x2="244" y2="382" marker-end="url(#a)"/>
+<rect class="au" x="512" y="316" width="192" height="48" rx="6"/>
+<text x="522" y="336" class="xs">no: &quot;failed policy: &lt;name&gt;&quot;,</text>
+<text x="522" y="352" class="xs">a warning if mode: warn</text>
+<line class="ln" x1="472" y1="340" x2="510" y2="340" marker-end="url(#a)"/>
+<rect class="cl" x="16" y="386" width="456" height="56" rx="8"/>
+<circle class="num" cx="38" cy="414" r="9"/>
+<text x="38" y="418" class="numt" text-anchor="middle">6</text>
+<text x="60" y="410" class="b">Every matching policy passed</text>
+<text x="60" y="428" class="xs mu">the pod is admitted with digests in its spec</text>
+</svg>

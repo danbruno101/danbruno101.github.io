@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="470" viewBox="0 0 720 470" role="img" aria-labelledby="t d">
+<title id="t">RuntimeClass overhead values in the kata-deploy chart at 4.5.0</title>
+<desc id="d">A bar chart of the 27 entries in the chart&#x27;s overhead table, grouped by the memory each declares. Eight of them belong to a default install: six at 130Mi and two at 320Mi.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="470"/>
+<text x="16" y="28" class="b">Entries in the chart&#x27;s overhead table, by overhead.podFixed</text>
+<text x="16" y="46" class="s mu">27 entries in templates/runtimeclasses.yaml at 4.5.0. Green: the eight classes of a default install.</text>
+<text x="86" y="72" class="xs mu" text-anchor="end">memory</text>
+<text x="142" y="72" class="xs mu" text-anchor="end">cpu</text>
+<text x="86" y="103" class="m" text-anchor="end">120Mi</text>
+<text x="142" y="103" class="m" text-anchor="end">250m</text>
+<rect class="core" x="160" y="87" width="30" height="22" rx="3"/>
+<text x="200" y="103" class="b">1</text>
+<text x="162" y="124" class="xs mu">remote</text>
+<text x="86" y="153" class="m" text-anchor="end">130Mi</text>
+<text x="142" y="153" class="m" text-anchor="end">250m</text>
+<rect class="ok" x="160" y="137" width="180" height="22" rx="3"/>
+<rect class="core" x="340" y="137" width="60" height="22" rx="3"/>
+<text x="410" y="153" class="b">8</text>
+<text x="162" y="174" class="xs mu">clh*, clh-azure*, openvmm-azure-runtime-rs, dragonball, fc, stratovirt</text>
+<text x="86" y="203" class="m" text-anchor="end">160Mi</text>
+<text x="142" y="203" class="m" text-anchor="end">250m</text>
+<rect class="core" x="160" y="187" width="30" height="22" rx="3"/>
+<text x="200" y="203" class="b">1</text>
+<text x="162" y="224" class="xs mu">qemu-coco-dev</text>
+<text x="86" y="253" class="m" text-anchor="end">320Mi</text>
+<text x="142" y="253" class="m" text-anchor="end">250m</text>
+<rect class="ok" x="160" y="237" width="60" height="22" rx="3"/>
+<rect class="core" x="220" y="237" width="90" height="22" rx="3"/>
+<text x="320" y="253" class="b">5</text>
+<text x="162" y="274" class="xs mu">qemu*, qemu-nvidia-cpu*, qemu-coco-dev-runtime-rs</text>
+<text x="86" y="303" class="m" text-anchor="end">1024Mi</text>
+<text x="142" y="303" class="m" text-anchor="end">1.0</text>
+<rect class="core" x="160" y="287" width="60" height="22" rx="3"/>
+<text x="230" y="303" class="b">2</text>
+<text x="162" y="324" class="xs mu">qemu-se*</text>
+<text x="86" y="353" class="m" text-anchor="end">2048Mi</text>
+<text x="142" y="353" class="m" text-anchor="end">1.0</text>
+<rect class="core" x="160" y="337" width="120" height="22" rx="3"/>
+<text x="290" y="353" class="b">4</text>
+<text x="162" y="374" class="xs mu">qemu-snp*, qemu-tdx*</text>
+<text x="86" y="403" class="m" text-anchor="end">10240Mi</text>
+<text x="142" y="403" class="m" text-anchor="end">1.0</text>
+<rect class="core" x="160" y="387" width="180" height="22" rx="3"/>
+<text x="350" y="403" class="b">6</text>
+<text x="162" y="424" class="xs mu">qemu-nvidia-gpu*, qemu-nvidia-gpu-snp*, qemu-nvidia-gpu-tdx*</text>
+<line class="life" x1="160" y1="82" x2="160" y2="428"/>
+<rect class="ok" x="16" y="436" width="14" height="14" rx="3"/>
+<text x="38" y="448" class="s">in a default install</text>
+<rect class="core" x="190" y="436" width="14" height="14" rx="3"/>
+<text x="212" y="448" class="s">only with an opt-in profile or setting</text>
+<text x="704" y="448" class="xs mu" text-anchor="end">* the shim and its -runtime-rs twin: two entries</text>
+</svg>

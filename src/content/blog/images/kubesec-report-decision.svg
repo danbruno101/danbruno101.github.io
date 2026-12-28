@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="452" viewBox="0 0 720 452" role="img" aria-labelledby="t d">
+<title id="t">How kubesec scores one document and picks the exit code</title>
+<desc id="d">Three checks in order for each document: schema validation, whether any rule lists the kind, and the sum of the points. Then one exit code for the whole input.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="452"/>
+<rect class="core" x="16" y="16" width="318" height="40" rx="8"/>
+<text x="30" y="41" class="b">One YAML or JSON document</text>
+<line class="ln" x1="175" y1="56" x2="175" y2="78" marker-end="url(#a)"/>
+<rect class="cp" x="16" y="80" width="318" height="62" rx="8"/>
+<text x="30" y="105" class="b cpt">Schema found, document valid?</text>
+<text x="30" y="125" class="s mu">strict: a field the schema lacks is an error</text>
+<line class="ln" x1="334" y1="111" x2="384" y2="111" marker-end="url(#a)"/>
+<text x="348" y="104" class="s mu">no</text>
+<rect class="au" x="386" y="80" width="318" height="62" rx="8"/>
+<text x="400" y="105" class="m">&quot;valid&quot;: false, &quot;score&quot;: 0</text>
+<text x="400" y="125" class="s">message: the validator&#x27;s error</text>
+<line class="ln" x1="175" y1="142" x2="175" y2="164" marker-end="url(#a)"/>
+<text x="185" y="158" class="s mu">yes</text>
+<rect class="cp" x="16" y="166" width="318" height="62" rx="8"/>
+<text x="30" y="191" class="b cpt">Does any rule list this kind?</text>
+<text x="30" y="211" class="s mu">27 rules list Pod, 29 StatefulSet, 1 Job</text>
+<line class="ln" x1="334" y1="197" x2="384" y2="197" marker-end="url(#a)"/>
+<text x="348" y="190" class="s mu">no</text>
+<rect class="au" x="386" y="166" width="318" height="62" rx="8"/>
+<text x="400" y="191" class="m">&quot;valid&quot;: true, &quot;score&quot;: 0</text>
+<text x="400" y="211" class="s">This resource kind is not supported by kubesec</text>
+<line class="ln" x1="175" y1="228" x2="175" y2="250" marker-end="url(#a)"/>
+<text x="185" y="244" class="s mu">yes</text>
+<rect class="cl" x="16" y="252" width="318" height="62" rx="8"/>
+<text x="30" y="277" class="b clt">score = points of every rule that matched</text>
+<text x="30" y="297" class="s mu">a rule counts once, whatever the container count</text>
+<line class="ln" x1="334" y1="283" x2="384" y2="283" marker-end="url(#a)"/>
+<rect class="cl" x="386" y="252" width="318" height="62" rx="8"/>
+<text x="400" y="277" class="s">below 0: Failed with a score of N points</text>
+<text x="400" y="297" class="s">0 or more: Passed with a score of N points</text>
+<line class="ln" x1="175" y1="314" x2="175" y2="346" marker-end="url(#a)"/>
+<rect class="core" x="16" y="348" width="688" height="90" rx="8"/>
+<text x="30" y="372" class="b">Exit code of kubesec scan, after the last document</text>
+<rect class="ok" x="30" y="384" width="214" height="44" rx="8"/>
+<text x="42" y="402" class="s">every score above 0</text>
+<text x="42" y="419" class="s b">exit 0</text>
+<rect class="warn" x="252" y="384" width="214" height="44" rx="8"/>
+<text x="264" y="402" class="s">any score 0 or below</text>
+<text x="264" y="419" class="s b">exit 2 (--exit-code)</text>
+<rect class="warn" x="474" y="384" width="214" height="44" rx="8"/>
+<text x="486" y="402" class="s">no report: bad file, bad rule ID</text>
+<text x="486" y="419" class="s b">exit 1</text>
+</svg>

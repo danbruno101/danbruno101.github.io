@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="510" viewBox="0 0 720 510" role="img" aria-labelledby="t d">
+<title id="t">Where Istio terminates mutual TLS in sidecar mode and in ambient mode</title>
+<desc id="d">istiod signs workload certificates on port 15012 for both data planes. Sidecar mode: the app container in the client pod sends plaintext to the Envoy sidecar in the same pod, the two Envoy sidecars speak mutual TLS, and the server&#x27;s Envoy hands plaintext to its app container. Ambient mode: the pod holds only the app. The connection is redirected inside the pod&#x27;s network namespace to the ztunnel of the node, the two ztunnels speak HBONE, which is mutual TLS on port 15008, and a waypoint, an Envoy, is on the path only when layer 7 policy is needed.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="510"/>
+<rect class="cp" x="240" y="12" width="240" height="46" rx="8"/>
+<text x="360" y="31" class="b cpt" text-anchor="middle">istiod</text>
+<text x="360" y="48" class="xs" text-anchor="middle">signs workload certificates, port 15012</text>
+<text x="16" y="84" class="b">Sidecar mode</text>
+<text x="112" y="84" class="s mu">one Envoy in every pod</text>
+<rect class="box" x="16" y="96" width="300" height="110" rx="8"/>
+<text x="28" y="114" class="s mu">client pod</text>
+<rect class="box" x="404" y="96" width="300" height="110" rx="8"/>
+<text x="416" y="114" class="s mu">server pod</text>
+<rect class="core" x="28" y="124" width="110" height="52" rx="8"/>
+<text x="83" y="146" class="b" text-anchor="middle">app</text>
+<text x="83" y="163" class="s" text-anchor="middle">container</text>
+<rect class="cl" x="176" y="124" width="128" height="52" rx="8"/>
+<text x="240" y="146" class="b clt" text-anchor="middle">Envoy</text>
+<text x="240" y="163" class="m" text-anchor="middle">istio-proxy</text>
+<rect class="cl" x="416" y="124" width="128" height="52" rx="8"/>
+<text x="480" y="146" class="b clt" text-anchor="middle">Envoy</text>
+<text x="480" y="163" class="m" text-anchor="middle">istio-proxy</text>
+<rect class="core" x="582" y="124" width="110" height="52" rx="8"/>
+<text x="637" y="146" class="b" text-anchor="middle">app</text>
+<text x="637" y="163" class="s" text-anchor="middle">container</text>
+<line class="ln" x1="138" y1="150" x2="176" y2="150" marker-end="url(#a)"/>
+<line class="ln" x1="304" y1="150" x2="416" y2="150" marker-end="url(#a)"/>
+<line class="ln" x1="544" y1="150" x2="582" y2="150" marker-end="url(#a)"/>
+<text x="157" y="194" class="xs mu" text-anchor="middle">plaintext</text>
+<text x="563" y="194" class="xs mu" text-anchor="middle">plaintext</text>
+<text x="360" y="140" class="b" text-anchor="middle">mutual TLS</text>
+<text x="360" y="168" class="xs mu" text-anchor="middle">TLS 1.2 or later</text>
+<text x="16" y="240" class="b">Ambient mode</text>
+<text x="116" y="240" class="s mu">one ztunnel on every node, nothing added to the pod</text>
+<rect class="box" x="16" y="252" width="300" height="136" rx="8"/>
+<text x="28" y="270" class="s mu">node 1</text>
+<rect class="box" x="404" y="252" width="300" height="136" rx="8"/>
+<text x="416" y="270" class="s mu">node 2</text>
+<rect class="core" x="28" y="282" width="110" height="52" rx="8"/>
+<text x="83" y="304" class="b" text-anchor="middle">client pod</text>
+<text x="83" y="321" class="s" text-anchor="middle">app only</text>
+<rect class="cl" x="176" y="282" width="128" height="52" rx="8"/>
+<text x="240" y="304" class="b clt" text-anchor="middle">ztunnel</text>
+<text x="240" y="321" class="s" text-anchor="middle">DaemonSet pod</text>
+<rect class="cl" x="416" y="282" width="128" height="52" rx="8"/>
+<text x="480" y="304" class="b clt" text-anchor="middle">ztunnel</text>
+<text x="480" y="321" class="s" text-anchor="middle">DaemonSet pod</text>
+<rect class="core" x="582" y="282" width="110" height="52" rx="8"/>
+<text x="637" y="304" class="b" text-anchor="middle">server pod</text>
+<text x="637" y="321" class="s" text-anchor="middle">app only</text>
+<line class="ln" x1="138" y1="308" x2="176" y2="308" marker-end="url(#a)"/>
+<line class="ln" x1="304" y1="308" x2="416" y2="308" marker-end="url(#a)"/>
+<line class="ln" x1="544" y1="308" x2="582" y2="308" marker-end="url(#a)"/>
+<text x="28" y="354" class="xs mu">redirected inside the pod&#x27;s</text>
+<text x="28" y="368" class="xs mu">network namespace</text>
+<text x="692" y="354" class="xs mu" text-anchor="end">delivered inside the pod&#x27;s</text>
+<text x="692" y="368" class="xs mu" text-anchor="end">network namespace</text>
+<text x="360" y="298" class="b" text-anchor="middle">HBONE</text>
+<text x="360" y="326" class="xs mu" text-anchor="middle">mutual TLS 1.3,</text>
+<text x="360" y="340" class="xs mu" text-anchor="middle">port 15008</text>
+<rect class="au" x="270" y="410" width="180" height="50" rx="8"/>
+<text x="360" y="431" class="b aut" text-anchor="middle">waypoint (Envoy)</text>
+<text x="360" y="448" class="s" text-anchor="middle">only for layer 7 policy</text>
+<line class="ln dash" x1="240" y1="334" x2="240" y2="435"/>
+<line class="ln dash" x1="240" y1="435" x2="270" y2="435" marker-end="url(#a)"/>
+<line class="ln dash" x1="450" y1="435" x2="480" y2="435"/>
+<line class="ln dash" x1="480" y1="435" x2="480" y2="334" marker-end="url(#a)"/>
+<text x="360" y="490" class="xs mu" text-anchor="middle">With a waypoint there are two HBONE tunnels, and the server&#x27;s ztunnel sees the waypoint&#x27;s identity.</text>
+</svg>

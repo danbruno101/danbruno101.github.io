@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="434" viewBox="0 0 720 434" role="img" aria-labelledby="t d">
+<title id="t">Where Gatekeeper sits in the admission chain</title>
+<desc id="d">kube-apiserver passes a write request through authentication and authorization, mutating admission, ValidatingAdmissionPolicy and validating webhooks before it stores the object in etcd. Gatekeeper&#x27;s controller manager serves three webhooks and its audit pod lists resources every 60 seconds.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="434"/>
+<rect class="cp" x="16" y="14" width="688" height="126" rx="8"/>
+<text x="32" y="38" class="m b cpt">kube-apiserver</text>
+<text x="688" y="38" class="xs mu" text-anchor="end">a write request passes left to right</text>
+<rect class="box" x="28" y="52" width="120" height="74" rx="8"/>
+<text x="88" y="74" class="s b" text-anchor="middle">authenticate,</text>
+<text x="88" y="90" class="s b" text-anchor="middle">authorize</text>
+<line class="ln" x1="148" y1="89" x2="164" y2="89" marker-end="url(#a)"/>
+<rect class="box" x="164" y="52" width="120" height="74" rx="8"/>
+<text x="224" y="74" class="s b" text-anchor="middle">mutating</text>
+<text x="224" y="90" class="s b" text-anchor="middle">admission</text>
+<text x="224" y="112" class="xs mu" text-anchor="middle">webhooks in serial</text>
+<line class="ln" x1="284" y1="89" x2="300" y2="89" marker-end="url(#a)"/>
+<rect class="box" x="300" y="52" width="120" height="74" rx="8"/>
+<text x="360" y="74" class="s b" text-anchor="middle">Validating</text>
+<text x="360" y="90" class="s b" text-anchor="middle">AdmissionPolicy</text>
+<text x="360" y="112" class="xs mu" text-anchor="middle">CEL, in process</text>
+<line class="ln" x1="420" y1="89" x2="436" y2="89" marker-end="url(#a)"/>
+<rect class="box" x="436" y="52" width="120" height="74" rx="8"/>
+<text x="496" y="74" class="s b" text-anchor="middle">validating</text>
+<text x="496" y="90" class="s b" text-anchor="middle">webhooks</text>
+<text x="496" y="112" class="xs mu" text-anchor="middle">called in parallel</text>
+<line class="ln" x1="556" y1="89" x2="572" y2="89" marker-end="url(#a)"/>
+<rect class="box" x="572" y="52" width="120" height="74" rx="8"/>
+<text x="632" y="82" class="s b" text-anchor="middle">etcd</text>
+<text x="632" y="112" class="xs mu" text-anchor="middle">object stored</text>
+<line class="ln" x1="134" y1="246" x2="134" y2="142" marker-end="url(#a)"/>
+<text x="142" y="196" class="s mu">list, write status</text>
+<line class="ln" x1="268" y1="126" x2="268" y2="244" marker-end="url(#a)"/>
+<text x="276" y="188" class="s mu">AdmissionReview to</text>
+<text x="276" y="204" class="m mu">/v1/mutate</text>
+<line class="ln" x1="496" y1="126" x2="496" y2="244" marker-end="url(#a)"/>
+<text x="504" y="188" class="s mu">AdmissionReview to</text>
+<text x="504" y="204" class="m mu">/v1/admit, /v1/admitlabel</text>
+<rect class="cl" x="16" y="216" width="688" height="204" rx="8"/>
+<text x="688" y="238" class="xs clt" text-anchor="end">namespace gatekeeper-system</text>
+<rect class="box" x="32" y="246" width="204" height="160" rx="8"/>
+<text x="46" y="268" class="m b">gatekeeper-audit</text>
+<text x="46" y="284" class="xs mu">1 replica</text>
+<text x="46" y="312" class="s">lists resources every 60 s</text>
+<text x="46" y="336" class="s">writes violations to the</text>
+<text x="46" y="352" class="s">constraint&#x27;s status</text>
+<text x="46" y="376" class="s">generates constraint CRDs,</text>
+<text x="46" y="392" class="s">policies and bindings</text>
+<rect class="box" x="252" y="246" width="436" height="160" rx="8"/>
+<text x="266" y="268" class="m b">gatekeeper-controller-manager</text>
+<text x="674" y="268" class="xs mu" text-anchor="end">3 replicas</text>
+<text x="266" y="300" class="m">/v1/mutate</text>
+<text x="384" y="300" class="m">mutation.gatekeeper.sh</text>
+<text x="384" y="315" class="xs mu">failurePolicy: Ignore, timeoutSeconds: 1</text>
+<text x="266" y="336" class="m">/v1/admit</text>
+<text x="384" y="336" class="m">validation.gatekeeper.sh</text>
+<text x="384" y="351" class="xs mu">failurePolicy: Ignore, timeoutSeconds: 3</text>
+<text x="266" y="372" class="m">/v1/admitlabel</text>
+<text x="384" y="372" class="m">check-ignore-label.gatekeeper.sh</text>
+<text x="384" y="387" class="xs mu">failurePolicy: Fail, timeoutSeconds: 3</text>
+</svg>

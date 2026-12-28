@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="432" viewBox="0 0 720 432" role="img" aria-labelledby="t d">
+<title id="t">Where AppArmor sits</title>
+<desc id="d">A container process opens a path, uses a capability or creates a socket. Inside the Linux kernel the Linux Security Module hooks call AppArmor, which checks the operation against the profile the process runs under and allows or refuses it. On the right, apparmor_parser loads profiles into the kernel, and the kubelet, containerd and runc init carry a profile name from the pod to the process.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="432"/>
+<text x="16" y="28" class="b">Where AppArmor sits, and who put the profile there</text>
+<rect class="cl" x="16" y="44" width="436" height="58" rx="8"/>
+<text x="32" y="68" class="b clt">Container process</text>
+<text x="32" y="88" class="s">runs under one profile from the execve of its entrypoint</text>
+<line class="ln" x1="120" y1="102" x2="120" y2="148" marker-end="url(#a)"/>
+<text x="132" y="122" class="s b">each mediated operation</text>
+<text x="132" y="138" class="xs mu">open a path, use a capability, create a socket, mount, signal</text>
+<rect class="core" x="16" y="150" width="436" height="266" rx="8"/>
+<text x="32" y="172" class="b">Linux kernel</text>
+<rect class="cp" x="32" y="184" width="404" height="56" rx="8"/>
+<text x="48" y="206" class="b cpt">LSM hooks call AppArmor</text>
+<text x="48" y="226" class="xs">the operation is checked against the rules of the task&#x27;s profile</text>
+<rect class="ok" x="32" y="258" width="404" height="28" rx="6"/>
+<text x="44" y="276" class="s b">a rule allows it</text>
+<text x="214" y="276" class="s">the operation goes on</text>
+<rect class="warn" x="32" y="292" width="404" height="28" rx="6"/>
+<text x="44" y="310" class="s b">no rule, enforce mode</text>
+<text x="214" y="310" class="s">refused, logged as DENIED</text>
+<rect class="warn" x="32" y="326" width="404" height="28" rx="6"/>
+<text x="44" y="344" class="s b">a deny rule</text>
+<text x="214" y="344" class="s">refused, no log without audit</text>
+<rect class="box" x="32" y="360" width="404" height="28" rx="6"/>
+<text x="44" y="378" class="s b">no rule, complain mode</text>
+<text x="214" y="378" class="s">goes on, logged as ALLOWED</text>
+<text x="32" y="406" class="xs mu">refused means EACCES or EPERM for the caller</text>
+<text x="476" y="68" class="b">Who puts it there</text>
+<rect class="box" x="476" y="80" width="228" height="56" rx="8"/>
+<text x="490" y="102" class="b">kubelet</text>
+<text x="490" y="122" class="s">pod appArmorProfile to CRI</text>
+<line class="ln" x1="590" y1="136" x2="590" y2="156" marker-end="url(#a)"/>
+<rect class="box" x="476" y="158" width="228" height="56" rx="8"/>
+<text x="490" y="180" class="b">containerd</text>
+<text x="490" y="200" class="s">name to process.apparmorProfile</text>
+<line class="ln" x1="590" y1="214" x2="590" y2="234" marker-end="url(#a)"/>
+<rect class="au" x="476" y="236" width="228" height="56" rx="8"/>
+<text x="490" y="258" class="b aut">runc init</text>
+<text x="490" y="278" class="s">asks for the profile, then execve</text>
+<line class="ln" x1="476" y1="264" x2="464" y2="264"/>
+<line class="ln" x1="464" y1="264" x2="464" y2="212"/>
+<line class="ln" x1="464" y1="212" x2="438" y2="212" marker-end="url(#a)"/>
+<rect class="box" x="476" y="330" width="228" height="56" rx="8"/>
+<text x="490" y="352" class="b m">apparmor_parser</text>
+<text x="490" y="372" class="s">compiles a profile and loads it</text>
+<line class="ln" x1="476" y1="358" x2="454" y2="358" marker-end="url(#a)"/>
+<text x="476" y="312" class="s mu">Before any pod, on every node:</text>
+</svg>

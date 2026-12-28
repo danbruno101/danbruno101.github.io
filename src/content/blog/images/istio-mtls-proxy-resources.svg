@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="262" viewBox="0 0 720 262" role="img" aria-labelledby="t d">
+<title id="t">Proxy resource use published by the Istio documentation</title>
+<desc id="d">Two bar charts for 1,000 HTTP requests per second with a 1 KB payload, as published on the Istio 1.32 performance page for Istio 1.24. vCPU: a sidecar uses about 0.20, a waypoint about 0.25 and a ztunnel about 0.06. Memory: a sidecar uses about 60 MB, a waypoint about 60 MB and a ztunnel about 12 MB. Sidecar and waypoint ran with two worker threads.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="262"/>
+<text x="16" y="28" class="b">Proxy resource use at 1,000 HTTP requests per second, 1 KB payload</text>
+<rect class="box" x="16" y="44" width="332" height="168" rx="8"/>
+<text x="30" y="66" class="s mu">vCPU</text>
+<text x="30" y="100" class="s">sidecar (Envoy)</text>
+<rect class="cl" x="144" y="82" width="120" height="26" rx="4"/>
+<text x="272" y="100" class="b">0.20</text>
+<text x="30" y="140" class="s">waypoint (Envoy)</text>
+<rect class="au" x="144" y="122" width="150" height="26" rx="4"/>
+<text x="302" y="140" class="b">0.25</text>
+<text x="30" y="180" class="s">ztunnel</text>
+<rect class="cp" x="144" y="162" width="36" height="26" rx="4"/>
+<text x="188" y="180" class="b">0.06</text>
+<rect class="box" x="372" y="44" width="332" height="168" rx="8"/>
+<text x="386" y="66" class="s mu">memory, MB</text>
+<text x="386" y="100" class="s">sidecar (Envoy)</text>
+<rect class="cl" x="500" y="82" width="150" height="26" rx="4"/>
+<text x="658" y="100" class="b">60</text>
+<text x="386" y="140" class="s">waypoint (Envoy)</text>
+<rect class="au" x="500" y="122" width="150" height="26" rx="4"/>
+<text x="658" y="140" class="b">60</text>
+<text x="386" y="180" class="s">ztunnel</text>
+<rect class="cp" x="500" y="162" width="30" height="26" rx="4"/>
+<text x="538" y="180" class="b">12</text>
+<text x="16" y="236" class="xs mu">Published on the Istio 1.32 performance page for Istio 1.24. Sidecar and waypoint with 2 worker threads.</text>
+<text x="16" y="251" class="xs mu">Not measured for this post.</text>
+</svg>

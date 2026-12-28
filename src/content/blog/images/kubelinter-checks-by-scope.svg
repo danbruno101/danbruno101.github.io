@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330" role="img" aria-labelledby="t d">
+<title id="t">KubeLinter 0.8.3 built-in checks by object kind</title>
+<desc id="d">Stacked bars of the 63 built-in checks by the kind of object each one looks at, split into the 31 that are on by default and the 32 that are off.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="330"/>
+<text x="16" y="26" class="b">The 63 built-in checks of KubeLinter 0.8.3, by the object they look at</text>
+<rect class="cp" x="16" y="42" width="14" height="14" rx="3"/>
+<text x="38" y="54" class="s">on by default (31)</text>
+<rect class="core" x="180" y="42" width="14" height="14" rx="3"/>
+<text x="202" y="54" class="s">off by default (32)</text>
+<text x="16" y="93" class="s">Workloads with a pod template</text>
+<rect class="cp" x="312" y="76" width="175" height="24" rx="3"/>
+<rect class="core" x="487" y="76" width="119" height="24" rx="3"/>
+<text x="614" y="93" class="s mu">25 on, 17 off</text>
+<text x="16" y="129" class="s">Service, Ingress, NetworkPolicy, ServiceMonitor</text>
+<rect class="cp" x="312" y="112" width="14" height="24" rx="3"/>
+<rect class="core" x="326" y="112" width="42" height="24" rx="3"/>
+<text x="376" y="129" class="s mu">2 on, 6 off</text>
+<text x="16" y="165" class="s">PodDisruptionBudget, HorizontalPodAutoscaler</text>
+<rect class="cp" x="312" y="148" width="21" height="24" rx="3"/>
+<rect class="core" x="333" y="148" width="14" height="24" rx="3"/>
+<text x="355" y="165" class="s mu">3 on, 2 off</text>
+<text x="16" y="201" class="s">Role, ClusterRole and their bindings</text>
+<rect class="core" x="312" y="184" width="28" height="24" rx="3"/>
+<text x="348" y="201" class="s mu">0 on, 4 off</text>
+<text x="16" y="237" class="s">Any object</text>
+<rect class="cp" x="312" y="220" width="7" height="24" rx="3"/>
+<rect class="core" x="319" y="220" width="14" height="24" rx="3"/>
+<text x="341" y="237" class="s mu">1 on, 2 off</text>
+<text x="16" y="273" class="s">SecurityContextConstraints (OpenShift)</text>
+<rect class="core" x="312" y="256" width="7" height="24" rx="3"/>
+<text x="327" y="273" class="s mu">0 on, 1 off</text>
+<text x="16" y="308" class="xs mu">Counted from kube-linter checks list. A check scoped to DeploymentLike and Service is counted with Service.</text>
+</svg>

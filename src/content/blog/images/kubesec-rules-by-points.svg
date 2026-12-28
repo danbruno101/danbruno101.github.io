@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="528" viewBox="0 0 720 528" role="img" aria-labelledby="t d">
+<title id="t">The 30 rules of kubesec v2.15.0 by points</title>
+<desc id="d">Bar chart of the rules by the points each adds to or takes from the score.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="528"/>
+<text x="16" y="28" class="b">Rules by points, kubesec v2.15.0 (30 rules)</text>
+<text x="16" y="58" class="s b">17 rules add points when they match: 21 points in all</text>
+<text x="60" y="86" class="b" text-anchor="end">+3</text>
+<rect class="ok" x="72" y="72" width="48" height="18" rx="3"/>
+<text x="128" y="86" class="s">2 rules</text>
+<text x="72" y="106" class="xs mu">ApparmorAny, ServiceAccountName</text>
+<text x="60" y="134" class="b" text-anchor="end">+1</text>
+<rect class="ok" x="72" y="120" width="360" height="18" rx="3"/>
+<text x="440" y="134" class="s">15 rules</text>
+<text x="72" y="154" class="xs mu">AutomountServiceAccountToken, CapDropAll, CapDropAny, HostUsers, LimitsCPU, LimitsMemory,</text>
+<text x="72" y="168" class="xs mu">ReadOnlyRootFilesystem, RequestsCPU, RequestsMemory, RunAsGroup, RunAsNonRoot, RunAsUser, SeccompAny,</text>
+<text x="72" y="182" class="xs mu">VolumeClaimAccessModeReadWriteOnce, VolumeClaimRequestsStorage</text>
+<text x="16" y="218" class="s b">13 rules take points away when they match: -152 points in all</text>
+<text x="60" y="246" class="b" text-anchor="end">−1</text>
+<rect class="warn" x="72" y="232" width="48" height="18" rx="3"/>
+<text x="128" y="246" class="s">2 rules</text>
+<text x="72" y="266" class="xs mu">ApparmorUnconfined, SeccompUnconfined</text>
+<text x="60" y="294" class="b" text-anchor="end">−3</text>
+<rect class="warn" x="72" y="280" width="24" height="18" rx="3"/>
+<text x="104" y="294" class="s">1 rule</text>
+<text x="72" y="314" class="xs mu">HostAliases</text>
+<text x="60" y="342" class="b" text-anchor="end">−5</text>
+<rect class="warn" x="72" y="328" width="24" height="18" rx="3"/>
+<text x="104" y="342" class="s">1 rule</text>
+<text x="72" y="362" class="xs mu">SecretsAsEnvironmentVariables</text>
+<text x="60" y="390" class="b" text-anchor="end">−7</text>
+<rect class="warn" x="72" y="376" width="24" height="18" rx="3"/>
+<text x="104" y="390" class="s">1 rule</text>
+<text x="72" y="410" class="xs mu">AllowPrivilegeEscalation</text>
+<text x="60" y="438" class="b" text-anchor="end">−9</text>
+<rect class="warn" x="72" y="424" width="120" height="18" rx="3"/>
+<text x="200" y="438" class="s">5 rules</text>
+<text x="72" y="458" class="xs mu">DockerSock, HostIPC, HostNetwork, HostPID, ProcMount</text>
+<text x="60" y="486" class="b" text-anchor="end">−30</text>
+<rect class="warn" x="72" y="472" width="72" height="18" rx="3"/>
+<text x="152" y="486" class="s">3 rules</text>
+<text x="72" y="506" class="xs mu">BindingsToSystemAnonymous, CapSysAdmin, Privileged</text>
+</svg>

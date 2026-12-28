@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="474" viewBox="0 0 720 474" role="img" aria-labelledby="t d">
+<title id="t">Where Trivy sits</title>
+<desc id="d">Trivy runs in two places. On a laptop or in a CI job, trivy image pulls an image from a local daemon or a registry and writes a report and an exit code. In a cluster, Trivy Operator watches workloads, creates a scan Job that runs trivy image once per container, reads the Job&#x27;s log and writes a VulnerabilityReport. Both download the vulnerability database as an OCI artifact from mirror.gcr.io, then ghcr.io. Neither is in the API server&#x27;s admission chain.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="474"/>
+<text x="16" y="26" class="b">On a laptop or in a CI job</text>
+<rect class="box" x="16" y="38" width="190" height="66" rx="8"/>
+<text x="28" y="60" class="b">Image</text>
+<text x="28" y="78" class="xs mu">local daemon, then</text>
+<text x="28" y="92" class="xs mu">the registry</text>
+<rect class="cp" x="265" y="38" width="190" height="66" rx="8"/>
+<text x="277" y="60" class="m b cpt">trivy image &lt;ref&gt;</text>
+<text x="277" y="78" class="xs mu">Trivy v0.77.0, one process,</text>
+<text x="277" y="92" class="xs mu">no daemon of its own</text>
+<rect class="box" x="514" y="38" width="190" height="66" rx="8"/>
+<text x="526" y="60" class="b">Report and exit code</text>
+<text x="526" y="78" class="xs mu">table, JSON, SARIF, ...</text>
+<text x="526" y="92" class="xs mu">0 unless --exit-code is set</text>
+<line class="ln" x1="206" y1="71" x2="263" y2="71" marker-end="url(#a)"/>
+<line class="ln" x1="455" y1="71" x2="512" y2="71" marker-end="url(#a)"/>
+<rect class="au" x="190" y="150" width="340" height="72" rx="8"/>
+<text x="202" y="172" class="b aut">Vulnerability database, an OCI artifact</text>
+<text x="202" y="192" class="m">mirror.gcr.io/aquasec/trivy-db:2</text>
+<text x="202" y="210" class="xs mu">then ghcr.io/aquasecurity/trivy-db:2</text>
+<line class="ln" x1="360" y1="150" x2="360" y2="106" marker-end="url(#a)"/>
+<line class="ln" x1="360" y1="222" x2="360" y2="266" marker-end="url(#a)"/>
+<text x="372" y="132" class="xs mu">downloaded into the cache</text>
+<text x="372" y="248" class="xs mu">downloaded by every Job (Standalone mode)</text>
+<text x="16" y="256" class="b">In a cluster</text>
+<rect class="box" x="16" y="268" width="190" height="66" rx="8"/>
+<text x="28" y="290" class="b">Workload</text>
+<text x="28" y="308" class="xs mu">pod, ReplicaSet, StatefulSet,</text>
+<text x="28" y="322" class="xs mu">DaemonSet, CronJob, Job, ...</text>
+<rect class="cp" x="265" y="268" width="190" height="66" rx="8"/>
+<text x="277" y="290" class="b cpt">Scan Job</text>
+<text x="277" y="308" class="xs mu">trivy image, once per</text>
+<text x="277" y="322" class="xs mu">container of the workload</text>
+<rect class="box" x="514" y="268" width="190" height="66" rx="8"/>
+<text x="526" y="290" class="b">VulnerabilityReport</text>
+<text x="526" y="308" class="xs mu">one per container, in the</text>
+<text x="526" y="322" class="xs mu">workload&#x27;s namespace</text>
+<rect class="cl" x="16" y="374" width="688" height="46" rx="8"/>
+<text x="28" y="394" class="m b clt">trivy-operator</text>
+<text x="28" y="410" class="xs mu">Trivy Operator v0.37.0, one Deployment in trivy-system</text>
+<line class="ln" x1="111" y1="374" x2="111" y2="336" marker-end="url(#a)"/>
+<text x="121" y="359" class="xs mu">watches</text>
+<line class="ln" x1="360" y1="374" x2="360" y2="336" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="370" y="359" class="xs mu">creates, reads its log</text>
+<line class="ln" x1="609" y1="374" x2="609" y2="336" marker-end="url(#a)"/>
+<text x="619" y="359" class="xs mu">writes</text>
+<rect class="box dash" x="16" y="434" width="688" height="28" rx="8"/>
+<text x="28" y="453" class="s mu">Neither is in the API server&#x27;s admission chain: a pod with a vulnerable image is still admitted.</text>
+</svg>

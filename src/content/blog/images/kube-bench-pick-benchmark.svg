@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="498" viewBox="0 0 720 498" role="img" aria-labelledby="t d">
+<title id="t">How kube-bench picks a benchmark</title>
+<desc id="d">The decision kube-bench makes before it runs a check: a benchmark given on the command line, a platform read from the server version, or the Kubernetes version looked up in version_mapping.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="498"/>
+<rect class="box" x="64" y="14" width="330" height="44" rx="8"/>
+<text x="78" y="41" class="m">--benchmark given?</text>
+<line class="ln" x1="394" y1="36" x2="454" y2="36" marker-end="url(#a)"/>
+<text x="425" y="28" class="s mu" text-anchor="middle">yes</text>
+<rect class="cl" x="456" y="14" width="248" height="44" rx="8"/>
+<text x="468" y="33" class="s">Use that directory of cfg/</text>
+<text x="468" y="49" class="m">--benchmark cis-2.0</text>
+<line class="ln" x1="229" y1="58" x2="229" y2="82" marker-end="url(#a)"/>
+<text x="239" y="75" class="s mu">no</text>
+<rect class="box" x="64" y="84" width="330" height="44" rx="8"/>
+<text x="78" y="111" class="m">--version given?</text>
+<text x="212" y="111" class="xs mu">(or KUBE_BENCH_VERSION)</text>
+<line class="ln" x1="229" y1="128" x2="229" y2="152" marker-end="url(#a)"/>
+<text x="239" y="145" class="s mu">no</text>
+<rect class="box" x="64" y="154" width="330" height="62" rx="8"/>
+<text x="78" y="176" class="s">Platform suffix in the server&#x27;s gitVersion?</text>
+<text x="78" y="194" class="m">v1.33.4-eks-...  v1.33.4-gke.1</text>
+<text x="78" y="209" class="xs mu">also aks, k3s, rke2r, rancher, ocp and two more</text>
+<line class="ln" x1="394" y1="185" x2="454" y2="185" marker-end="url(#a)"/>
+<text x="425" y="177" class="s mu" text-anchor="middle">yes</text>
+<rect class="cl" x="456" y="154" width="248" height="62" rx="8"/>
+<text x="468" y="174" class="s">A Go switch per platform</text>
+<text x="468" y="191" class="m">eksBenchmark(&quot;1.33&quot;)</text>
+<text x="468" y="208" class="m">returns eks-1.8.0</text>
+<line class="ln" x1="229" y1="216" x2="229" y2="240" marker-end="url(#a)"/>
+<text x="239" y="233" class="s mu">no</text>
+<rect class="box" x="64" y="242" width="330" height="116" rx="8"/>
+<text x="78" y="263" class="s b">Detect the Kubernetes version, first that works</text>
+<text x="78" y="283" class="s">1  /version on the API server, pod&#x27;s token</text>
+<text x="78" y="300" class="s">2  kubectl version -o json</text>
+<text x="78" y="317" class="s">3  kubelet --version</text>
+<text x="78" y="334" class="s">4  find / for a file named kubelet</text>
+<text x="78" y="351" class="s aut">5  none: assume 1.18</text>
+<line class="ln" x1="229" y1="358" x2="229" y2="384" marker-end="url(#a)"/>
+<rect class="cp" x="64" y="386" width="330" height="98" rx="8"/>
+<text x="78" y="407" class="m cpt">version_mapping in cfg/config.yaml</text>
+<text x="78" y="428" class="s">&quot;1.37&quot;   no entry, try one minor lower</text>
+<text x="78" y="445" class="s">&quot;1.36&quot;   no entry, try one minor lower</text>
+<text x="78" y="462" class="s b">&quot;1.35&quot;   cis-2.0</text>
+<text x="78" y="477" class="xs mu">The last entry of the map is &quot;1.35&quot;.</text>
+<line class="ln" x1="394" y1="435" x2="454" y2="435" marker-end="url(#a)"/>
+<rect class="cl" x="456" y="386" width="248" height="98" rx="8"/>
+<text x="468" y="408" class="s b">Benchmark for Kubernetes v1.37</text>
+<text x="468" y="429" class="m">cfg/cis-2.0/</text>
+<text x="468" y="449" class="s">Version 1.18, from step 5,</text>
+<text x="468" y="466" class="s">maps to cfg/cis-1.6/</text>
+<line class="ln" x1="64" y1="106" x2="30" y2="106"/>
+<line class="ln" x1="30" y1="106" x2="30" y2="435"/>
+<line class="ln" x1="30" y1="435" x2="62" y2="435" marker-end="url(#a)"/>
+<text x="36" y="98" class="s mu">yes</text>
+</svg>

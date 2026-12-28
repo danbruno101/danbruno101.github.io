@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="470" viewBox="0 0 720 470" role="img" aria-labelledby="t d">
+<title id="t">Where Cilium transparent encryption sits</title>
+<desc id="d">Two nodes. On node A an eBPF program on the native device decides whether a pod&#x27;s packet is encrypted before it leaves the node. WireGuard and IPsec encrypt between nodes only.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="470"/>
+<rect class="core" x="16" y="14" width="330" height="300" rx="8"/>
+<text x="30" y="36" class="b">Node A</text>
+<rect class="cl" x="30" y="50" width="140" height="46" rx="8"/>
+<text x="100" y="78" class="b clt" text-anchor="middle">pod A1</text>
+<rect class="cl" x="192" y="50" width="140" height="46" rx="8"/>
+<text x="262" y="78" class="b clt" text-anchor="middle">pod A2</text>
+<line class="ln" x1="170" y1="73" x2="192" y2="73" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="181" y="114" class="s mu" text-anchor="middle">same node: not encrypted</text>
+<line class="ln" x1="70" y1="96" x2="70" y2="128" marker-end="url(#a)"/>
+<rect class="cp" x="30" y="128" width="302" height="58" rx="8"/>
+<text x="42" y="151" class="m b cpt">cil_to_netdev</text>
+<text x="142" y="151" class="s">eBPF, egress of eth0</text>
+<text x="42" y="172" class="s">Is the destination a pod on another node?</text>
+<line class="ln" x1="181" y1="186" x2="181" y2="206" marker-end="url(#a)"/>
+<text x="189" y="200" class="xs mu">yes</text>
+<rect class="au" x="30" y="206" width="302" height="58" rx="8"/>
+<text x="42" y="229" class="s">WireGuard: redirect to cilium_wg0</text>
+<text x="42" y="250" class="s">IPsec: packet mark, then XFRM in the kernel</text>
+<line class="ln" x1="181" y1="264" x2="181" y2="278" marker-end="url(#a)"/>
+<rect class="box" x="30" y="278" width="302" height="26" rx="8"/>
+<text x="181" y="296" class="m" text-anchor="middle">eth0</text>
+<rect class="core" x="374" y="14" width="330" height="300" rx="8"/>
+<text x="388" y="36" class="b">Node B</text>
+<rect class="cl" x="469" y="50" width="140" height="46" rx="8"/>
+<text x="539" y="78" class="b clt" text-anchor="middle">pod B1</text>
+<rect class="au" x="388" y="206" width="302" height="58" rx="8"/>
+<text x="400" y="229" class="s">WireGuard: cilium_wg0 decrypts</text>
+<text x="400" y="250" class="s">IPsec: ESP marked on eth0, XFRM decrypts</text>
+<rect class="box" x="388" y="278" width="302" height="26" rx="8"/>
+<text x="539" y="296" class="m" text-anchor="middle">eth0</text>
+<line class="ln" x1="539" y1="278" x2="539" y2="264" marker-end="url(#a)"/>
+<line class="ln" x1="539" y1="206" x2="539" y2="96" marker-end="url(#a)"/>
+<text x="549" y="156" class="s mu">the pod&#x27;s packet,</text>
+<text x="549" y="172" class="s mu">in clear text again</text>
+<line class="ln" x1="332" y1="291" x2="388" y2="291" marker-end="url(#a)"/>
+<rect class="box" x="16" y="326" width="688" height="58" rx="8"/>
+<text x="30" y="349" class="b">Between the nodes</text>
+<text x="30" y="370" class="s">WireGuard: UDP to port 51871. IPsec: ESP. The outer addresses are the nodes&#x27;, not the pods&#x27;.</text>
+<rect class="warn" x="16" y="396" width="688" height="62" rx="8"/>
+<text x="30" y="419" class="b">Not encrypted by WireGuard or IPsec</text>
+<text x="30" y="440" class="s">Pod to pod on one node. Traffic to addresses outside the cluster. By default, traffic from or to a node.</text>
+</svg>

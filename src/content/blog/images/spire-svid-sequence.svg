@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="520" viewBox="0 0 720 520" role="img" aria-labelledby="t d">
+<title id="t">From node attestation to an X.509-SVID on Kubernetes</title>
+<desc id="d">Sequence between a workload, the spire-agent, the kubelet, the spire-server and the kube-apiserver, in three phases: when the agent starts, for each entry of the node, and when a workload calls the Workload API.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="520"/>
+<line class="life" x1="68" y1="46" x2="68" y2="506"/>
+<line class="life" x1="214" y1="46" x2="214" y2="506"/>
+<line class="life" x1="360" y1="46" x2="360" y2="506"/>
+<line class="life" x1="506" y1="46" x2="506" y2="506"/>
+<line class="life" x1="652" y1="46" x2="652" y2="506"/>
+<rect class="au" x="10" y="14" width="116" height="32" rx="8"/>
+<text x="68" y="35" class="b s" text-anchor="middle">workload</text>
+<rect class="cl" x="156" y="14" width="116" height="32" rx="8"/>
+<text x="214" y="35" class="b s" text-anchor="middle">spire-agent</text>
+<rect class="core" x="302" y="14" width="116" height="32" rx="8"/>
+<text x="360" y="35" class="b s" text-anchor="middle">kubelet</text>
+<rect class="cp" x="448" y="14" width="116" height="32" rx="8"/>
+<text x="506" y="35" class="b s" text-anchor="middle">spire-server</text>
+<rect class="core" x="594" y="14" width="116" height="32" rx="8"/>
+<text x="652" y="35" class="b s" text-anchor="middle">kube-apiserver</text>
+<rect class="bg" x="280" y="56" width="160" height="17" rx="0"/>
+<text x="360" y="68" class="xs b mu" text-anchor="middle">When the agent starts</text>
+<line class="ln" x1="214" y1="96" x2="504" y2="96" marker-end="url(#a)"/>
+<text x="360.0" y="89" class="s" text-anchor="middle">AttestAgent: projected ServiceAccount token</text>
+<line class="ln" x1="506" y1="126" x2="650" y2="126" marker-end="url(#a)"/>
+<text x="579.0" y="119" class="xs" text-anchor="middle">TokenReview, pod, node</text>
+<line class="ln" x1="506" y1="156" x2="216" y2="156" marker-end="url(#a)"/>
+<text x="360.0" y="149" class="s" text-anchor="middle">agent X.509-SVID and trust bundle</text>
+<rect class="bg" x="280" y="170" width="160" height="17" rx="0"/>
+<text x="360" y="182" class="xs b mu" text-anchor="middle">For each entry of this node</text>
+<line class="ln" x1="214" y1="210" x2="504" y2="210" marker-end="url(#a)"/>
+<text x="360.0" y="203" class="s" text-anchor="middle">entry sync every 5 s, then a CSR per entry</text>
+<line class="ln" x1="506" y1="240" x2="216" y2="240" marker-end="url(#a)"/>
+<text x="360.0" y="233" class="s" text-anchor="middle">X.509-SVID, default lifetime 1 h</text>
+<rect class="bg" x="280" y="254" width="160" height="17" rx="0"/>
+<text x="360" y="266" class="xs b mu" text-anchor="middle">When a workload calls</text>
+<line class="ln" x1="68" y1="294" x2="212" y2="294" marker-end="url(#a)"/>
+<text x="141.0" y="287" class="m" text-anchor="middle">FetchX509SVID</text>
+<text x="141.0" y="308" class="xs mu" text-anchor="middle">no credential</text>
+<rect class="box" x="224" y="316" width="390" height="24" rx="4"/>
+<text x="234" y="332" class="s">PID from the socket, pod UID and container ID from its cgroup</text>
+<line class="ln" x1="214" y1="366" x2="358" y2="366" marker-end="url(#a)"/>
+<text x="287.0" y="359" class="m" text-anchor="middle">GET /pods</text>
+<line class="ln" x1="360" y1="396" x2="216" y2="396" marker-end="url(#a)"/>
+<text x="287.0" y="389" class="s" text-anchor="middle">pods on this node</text>
+<rect class="box" x="224" y="414" width="470" height="24" rx="4"/>
+<text x="234" y="430" class="s">selectors (k8s:pod-uid, k8s:ns, k8s:sa, ...) matched against cached entries</text>
+<line class="ln" x1="214" y1="464" x2="70" y2="464" marker-end="url(#a)"/>
+<text x="141.0" y="457" class="s" text-anchor="middle">SVID, key, bundle</text>
+<line class="ln dash" x1="214" y1="494" x2="70" y2="494" marker-end="url(#a)"/>
+<text x="141.0" y="487" class="s" text-anchor="middle">next SVID</text>
+<rect class="box" x="224" y="478" width="330" height="24" rx="4"/>
+<text x="234" y="494" class="s">same stream, at about half the SVID&#x27;s lifetime</text>
+</svg>
