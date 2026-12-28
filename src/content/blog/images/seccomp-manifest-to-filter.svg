@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="536" viewBox="0 0 720 536" role="img" aria-labelledby="t d">
+<title id="t">From a pod manifest to a loaded seccomp filter</title>
+<desc id="d">Sequence diagram with four lanes: kubelet, containerd, runc init and the kernel. The kubelet resolves the profile and sends it in CRI CreateContainer. containerd turns it into the linux.seccomp section of the OCI spec. On StartContainer runc init builds the filter with libseccomp, patches it and loads it with seccomp(2), then calls execve after runc start.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="536"/>
+<text x="16" y="28" class="b">From a pod manifest to a loaded filter</text>
+<rect class="box" x="38" y="44" width="124" height="30" rx="8"/>
+<text x="100" y="64" class="b" text-anchor="middle">kubelet</text>
+<line class="life" x1="100" y1="74" x2="100" y2="520"/>
+<rect class="box" x="228" y="44" width="124" height="30" rx="8"/>
+<text x="290" y="64" class="b" text-anchor="middle">containerd</text>
+<line class="life" x1="290" y1="74" x2="290" y2="520"/>
+<rect class="au" x="418" y="44" width="124" height="30" rx="8"/>
+<text x="480" y="64" class="b" text-anchor="middle">runc init</text>
+<line class="life" x1="480" y1="74" x2="480" y2="520"/>
+<rect class="core" x="578" y="44" width="124" height="30" rx="8"/>
+<text x="640" y="64" class="b" text-anchor="middle">kernel</text>
+<line class="life" x1="640" y1="74" x2="640" y2="520"/>
+<circle class="num" cx="114" cy="100" r="9"/>
+<text x="114" y="104" class="numt" text-anchor="middle">1</text>
+<text x="128" y="104" class="s">container field, then pod</text>
+<text x="128" y="119" class="s">field, then seccompDefault</text>
+<circle class="num" cx="114" cy="150" r="9"/>
+<text x="114" y="154" class="numt" text-anchor="middle">2</text>
+<line class="ln" x1="100" y1="164" x2="290" y2="164" marker-end="url(#a)"/>
+<text x="128" y="154" class="s b">CRI CreateContainer</text>
+<text x="128" y="180" class="xs mu">SecurityProfile: type, localhost_ref</text>
+<circle class="num" cx="304" cy="206" r="9"/>
+<text x="304" y="210" class="numt" text-anchor="middle">3</text>
+<text x="318" y="210" class="s">RuntimeDefault: generated</text>
+<text x="318" y="225" class="s">Localhost: file read</text>
+<text x="318" y="240" class="xs mu">into OCI linux.seccomp</text>
+<line class="ln dash" x1="290" y1="262" x2="100" y2="262" marker-end="url(#a)"/>
+<text x="128" y="256" class="xs aut">file missing: CreateContainerError</text>
+<circle class="num" cx="114" cy="290" r="9"/>
+<text x="114" y="294" class="numt" text-anchor="middle">4</text>
+<line class="ln" x1="100" y1="304" x2="290" y2="304" marker-end="url(#a)"/>
+<text x="128" y="294" class="s b">CRI StartContainer</text>
+<line class="ln" x1="290" y1="330" x2="480" y2="330" marker-end="url(#a)"/>
+<text x="304" y="322" class="s">runc create, config.json</text>
+<circle class="num" cx="308" cy="360" r="9"/>
+<text x="308" y="364" class="numt" text-anchor="middle">5</text>
+<text x="322" y="364" class="s">InitSeccomp: rules to cBPF</text>
+<text x="322" y="379" class="s">with libseccomp, plus</text>
+<text x="322" y="394" class="s">an ENOSYS stub</text>
+<circle class="num" cx="494" cy="420" r="9"/>
+<text x="494" y="424" class="numt" text-anchor="middle">6</text>
+<line class="ln" x1="480" y1="434" x2="640" y2="434" marker-end="url(#a)"/>
+<text x="508" y="424" class="s b">seccomp(2) or prctl(2)</text>
+<text x="508" y="450" class="xs mu">filter attached</text>
+<circle class="num" cx="494" cy="476" r="9"/>
+<text x="494" y="480" class="numt" text-anchor="middle">7</text>
+<line class="ln" x1="480" y1="490" x2="640" y2="490" marker-end="url(#a)"/>
+<text x="508" y="480" class="s b">execve: entrypoint</text>
+<text x="508" y="506" class="xs mu">after runc start opens the exec FIFO</text>
+</svg>

@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="520" viewBox="0 0 720 520" role="img" aria-labelledby="t d">
+<title id="t">Where each of the sixteen tools acts</title>
+<desc id="d">Five columns in the order a workload passes them: build time, admission, the node&#x27;s kernel, the network and run time. Each tool is a card in one column, coloured and labelled by its status against the CKS curriculum v1.37.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="520"/>
+<text x="16" y="26" class="b">Where each of the sixteen tools acts</text>
+<text x="17" y="56" class="b">Build time</text>
+<text x="17" y="76" class="xs mu">a Dockerfile, a manifest</text>
+<text x="17" y="89" class="xs mu">or an image, before</text>
+<text x="17" y="102" class="xs mu">the cluster sees it</text>
+<rect class="core" x="13" y="122" width="134" height="44" rx="8"/>
+<text x="80.0" y="141" class="b" text-anchor="middle">Hadolint</text>
+<text x="80.0" y="156" class="xs mu" text-anchor="middle">book only</text>
+<rect class="cp" x="13" y="174" width="134" height="44" rx="8"/>
+<text x="80.0" y="193" class="b" text-anchor="middle">Kubesec</text>
+<text x="80.0" y="208" class="xs mu" text-anchor="middle">named</text>
+<rect class="cp" x="13" y="226" width="134" height="44" rx="8"/>
+<text x="80.0" y="245" class="b" text-anchor="middle">KubeLinter</text>
+<text x="80.0" y="260" class="xs mu" text-anchor="middle">named</text>
+<rect class="core" x="13" y="278" width="134" height="44" rx="8"/>
+<text x="80.0" y="297" class="b" text-anchor="middle">Trivy</text>
+<text x="80.0" y="312" class="xs mu" text-anchor="middle">book only</text>
+<rect class="cl" x="13" y="330" width="134" height="44" rx="8"/>
+<text x="80.0" y="349" class="b" text-anchor="middle">bom</text>
+<text x="80.0" y="364" class="xs mu" text-anchor="middle">allowed docs</text>
+<rect class="au" x="13" y="382" width="134" height="44" rx="8"/>
+<text x="80.0" y="401" class="b" text-anchor="middle">cosign</text>
+<text x="80.0" y="416" class="xs mu" text-anchor="middle">implied</text>
+<text x="157" y="56" class="b">Admission</text>
+<text x="157" y="76" class="xs mu">the API server asks</text>
+<text x="157" y="89" class="xs mu">a webhook before it</text>
+<text x="157" y="102" class="xs mu">stores the object</text>
+<rect class="core" x="153" y="122" width="134" height="44" rx="8"/>
+<text x="220.0" y="141" class="b" text-anchor="middle">OPA Gatekeeper</text>
+<text x="220.0" y="156" class="xs mu" text-anchor="middle">book only</text>
+<text x="220.0" y="188" class="xs mu" text-anchor="middle">cosign signatures are</text>
+<text x="220.0" y="201" class="xs mu" text-anchor="middle">checked here, by the</text>
+<text x="220.0" y="214" class="xs mu" text-anchor="middle">Sigstore policy-controller</text>
+<text x="297" y="56" class="b">The node&#x27;s kernel</text>
+<text x="297" y="76" class="xs mu">what stands between</text>
+<text x="297" y="89" class="xs mu">a container and the</text>
+<text x="297" y="102" class="xs mu">host kernel</text>
+<rect class="cp" x="293" y="122" width="134" height="44" rx="8"/>
+<text x="360.0" y="141" class="b" text-anchor="middle">AppArmor</text>
+<text x="360.0" y="156" class="xs mu" text-anchor="middle">named</text>
+<rect class="cp" x="293" y="174" width="134" height="44" rx="8"/>
+<text x="360.0" y="193" class="b" text-anchor="middle">seccomp</text>
+<text x="360.0" y="208" class="xs mu" text-anchor="middle">named</text>
+<rect class="au" x="293" y="226" width="134" height="44" rx="8"/>
+<text x="360.0" y="245" class="b" text-anchor="middle">gVisor</text>
+<text x="360.0" y="260" class="xs mu" text-anchor="middle">implied</text>
+<rect class="au" x="293" y="278" width="134" height="44" rx="8"/>
+<text x="360.0" y="297" class="b" text-anchor="middle">Kata Containers</text>
+<text x="360.0" y="312" class="xs mu" text-anchor="middle">implied</text>
+<text x="437" y="56" class="b">The network</text>
+<text x="437" y="76" class="xs mu">traffic between pods</text>
+<text x="437" y="89" class="xs mu">on its way from</text>
+<text x="437" y="102" class="xs mu">node to node</text>
+<rect class="cp" x="433" y="122" width="134" height="44" rx="8"/>
+<text x="500.0" y="141" class="b" text-anchor="middle">Cilium</text>
+<text x="500.0" y="156" class="xs mu" text-anchor="middle">named, allowed docs</text>
+<rect class="cp" x="433" y="174" width="134" height="44" rx="8"/>
+<text x="500.0" y="193" class="b" text-anchor="middle">Istio</text>
+<text x="500.0" y="208" class="xs mu" text-anchor="middle">named, allowed docs</text>
+<text x="577" y="56" class="b">Run time</text>
+<text x="577" y="76" class="xs mu">what is already</text>
+<text x="577" y="89" class="xs mu">running: workloads</text>
+<text x="577" y="102" class="xs mu">and the nodes</text>
+<rect class="cl" x="573" y="122" width="134" height="44" rx="8"/>
+<text x="640.0" y="141" class="b" text-anchor="middle">Falco</text>
+<text x="640.0" y="156" class="xs mu" text-anchor="middle">allowed docs</text>
+<rect class="au" x="573" y="174" width="134" height="44" rx="8"/>
+<text x="640.0" y="193" class="b" text-anchor="middle">kube-bench</text>
+<text x="640.0" y="208" class="xs mu" text-anchor="middle">implied</text>
+<rect class="box" x="573" y="226" width="134" height="44" rx="8"/>
+<text x="640.0" y="245" class="b" text-anchor="middle">SPIFFE and SPIRE</text>
+<text x="640.0" y="260" class="xs mu" text-anchor="middle">my addition</text>
+<text x="640.0" y="292" class="xs mu" text-anchor="middle">Trivy Operator runs</text>
+<text x="640.0" y="305" class="xs mu" text-anchor="middle">Trivy in the cluster</text>
+<line class="ln" x1="13" y1="110" x2="707" y2="110" marker-end="url(#a)"/>
+<line class="life" x1="16" y1="436" x2="704" y2="436"/>
+<rect class="cp" x="16" y="448" width="18" height="14" rx="3"/>
+<text x="42" y="459" class="s">named in the curriculum</text>
+<rect class="cl" x="250" y="448" width="18" height="14" rx="3"/>
+<text x="276" y="459" class="s">on the allowed docs list</text>
+<rect class="au" x="484" y="448" width="18" height="14" rx="3"/>
+<text x="510" y="459" class="s">implied by the curriculum</text>
+<rect class="core" x="16" y="474" width="18" height="14" rx="3"/>
+<text x="42" y="485" class="s">in the book, not in the curriculum</text>
+<rect class="box" x="250" y="474" width="18" height="14" rx="3"/>
+<text x="276" y="485" class="s">my addition</text>
+<text x="16" y="510" class="xs mu">Status is against the CKS curriculum v1.37 and the Linux Foundation&#x27;s list of allowed documentation, read on 2026-12-28.</text>
+</svg>

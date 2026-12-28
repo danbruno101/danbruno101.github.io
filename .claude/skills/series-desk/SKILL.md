@@ -227,6 +227,7 @@ to open the evidence.
   rules each agent reads first. They hold no series-specific text.
 - `templates/context.md`, `templates/series.md`: the two files the desk fills in per run.
 - `series/<series-slug>/`: saved context and decisions for a series the desk has already run on.
+  A series still being written also keeps its `plan.md` and `draft-brief.md` there.
 - `scripts/desk.py`: the mechanical steps between workflows (`--help` lists them).
 - `scripts/check-pages.cjs`: page check on the built site.
 - `scripts/render-svg.cjs`: diagram renders in light and dark, with a text overflow check.

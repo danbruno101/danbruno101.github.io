@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="484" viewBox="0 0 720 484" role="img" aria-labelledby="t d">
+<title id="t">Where Falco sits on a node</title>
+<desc id="d">A process in a container calls execve. In the kernel, a tracepoint runs the Falco driver, which is the modern eBPF probe or the kernel module: sched_process_exec for a successful execve, sys_exit for other syscalls. The driver writes an event to a ring buffer. In user space, the Falco pod reads the ring buffers with libscap, libsinsp adds process state and fields, the container plugin asks the container runtime for container and pod names, the rule engine evaluates the rules from falco_rules.yaml, and a match goes to the outputs chosen in falco.yaml.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="484"/>
+<rect class="box" x="16" y="14" width="688" height="310" rx="8"/>
+<text x="28" y="36" class="b mu">User space</text>
+<rect class="cl" x="30" y="76" width="150" height="76" rx="8"/>
+<text x="40" y="96" class="b clt">Container in a pod</text>
+<text x="40" y="114" class="s">a process calls</text>
+<text x="40" y="134" class="m">execve()</text>
+<rect class="core" x="196" y="196" width="150" height="46" rx="8"/>
+<text x="206" y="215" class="b">containerd</text>
+<text x="206" y="232" class="s">CRI socket</text>
+<rect class="cp" x="366" y="44" width="326" height="270" rx="8"/>
+<text x="378" y="64" class="b cpt">Falco pod, one per node</text>
+<rect class="box" x="378" y="76" width="150" height="46" rx="8"/>
+<text x="388" y="95" class="m b">falco.yaml</text>
+<text x="388" y="112" class="s">engine.kind, outputs</text>
+<rect class="box" x="378" y="136" width="150" height="46" rx="8"/>
+<text x="388" y="155" class="m b">falco_rules.yaml</text>
+<text x="388" y="172" class="s">25 rules by default</text>
+<rect class="box" x="378" y="196" width="150" height="46" rx="8"/>
+<text x="388" y="215" class="b">container plugin</text>
+<text x="388" y="232" class="s">container.*, k8s.*</text>
+<rect class="box" x="546" y="76" width="134" height="46" rx="8"/>
+<text x="556" y="95" class="b">Outputs</text>
+<text x="556" y="112" class="s">five channels</text>
+<rect class="box" x="546" y="136" width="134" height="46" rx="8"/>
+<text x="556" y="155" class="b">Rule engine</text>
+<text x="556" y="172" class="s">match conditions</text>
+<rect class="box" x="546" y="196" width="134" height="46" rx="8"/>
+<text x="556" y="215" class="b">libsinsp</text>
+<text x="556" y="232" class="s">state and fields</text>
+<rect class="box" x="546" y="256" width="134" height="46" rx="8"/>
+<text x="556" y="275" class="b">libscap</text>
+<text x="556" y="292" class="s">reads the buffers</text>
+<line class="ln" x1="528" y1="99" x2="544" y2="99" marker-end="url(#a)"/>
+<line class="ln" x1="528" y1="159" x2="544" y2="159" marker-end="url(#a)"/>
+<line class="ln" x1="528" y1="219" x2="544" y2="219" marker-end="url(#a)"/>
+<line class="ln" x1="378" y1="219" x2="348" y2="219" marker-end="url(#a)"/>
+<line class="ln" x1="613" y1="256" x2="613" y2="244" marker-end="url(#a)"/>
+<line class="ln" x1="613" y1="196" x2="613" y2="184" marker-end="url(#a)"/>
+<line class="ln" x1="613" y1="136" x2="613" y2="124" marker-end="url(#a)"/>
+<rect class="core" x="16" y="340" width="688" height="130" rx="8"/>
+<text x="28" y="362" class="b mu">Kernel</text>
+<rect class="box" x="30" y="384" width="142" height="70" rx="8"/>
+<text x="40" y="403" class="b">Syscall</text>
+<text x="40" y="420" class="s">runs in the kernel</text>
+<rect class="box" x="190" y="384" width="170" height="70" rx="8"/>
+<text x="200" y="403" class="b">Tracepoint</text>
+<text x="200" y="420" class="m">sched_process_exec</text>
+<text x="200" y="437" class="s">other syscalls: sys_exit</text>
+<rect class="cp" x="378" y="384" width="150" height="70" rx="8"/>
+<text x="388" y="403" class="b cpt">Falco driver</text>
+<text x="388" y="420" class="s">modern eBPF probe</text>
+<text x="388" y="437" class="s">or kernel module</text>
+<rect class="box" x="546" y="384" width="134" height="70" rx="8"/>
+<text x="556" y="403" class="b">Ring buffers</text>
+<text x="556" y="420" class="s">one per 2 CPUs,</text>
+<text x="556" y="437" class="s">8 MB each</text>
+<line class="ln" x1="172" y1="419" x2="188" y2="419" marker-end="url(#a)"/>
+<line class="ln" x1="360" y1="419" x2="376" y2="419" marker-end="url(#a)"/>
+<line class="ln" x1="528" y1="419" x2="544" y2="419" marker-end="url(#a)"/>
+<line class="ln" x1="105" y1="152" x2="105" y2="382" marker-end="url(#a)"/>
+<text x="113" y="262" class="s mu">syscall</text>
+<line class="ln" x1="613" y1="384" x2="613" y2="304" marker-end="url(#a)"/>
+<text x="621" y="334" class="s mu">events</text>
+</svg>

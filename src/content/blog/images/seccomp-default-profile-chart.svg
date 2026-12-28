@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+<title id="t">containerd&#x27;s default seccomp profile on x86-64</title>
+<desc id="d">Stacked bar of the 385 syscalls libseccomp v2.6.2 lists for x86-64. containerd v2.4.4&#x27;s default profile, for a container with the default capabilities, allows 309 for any arguments, 3 for some argument values, 39 only with an added capability, and has no rule for 34.</desc>
+<style>
+.bg{fill:#ffffff}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;fill:#1a1a1a}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:12px}
+.s{font-size:12px}
+.xs{font-size:10.5px}
+.b{font-weight:600}
+.mu{fill:#5b6472}
+.box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.core{fill:#f3f4f6;stroke:#9ca3af;stroke-width:1}
+.cp{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}
+.cpt{fill:#1d4ed8}
+.cl{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.5}
+.clt{fill:#15803d}
+.au{fill:#fffbeb;stroke:#d97706;stroke-width:1.5}
+.aut{fill:#b45309}
+.warn{fill:#fef3c7;stroke:#d97706;stroke-width:1}
+.ok{fill:#dcfce7;stroke:#16a34a;stroke-width:1}
+.ln{stroke:#4b5563;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#9ca3af;stroke-width:1;stroke-dasharray:3 4}
+.ah{fill:#4b5563}
+.num{fill:#4b5563}
+.numt{fill:#ffffff;font-size:11px;font-weight:600}
+@media (prefers-color-scheme: dark){
+.bg{fill:#0f1115}
+text{fill:#e5e7eb}
+.mu{fill:#a3acb9}
+.box{fill:#171a21;stroke:#3b4252}
+.core{fill:#1b1f27;stroke:#6b7280}
+.cp{fill:#111c33;stroke:#60a5fa}
+.cpt{fill:#93c5fd}
+.cl{fill:#0d2117;stroke:#4ade80}
+.clt{fill:#86efac}
+.au{fill:#2a1c08;stroke:#fbbf24}
+.aut{fill:#fcd34d}
+.warn{fill:#3a2a0a;stroke:#fbbf24}
+.ok{fill:#0f2a1a;stroke:#4ade80}
+.ln{stroke:#a3acb9}
+.life{stroke:#6b7280}
+.ah{fill:#a3acb9}
+.num{fill:#a3acb9}
+.numt{fill:#0f1115}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="bg" width="720" height="300"/>
+<text x="16" y="28" class="b">containerd v2.4.4 default profile and the 385 syscalls of x86-64</text>
+<text x="16" y="46" class="xs mu">container with containerd&#x27;s 14 default capabilities, amd64 node, kernel 4.8 or later</text>
+<rect class="ok" x="16.0" y="62" width="552.2" height="34" rx="3"/>
+<rect class="cp" x="568.2" y="62" width="5.4" height="34" rx="3"/>
+<rect class="au" x="573.5" y="62" width="69.7" height="34" rx="3"/>
+<rect class="core" x="643.2" y="62" width="60.8" height="34" rx="3"/>
+<rect class="ok" x="16" y="116" width="14" height="14" rx="3"/>
+<text x="40" y="128" class="b">309</text>
+<text x="72" y="128" class="s">allowed for any arguments</text>
+<rect class="cp" x="16" y="146" width="14" height="14" rx="3"/>
+<text x="40" y="158" class="b">3</text>
+<text x="72" y="158" class="s">allowed for some argument values</text>
+<text x="72" y="174" class="xs mu">clone, personality, socket</text>
+<rect class="au" x="16" y="188" width="14" height="14" rx="3"/>
+<text x="40" y="200" class="b">39</text>
+<text x="72" y="200" class="s">allowed only with an added capability</text>
+<text x="72" y="216" class="xs mu">mount, bpf, unshare, setns, perf_event_open, clock_settime, clone3, ...</text>
+<rect class="core" x="16" y="230" width="14" height="14" rx="3"/>
+<text x="40" y="242" class="b">34</text>
+<text x="72" y="242" class="s">in no rule: denied</text>
+<text x="72" y="258" class="xs mu">io_uring_*, keyctl, add_key, kexec_load, pivot_root, userfaultfd, ...</text>
+<text x="704" y="284" class="xs mu" text-anchor="end">counted from containerd and libseccomp source, not measured on a node</text>
+</svg>
