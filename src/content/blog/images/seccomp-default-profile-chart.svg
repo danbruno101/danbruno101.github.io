@@ -71,5 +71,5 @@ text{fill:#e5e7eb}
 <text x="40" y="242" class="b">34</text>
 <text x="72" y="242" class="s">in no rule: denied</text>
 <text x="72" y="258" class="xs mu">io_uring_*, keyctl, add_key, kexec_load, pivot_root, userfaultfd, ...</text>
-<text x="704" y="284" class="xs mu" text-anchor="end">counted from seccomp_default.go and libseccomp&#x27;s syscalls.csv</text>
+<text x="704" y="284" class="xs mu" text-anchor="end">counted from containerd and libseccomp source, not measured on a node</text>
 </svg>

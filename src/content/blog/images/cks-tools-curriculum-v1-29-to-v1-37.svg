@@ -67,7 +67,7 @@ text{fill:#e5e7eb}
 <rect class="cp" x="384" y="168" width="320" height="28" rx="6"/>
 <text x="394" y="185" class="xs">Implement Pod-to-Pod encryption (Cilium, Istio)</text>
 <line class="ln" x1="342" y1="182.0" x2="378" y2="182.0" marker-end="url(#a)"/>
-<text x="16" y="224" class="s b">Kubesec and KubeLinter: now named</text>
+<text x="16" y="224" class="s b">Kubesec and KubeLinter: now named, &quot;container images&quot; added</text>
 <rect class="core" x="16" y="232" width="320" height="42" rx="6"/>
 <text x="26" y="249" class="xs">Use static analysis of user workloads</text>
 <text x="26" y="263" class="xs">(e.g. kubernetes resources, docker files)</text>
@@ -75,11 +75,11 @@ text{fill:#e5e7eb}
 <text x="394" y="249" class="xs">Perform static analysis of user workloads and</text>
 <text x="394" y="263" class="xs">container images (e.g. Kubesec, KubeLinter)</text>
 <line class="ln" x1="342" y1="253.0" x2="378" y2="253.0" marker-end="url(#a)"/>
-<text x="16" y="302" class="s b">Image scanning: the line is gone</text>
+<text x="16" y="302" class="s b">Image scanning: no line of its own</text>
 <rect class="core" x="16" y="310" width="320" height="28" rx="6"/>
 <text x="26" y="327" class="xs">Scan images for known vulnerabilities</text>
 <rect class="box dash" x="384" y="310" width="320" height="28" rx="6"/>
-<text x="544.0" y="328.0" class="xs mu" text-anchor="middle">no such line</text>
+<text x="544.0" y="328.0" class="xs mu" text-anchor="middle">no line of its own</text>
 <line class="ln" x1="342" y1="324.0" x2="378" y2="324.0" marker-end="url(#a)"/>
 <text x="16" y="366" class="s b">SBOM: a new line</text>
 <rect class="box dash" x="16" y="374" width="320" height="42" rx="6"/>
