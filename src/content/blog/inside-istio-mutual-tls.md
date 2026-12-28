@@ -31,7 +31,7 @@ Everything below was read from Istio `1.32.2` (the `istio/istio`, `istio/api` an
 
 ## Where the CKS puts it
 
-The curriculum v1.37 lists Istio under Minimize Microservice Vulnerabilities, which is 20% of the exam ([the overview](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is)). The line reads "Implement Pod-to-Pod encryption (Cilium, Istio)". The v1.29 line asked for mutual TLS and named no tool ([What changed since v1.29](/blog/kubernetes-security-tools-and-the-cks/#what-changed-since-v129)). [Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed) lists "Istio Documentation" at `istio.io/latest/docs/`. The path says `latest`, and the [candidate instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) name no Istio release. The curriculum names neither `PeerAuthentication` nor a data plane mode nor `istioctl`.
+The curriculum v1.37 lists Istio under Minimize Microservice Vulnerabilities, which is 20% of the exam ([the overview](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is)). The line reads "Implement Pod-to-Pod encryption (Cilium, Istio)". The v1.29 line asked for mutual TLS and named no tool ([What changed since v1.29](/blog/kubernetes-security-tools-and-the-cks/#what-changed-since-v129)). [Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed), the page behind the [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list), lists "Istio Documentation" at `istio.io/latest/docs/`. The path says `latest`, and the [candidate instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) name no Istio release. The curriculum names neither `PeerAuthentication` nor a data plane mode nor `istioctl`.
 
 ## Two data planes, one certificate authority
 
@@ -87,7 +87,7 @@ The identity is a URI subject alternative name (SAN):
 spiffe://<trust domain>/ns/<namespace>/sa/<service account>
 ```
 
-That is a SPIFFE ID ([Inside SPIFFE and SPIRE](/blog/inside-spiffe-and-spire/) has the standard).
+That is a SPIFFE ID, and SPIFFE calls a certificate that carries one an X.509-SVID ([Inside SPIFFE and SPIRE](/blog/inside-spiffe-and-spire/)).
 
 Ambient mode changes who holds the keys. ztunnel generates an ECDSA P-256 key for each ServiceAccount with a pod on its node, asks for 24 hours and renews at half the validity. It authenticates with its own token and names the identity it wants in the request field `ImpersonatedIdentity` ([`caclient.rs`](https://github.com/istio/ztunnel/blob/1.32.2/src/identity/caclient.rs)). `istiod` checks three things before it signs ([`node_auth.go`](https://github.com/istio/istio/blob/1.32.2/security/pkg/server/ca/node_auth.go)):
 
@@ -364,7 +364,7 @@ kubectl logs -n istio-system <ztunnel-pod> | grep "policy rejection"
   - Look for the response flag `UF` in the calling pod's access log. The [network problems page](https://istio.io/v1.32/docs/ops/common-problems/network-issues/) gives it as "Failed to connect to upstream".
   - Remove `trafficPolicy.tls` from the rule, or set its `mode` to `ISTIO_MUTUAL`.
   - The same page says that without this setting the mode "defaults to `DISABLE`". At `1.32.2` that holds only with auto mutual TLS off.
-  - `istioctl analyze --use-kube=false` finds no issue in this conflict (run). Its input was the policies above, a `ledger` workload and a rule with `mode: DISABLE`.
+  - `istioctl analyze --use-kube=false` finds no issue in this conflict. It was run for this post on the policies above, a `ledger` workload and a rule with `mode: DISABLE`.
 - **Probes fail once the pod is in the mesh.**
   - Sidecar mode: the kubelet has no Istio certificate, so the injector rewrites probes to the agent on port 15020 ([health checks](https://istio.io/v1.32/docs/ops/configuration/mesh/app-health-check/)). Look for the annotation `sidecar.istio.io/rewriteAppHTTPProbers: "false"` on the pod.
   - Ambient mode: probes arrive from the link-local address `169.254.7.127`, which Istio exempts from policy. A `NetworkPolicy` that blocks it fails the probes ([`NetworkPolicy` and ambient mode](https://istio.io/v1.32/docs/ambient/usage/networkpolicy/)).

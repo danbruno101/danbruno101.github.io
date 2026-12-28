@@ -291,7 +291,7 @@ journalctl -q -o cat -a -t kata
 
 The next step depends on what the reader has to decide.
 
-- **Platform teams.** Check `/dev/kvm` on one node of every pool before installing the chart. Then compare what a user-space kernel asks of a node: [In production](/blog/inside-gvisor/#in-production).
+- **Platform teams.** Check `/dev/kvm` on one node of every pool before installing the chart. A sandbox encrypts nothing on the network. For traffic between nodes, read [Inside Cilium transparent encryption](/blog/inside-cilium-transparent-encryption/).
 - **CKS candidates.** Practice writing a `RuntimeClass` with `handler`, `overhead` and `scheduling` from the Runtime Class and Pod Overhead pages. Then move to pod-to-pod encryption in the same domain: [Inside Cilium transparent encryption](/blog/inside-cilium-transparent-encryption/).
 - **Application teams.** Set both limits and drop `hostNetwork` and `subPath` before moving a pod to a Kata class. Where the nodes cannot run VMs, read about the sandbox that needs no virtualization: [Inside gVisor](/blog/inside-gvisor/).
 

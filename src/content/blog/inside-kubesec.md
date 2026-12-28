@@ -298,8 +298,8 @@ kubesec scan --debug app.yaml
 
 The next step depends on what the score is used for.
 
-- **Platform teams.** Pin `--kubernetes-version`, keep the schemas local and gate on the JSON with a document count. Add checks that can be configured one by one: [Inside KubeLinter](/blog/inside-kubelinter/#in-production).
+- **Platform teams.** Pin `--kubernetes-version`, keep the schemas local and gate on the JSON with a document count. Add checks that can be configured one by one: [Inside KubeLinter](/blog/inside-kubelinter/#choosing-the-checks).
 - **CKS candidates.** Practice the loop: scan, read `critical` and `advise`, edit, scan again. Then learn the other tool in the same curriculum line: [Inside KubeLinter](/blog/inside-kubelinter/).
-- **Application teams.** Fix what is in `critical`, then set the `advise` fields the workload can run with. Read what the cluster can refuse at admission: [Inside OPA Gatekeeper](/blog/inside-opa-gatekeeper/).
+- **Application teams.** Fix what is in `critical`, then set the `advise` fields the workload can run with. Then scan the image, which Kubesec never opens: [Inside Trivy](/blog/inside-trivy/).
 
 The names in this post were checked against Kubesec `v2.15.0`, kubeconform `v0.8.0`, `sigs.k8s.io/yaml` `v1.6.0`, Kubernetes `v1.37.4`, containerd `v2.4.4`, `kubectl-kubesec` `v1.1.0`, `kubesec-webhook` `v0.1.1`, the `v1.37.4` schemas of `yannh/kubernetes-json-schema`, the CKS curriculum v1.37 and the Linux Foundation pages on 2026-12-28. Nothing here was run on a Kubernetes cluster for this post. The `kubesec` `v2.15.0` release binary was run in a Linux container: 39 `scan` commands, the gate on nine files, `print-rules` and eight requests to its HTTP server. If Kubesec behaves differently from what is described, I'd like to hear about it in an issue on `controlplaneio/kubesec`.

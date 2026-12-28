@@ -391,7 +391,7 @@ kubectl get clusterimagepolicy <name> -o yaml
 
 The next step depends on the reader's side of the signature.
 
-- **Platform teams.** Write the policies and set `no-match-policy` before labeling a namespace, then read how the API server treats a webhook that does not answer: [Inside OPA Gatekeeper](/blog/inside-opa-gatekeeper/).
+- **Platform teams.** Write the policies and set `no-match-policy` before labeling a namespace. Admission does not check pods that already run, so read what watches them: [Inside Falco](/blog/inside-falco/#in-production).
 - **CKS candidates.** Practice `cosign verify-blob` and `cosign verify` on a release with the kubernetes.io task open. Then read how Falco rules are written: [Inside Falco](/blog/inside-falco/#the-rule-language).
 - **Application teams.** Sign by digest in the pipeline and ask which layout the cluster's policy reads. Then see what watches running pods: [Inside Falco](/blog/inside-falco/#from-a-syscall-to-an-alert).
 

@@ -30,7 +30,7 @@ Everything below was read from Cilium `v1.20.6`, its documentation and its sourc
 
 The curriculum v1.37 lists Cilium under Minimize Microservice Vulnerabilities, which is 20% of the exam ([the overview](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) has the rest). The line reads "Implement Pod-to-Pod encryption (Cilium, Istio)". It names no mode.
 
-[Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed) lists `docs.cilium.io`. Transparent encryption has four pages there: an [overview](https://docs.cilium.io/en/v1.20/security/network/encryption/), [WireGuard](https://docs.cilium.io/en/v1.20/security/network/encryption-wireguard/), [IPsec](https://docs.cilium.io/en/v1.20/security/network/encryption-ipsec/) and [ztunnel](https://docs.cilium.io/en/v1.20/security/network/encryption-ztunnel/).
+[Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed), the page behind the [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list), lists `docs.cilium.io`. Transparent encryption has four pages there: an [overview](https://docs.cilium.io/en/v1.20/security/network/encryption/), [WireGuard](https://docs.cilium.io/en/v1.20/security/network/encryption-wireguard/), [IPsec](https://docs.cilium.io/en/v1.20/security/network/encryption-ipsec/) and [ztunnel](https://docs.cilium.io/en/v1.20/security/network/encryption-ztunnel/).
 
 The documentation's checks run inside the Cilium agent pod, through `kubectl exec`. A capture there first needs `apt-get -y install tcpdump`.
 
@@ -83,7 +83,7 @@ ztunnel has other rules. A namespace is enrolled with the label `io.cilium/mtls-
 
 In the WireGuard and IPsec modes, nodes hold the keys. A packet that decrypts on node B proves that it came from a node holding the right key. It says nothing about which pod sent it. A WireGuard key pair belongs to a node, and the IPsec secret is one value for the whole cluster.
 
-Cilium's own [Mutual Authentication](https://docs.cilium.io/en/v1.20/network/servicemesh/mutual-authentication/mutual-authentication/) is deprecated: its page opens with "This feature has been deprecated and will be removed in Cilium v1.21." With it, the agents run a TLS handshake for two workloads, outside the workloads' own connections, so it authenticates them and encrypts none of their traffic.
+Cilium's own [Mutual Authentication](https://docs.cilium.io/en/v1.20/network/servicemesh/mutual-authentication/mutual-authentication/) is deprecated: its page opens with "This feature has been deprecated and will be removed in Cilium v1.21." With it, the agents run a TLS handshake for two workloads with identities from SPIRE, outside the workloads' own connections, so it authenticates them and encrypts none of their traffic.
 
 In the ztunnel mode, the proxy gets a certificate for each workload, under a SPIFFE ID ([Inside SPIFFE and SPIRE](/blog/inside-spiffe-and-spire/)) of this form:
 
@@ -249,7 +249,7 @@ After the install, the work is the firewall between nodes and, with IPsec, the r
 
 **How it is installed.** With the commands under "Turning it on". On a live cluster, strict ingress is a second step: add it once `Peers` is nodes minus one on every agent. Added earlier, it drops the plain-text pod traffic of nodes that still wait for their restart (read from the source, not reproduced).
 
-**Choosing a mode.** WireGuard has no key to manage, and only it has node-to-node encryption and strict ingress. IPsec leaves the algorithm and the rotation to the administrator. ztunnel is beta.
+**Choosing a mode.** WireGuard has no key to manage, and only it has node-to-node encryption and strict ingress. IPsec leaves the algorithm and the rotation to the administrator. The ztunnel mode is beta.
 
 **What the network has to allow.** UDP port `51871` between all nodes for WireGuard, and ESP for IPsec: "AWS Security Groups doesn't allow ESP traffic by default". With the L7 proxy on, IPsec also requires `--dnsproxy-enable-transparent-mode=true`.
 
@@ -263,7 +263,7 @@ After the install, the work is the firewall between nodes and, with IPsec, the r
 - **WireGuard** has to run on every cluster of a Cluster Mesh. Even with node-to-node encryption, north-south load balancer traffic that one node forwards to another stays unencrypted in two cases:
   - under XDP acceleration;
   - under Direct Server Return outside Geneve dispatch mode.
-- **ztunnel** breaks L4 network policy except for port 15008, and is not compatible with Cluster Mesh.
+- **The ztunnel mode** breaks L4 network policy except for port 15008, and is not compatible with Cluster Mesh.
 
 ## When it does not work
 

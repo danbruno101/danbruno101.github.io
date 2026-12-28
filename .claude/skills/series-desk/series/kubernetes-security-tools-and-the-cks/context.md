@@ -1,23 +1,41 @@
 # Run context: Kubernetes security tools and the CKS
 
-Saved from the pilot run of 2026-12-28 on three of the seventeen posts. Copy to `<work>/context.md`,
-then update the post table, the pinned releases, "This run" and the source list for the new run.
+Run of 2026-12-28 on the fourteen deep dives that complete the series. Every agent reads this.
 
 ## Posts
 
-In reading order. `n` is the order number the workflows use. This run is a pilot on three of the
-seventeen posts the series will have. The other fourteen are not written yet.
+`n` is the post's number in the series. This run writes and revises the fourteen posts below.
+The word limit is a ceiling by `wc -w`, not a target.
 
 | n | slug | level | word limit | note |
 |---|------|-------|------------|------|
-| 0 | `kubernetes-security-tools-and-the-cks` | overview, 200-300 | 3,570 | Depth here means a clearer map and correct pointers, not more mechanism. Names all sixteen tools. Links only to the deep dives that exist (3 and 15). |
-| 3 | `inside-seccomp-on-kubernetes` | 400 | 3,950 | |
-| 15 | `inside-falco` | 400 | 4,380 | |
+| 1 | `inside-kube-bench` | 400 | 3,500 | |
+| 2 | `inside-apparmor-on-kubernetes` | 400 | 3,950 | |
+| 4 | `inside-gvisor` | 400 | 4,150 | |
+| 5 | `inside-kata-containers` | 400 | 3,950 | |
+| 6 | `inside-cilium-transparent-encryption` | 400 | 4,350 | |
+| 7 | `inside-istio-mutual-tls` | 400 | 4,450 | |
+| 8 | `inside-opa-gatekeeper` | 400 | 4,450 | |
+| 9 | `inside-hadolint` | 400 | 2,950 | |
+| 10 | `inside-kubesec` | 400 | 2,950 | |
+| 11 | `inside-kubelinter` | 400 | 3,150 | |
+| 12 | `inside-trivy` | 400 | 4,150 | |
+| 13 | `inside-bom` | 400 | 3,200 | |
+| 14 | `inside-cosign` | 400 | 4,150 | |
+| 16 | `inside-spiffe-and-spire` | 400 | 4,600 | |
+
+Three posts of the series are already published and are NOT part of this run. No agent edits
+them. Read them as fixed references: a post of this run agrees with them, and where one of them
+is wrong, report it to the desk instead of contradicting it silently.
+
+- 0 `kubernetes-security-tools-and-the-cks` (the overview)
+- 3 `inside-seccomp-on-kubernetes`
+- 15 `inside-falco`
 
 Posts are `src/content/blog/<slug>.md`. Images are in `src/content/blog/images/`.
 
-The limits are the lengths after the pilot. The full plan, with the fourteen posts still to come
-and a starting limit for each, is in `plan.md` next to this file.
+The full plan for the seventeen posts is in `plan.md` next to this file, and the decisions the
+pilot run settled are in `orders/series.md`.
 
 ## Readers
 
@@ -43,6 +61,12 @@ A source is one of:
 - for anything about the exam: the CNCF curriculum PDF and the Linux Foundation candidate
   documentation, both on disk in `sources/cks-curriculum/`.
 
+Two more sources the desk accepted for this run, each for one purpose only: cisecurity.org for
+what the CIS Kubernetes Benchmark is and who publishes it (post 1), and www.wireguard.com for the
+WireGuard protocol itself (post 6). A specification the tool implements (SPDX, CycloneDX, in-toto,
+the SPIFFE standards, the OCI specifications, the Dockerfile reference) counts as the project's
+own documentation for the posts that name it.
+
 Memory, blog posts, forum answers and training-vendor pages are not sources. Most of the releases
 below are newer than anything an agent remembers, so a remembered flag, default or file path is
 a guess until it is read at the tag.
@@ -55,22 +79,35 @@ says what it teaches.
 The exam itself is under a confidentiality agreement. A post describes the curriculum, the
 allowed documentation and the public candidate instructions. It never describes an exam task.
 
-Was anything run for the pilot posts: nothing was run on a Kubernetes cluster, and every post says so.
-The container has a Docker client and no daemon. What was run in the session's Linux container
-while drafting, with the command and raw output saved under `runs/<slug>/`:
+Was anything run: nothing was run on a Kubernetes cluster for any post of this series, and
+every post says so. The container has a Docker client and no daemon. Static command-line tools
+were run in the session's Linux container while drafting, with the command and raw output saved
+under `runs/<slug>/`. A block of output in a post is either pasted from a file in `runs/<slug>/`
+or quoted from the project's documentation or source with a link. An auditor checks a pasted
+block against its file. Each writer's hand-back, with what was run, what could not be confirmed
+and where the pinned release differs from what is commonly written, is `handback/<slug>.md`. Read
+the one for your post.
 
-- Overview: `sha256sum` and `pdftotext` on the curriculum PDFs, and line diffs between versions.
-- seccomp: three Python scripts that parse source text (the syscall count behind the chart, a JSON
-  schema check of the example profile, the keys of `moby/profiles`' default profile). No kernel
-  loaded a filter.
-- Falco: the `falco` `0.45.2` release binary from `download.falco.org` (GPG signature verified),
-  with `--version`, `-V` (rules validation), `--dry-run`, `--list`, `-l`, and a replay of a
-  capture file from the libs test suite. No driver was opened and nothing was loaded into a kernel.
+Release binaries already in `bin/` (downloaded 2026-12-28 from each project's GitHub release
+assets; "verified" means the project's published checksum file matched):
 
-A block of output in a post is either pasted from a file in `runs/<slug>/` or quoted from the
-project's documentation or source with a link. An auditor checks a pasted block against its file.
-The writers' hand-backs, with what each could not confirm and where the pinned release differs
-from what is commonly written, are in `handback/<slug>.md`. Read the one for your post.
+- `bin/kube-bench/x/kube-bench` `0.17.0` (verified), with its `cfg/` directory next to it
+- `bin/gator/gator` `v3.24.0` (no checksum file found under the names tried; sha256 `64d74006...`)
+- `bin/opa/opa` `1.23.3` (verified)
+- `bin/hadolint/hadolint` `2.18.0` (verified by its writer against the release's `checksums.sha256`)
+- `bin/kubesec/kubesec` `2.15.0` (verified by its writer against the release's `kubesec_checksums.txt`)
+- `bin/kube-linter/kube-linter` `0.8.3` (no checksum file found; sha256 `1a6d8419...` for the tarball)
+- `bin/trivy/x/trivy` `0.77.0` (verified)
+- `bin/bom/bom` `v0.8.0` (verified)
+- `bin/cosign/cosign` `v3.1.7` (verified)
+- `bin/istioctl/istioctl` `1.32.2` (verified)
+- `bin/spire/x/spire-1.17.0/bin/` `spire-server`, `spire-agent` `1.17.0` (verified)
+- `bin/falco/` Falco `0.45.2` (GPG signature verified)
+
+The downloads are in each tool's `dl/`. Do not `go install` a tool that is in this list. The
+container has four CPUs and fourteen writers share it: do not compile large Go projects. A tool
+that needs a vulnerability database or a registry may find the host blocked by the session
+proxy; if so, say what was blocked in the hand-back and show no output for it.
 
 Already on disk (read, never execute):
 
@@ -78,8 +115,20 @@ Already on disk (read, never execute):
   comparison, the repo README as `cncf-curriculum-README.md`, and the Linux Foundation pages "Resources Allowed", "Important
   Instructions: CKS" and the CKA/CKAD/CKS FAQ, all fetched 2026-12-28)
 - `sources/cks-curriculum-old-versions/` (every CKS curriculum PDF the CNCF repo keeps, v1.19 to v1.34)
-- `sources/<tool>-<tag>/` (source trees and documentation the writers downloaded; each hand-back
-  lists its own). `falco-libs-11.0.1/` is tag `0.26.1`, the same commit as `11.0.1+driver`.
+- Source trees at the pinned tags, one directory each: `kubernetes-v1.37.4/`,
+  `kubernetes-website-release-1.37/` (pages fetched one at a time, not the whole site),
+  `containerd-v2.4.4/`, `runc-v1.6.1/`, `runtime-spec-v1.3.0/`, `security-profiles-operator-v1.1.3/`,
+  `kube-bench-v0.17.0/`, `apparmor-v5.0.2/`, `gvisor-release-20261228.0/`, `kata-containers-4.5.0/`,
+  `cilium-v1.20.6/` (its documentation is in `Documentation/`), `istio-1.32.2/`, `istio-api-1.32.2/`,
+  `istio-ztunnel-1.32.2/`, `istio-io-release-1.32/` (some pages), `gatekeeper-v3.24.0/` (its
+  documentation is in `website/`), `opa-v1.23.3/`, `hadolint-v2.18.0/`, `kubesec-v2.15.0/`,
+  `kube-linter-v0.8.3/`, `trivy-v0.77.0/` (documentation in `docs/`), `trivy-operator-v0.37.0/`,
+  `bom-v0.8.0/`, `cosign-v3.1.7/`, `policy-controller-v0.15.1/`, `spire-v1.17.0/`,
+  `spiffe-csi-v0.4.0/`, `spire-controller-manager-v0.8.1/`, and the Falco trees of the pilot.
+  The directories without a tag in their name (`cilium/`, `spiffe/`, ...) hold single README or
+  documentation pages the overview's writer fetched.
+- Fetch what is missing (a project's documentation site, a standard, a second repository) into a
+  new directory of its own. Do not download again what is listed here.
 
 Pinned releases, resolved on 2026-12-28 from the Go module proxy and `git ls-remote --tags`:
 
@@ -112,16 +161,20 @@ download in its own directory under `sources/`.
 
 ## This run
 
-- Mode: <audit | full | refresh | idea>
-- Base git ref (the "before"): `<ref>`
-- Date to stamp in version paragraphs: <YYYY-MM-DD>. Do NOT add `updatedDate` to a post that has
-  never been published. This overrides the brief.
+- **Every post keeps at least one chart, its diagrams and its code snippets.** Daniel asked for all
+  three. A chart may be replaced by a better one built from real counts. It is never deleted to
+  save words: cut prose instead, or shorten its alt text.
+
+- Mode: full, on fourteen new posts. The three published posts are edited only by the desk.
+- Date to stamp in version paragraphs: 2026-12-28. Do NOT add `updatedDate` to any post: none of
+  the fourteen has been published. This overrides the briefs.
 - Text the owner worded, not to be rewritten: none
 - Lint errors to leave alone: none
-- For idea or refresh mode, the brief from the owner: <the idea, or the release to refresh against>
+- A continuity reader or editor reads all seventeen posts and reports or changes only the
+  fourteen of this run. What it finds wrong in posts 0, 3 or 15 it reports to the desk.
 
-## What the pilot cost
+## What the runs cost
 
-Three posts, 25 agents, 4.6 million subagent tokens, about four hours of wall time with the phases
-run one after another: drafting 0.72M (three writers), audit 0.81M, revise 1.39M, evaluate 0.66M,
-polish 0.60M, re-check 0.41M. That is about 1.5M tokens per post.
+Pilot, three posts: 4.6 million subagent tokens. Full run, fourteen posts: drafting 3.19M, audit
+4.21M, revise 9.02M (interrupted once by a usage limit), evaluate 2.87M, polish 2.75M, re-check
+1.74M: 23.8M in all, 1.7M per post.

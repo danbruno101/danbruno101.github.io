@@ -34,7 +34,7 @@ Everything below was read from KubeLinter `v0.8.3` and run with its release bina
 
 ## Where the CKS puts it
 
-The curriculum v1.37 lists static analysis under Supply Chain Security, 20% of the exam ([the overview](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) has the rest). The line reads "Perform static analysis of user workloads and container images (e.g. Kubesec, KubeLinter)". The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no entry for KubeLinter's documentation, and the [candidate instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) name no KubeLinter release. The binary documents itself:
+The curriculum v1.37 lists static analysis under Supply Chain Security, 20% of the exam ([the overview](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) has the rest). The line reads "Perform static analysis of user workloads and container images (e.g. Kubesec, KubeLinter)". The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no entry for KubeLinter's documentation, and the tools that the [candidate instructions](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) list as pre-installed do not include it. The binary documents itself:
 
 ```bash
 # One check, with its remediation and parameters
