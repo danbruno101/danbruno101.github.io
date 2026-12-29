@@ -2,6 +2,7 @@
 title: "Inside Kubesec"
 description: "How Kubesec turns one Kubernetes manifest into a score: the 30 rules and what their predicates match, the JSON report, what decides the exit code, a CI gate, and the documents a scan can miss."
 pubDate: 2026-12-07
+updatedDate: 2026-12-28
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 10
 ---

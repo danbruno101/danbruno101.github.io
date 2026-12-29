@@ -2,6 +2,7 @@
 title: "Inside kube-bench"
 description: "How kube-bench turns the CIS Kubernetes Benchmark into checks on a node: how a benchmark is picked, how one check becomes PASS, FAIL, WARN or INFO, what cis-2.0 holds, the exit code, managed clusters, running it as a Job, and what to check when the report is wrong."
 pubDate: 2026-11-05
+updatedDate: 2026-12-28
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 1
 ---

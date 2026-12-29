@@ -2,6 +2,7 @@
 title: "Inside bom"
 description: "How bom turns a directory, an image or a file into a software bill of materials: SPDX and CycloneDX, the sources and flags of bom generate, the SPDX document it writes, outline, query and validate, the SBOM of the Kubernetes release, and what to check when a document comes back thin."
 pubDate: 2026-12-17
+updatedDate: 2026-12-28
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 13
 ---

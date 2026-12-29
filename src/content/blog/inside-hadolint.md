@@ -2,6 +2,7 @@
 title: "Inside Hadolint"
 description: "How Hadolint checks a Dockerfile before it is built: the parser, the 74 DL rules and the hand-off to ShellCheck, a run on a bad and a fixed Dockerfile, the security rules, configuration and ignore comments, the failure threshold and the exit code, and what a linter that never reads the image cannot tell."
 pubDate: 2026-12-03
+updatedDate: 2026-12-28
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 9
 ---

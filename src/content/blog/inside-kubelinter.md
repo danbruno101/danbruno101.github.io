@@ -2,6 +2,7 @@
 title: "Inside KubeLinter"
 description: "How KubeLinter turns YAML files, Helm charts and Kustomize directories into findings: loading, the 63 built-in checks and the 31 on by default, one run read line by line, configuration, custom checks, ignore annotations, output formats, and the three ways a run exits 0."
 pubDate: 2026-12-10
+updatedDate: 2026-12-28
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 11
 ---

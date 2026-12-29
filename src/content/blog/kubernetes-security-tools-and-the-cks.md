@@ -2,6 +2,7 @@
 title: "Sixteen security tools around Kubernetes, and where the CKS exam puts them"
 description: "A map of sixteen security tools that sit around Kubernetes: what each one does, where it acts between a Dockerfile and a running pod, and its status against the Certified Kubernetes Security Specialist (CKS) curriculum v1.37, the list of documentation allowed in the exam and what changed since v1.29."
 pubDate: 2026-11-02
+updatedDate: 2026-12-28
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 0
 ---
