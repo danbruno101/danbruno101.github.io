@@ -2,22 +2,24 @@
 title: "Inside Falco"
 description: "How Falco turns syscalls on a node into alerts: the driver in the kernel, the container plugin, the rule language and the 25 default rules, falco.yaml and its outputs, Kubernetes audit events, Falcosidekick, the Helm chart, and what to check when an alert does not arrive."
 pubDate: 2026-12-24
-updatedDate: 2026-12-28
+updatedDate: 2026-12-29
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 15
 ---
 
-A user runs `kubectl exec -it` on a pod and starts `sh`. `kube-apiserver` records the request only if an audit policy is set: without `--audit-policy-file`, "no events are logged" ([auditing](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/audit/)). What the shell does next is a series of syscalls on the node, and the API server sees none of them.
+Someone has a shell in a production container. The image was scanned and signed, admission let the pod in, and `kubectl get pods` says `Running`. Every one of those answers is still correct, and none of them says that anyone is in there.
 
-On a node that runs Falco, the `execve` that starts the shell produces an alert. The default rule `Terminal shell in container` matches it, and Falco writes a line that carries the rule's own text:
+The audit log may not say so either. It records a `kubectl exec` only if an [audit policy](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/audit/) covers it, and an attacker who came in through a bug in the application never made that request. What the shell does next is a series of syscalls on the node. The API server sees none of them.
+
+Falco does. It runs on every node, reads syscall events from the kernel and evaluates each one against a set of rules. If the shell came from `kubectl exec -it`, the default rule `Terminal shell in container` matches the `execve` that starts it. The alert begins:
 
 ```text
 A shell was spawned in a container with an attached terminal
 ```
 
-Falco runs on every node, reads syscall events from the kernel and evaluates each one against a set of rules. A match becomes an alert, and Falco blocks nothing.
+A `cat /etc/shadow` that succeeds matches a second one, `Read sensitive file untrusted`. Falco stops neither command. What it leaves is an alert for each, outside the container.
 
-The Certified Kubernetes Security Specialist (CKS) curriculum does not name Falco. Falco's documentation is on the [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list), and [the overview](/blog/kubernetes-security-tools-and-the-cks/) places Falco among the sixteen tools of this series. Three of them work on syscalls: seccomp filters them ([Inside seccomp on Kubernetes](/blog/inside-seccomp-on-kubernetes/)), gVisor intercepts them ([Inside gVisor](/blog/inside-gvisor/)) and Falco observes them. This post follows one syscall from the kernel to an alert, for three readers:
+The Certified Kubernetes Security Specialist (CKS) curriculum does not name Falco, but Falco's documentation is on the [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list). Two other tools in [this series](/blog/kubernetes-security-tools-and-the-cks/) work on syscalls: [seccomp](/blog/inside-seccomp-on-kubernetes/) filters them and [gVisor](/blog/inside-gvisor/) intercepts them. This post follows one syscall from the kernel to an alert, for three readers:
 
 - **Platform teams** who run Falco on every node and have to choose a driver, tune the rules and know when events are dropped.
 - **CKS candidates** who need to read a rule, change it in the right file and find the alert.
