@@ -1,7 +1,7 @@
 ---
 title: "Inside the cloud controller manager"
 description: "How a cloud controller manager is built on k8s.io/cloud-provider: what a cloud implements, what the binary does at start, how Nodes are initialized and removed, how the AWS, Azure, GCP and OCI providers differ, and what to check when a Node stays tainted or the CCM will not start."
-pubDate: 2026-12-24T10:00:00Z
+pubDate: 2026-10-08
 updatedDate: 2026-12-26
 series: "Upstream Kubernetes on a cloud"
 seriesOrder: 2

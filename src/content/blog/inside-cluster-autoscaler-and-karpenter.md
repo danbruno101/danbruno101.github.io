@@ -1,7 +1,7 @@
 ---
 title: "Inside Cluster Autoscaler and Karpenter"
 description: "How Cluster Autoscaler and Karpenter change the Node count of a cluster: the scale-up loop of each, the taints and conditions each writes when it removes a Node, the provider interface a cloud implements for each and what the core relies on in it, how both depend on spec.providerID, and what to check when pods stay Pending."
-pubDate: 2026-12-24T04:00:00Z
+pubDate: 2026-10-29
 updatedDate: 2026-12-26
 series: "Upstream Kubernetes on a cloud"
 seriesOrder: 8

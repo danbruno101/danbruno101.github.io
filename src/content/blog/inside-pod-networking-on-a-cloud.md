@@ -1,7 +1,7 @@
 ---
 title: "Inside pod networking on a cloud"
 description: "How pods get addresses a cloud's network can deliver: what CNI is and who calls it, how a Node becomes Ready, where pod CIDRs come from, the three models (cloud routes, an overlay, addresses from the cloud's network), and what to check when a Node stays NotReady or pods cannot reach another node."
-pubDate: 2026-12-24T08:00:00Z
+pubDate: 2026-10-15
 updatedDate: 2026-12-26
 series: "Upstream Kubernetes on a cloud"
 seriesOrder: 4

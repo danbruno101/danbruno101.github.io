@@ -1,7 +1,7 @@
 ---
 title: "Inside the API server network proxy"
 description: "How the API server network proxy (Konnectivity) carries kube-apiserver's connections to nodes on another network: the egress selector, the packet protocol, the address an agent is asked to dial, agent authentication, several servers behind a load balancer, and which hop to check when kubectl logs stops working."
-pubDate: 2026-12-24T07:00:00Z
+pubDate: 2026-10-19
 updatedDate: 2026-12-26
 series: "Upstream Kubernetes on a cloud"
 seriesOrder: 5

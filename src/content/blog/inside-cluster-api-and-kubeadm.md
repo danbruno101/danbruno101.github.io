@@ -1,7 +1,7 @@
 ---
 title: "Inside Cluster API and kubeadm"
 description: "How kubeadm turns a VM into a Node and how Cluster API creates the VMs: the init and join phases, bootstrap tokens, the kubelet flags that face the cloud, Cluster API's objects and provider contracts, how a Machine is matched to its Node, and what to check when a Machine never reaches Running."
-pubDate: 2026-12-24T11:00:00Z
+pubDate: 2026-10-05
 updatedDate: 2026-12-26
 series: "Upstream Kubernetes on a cloud"
 seriesOrder: 1

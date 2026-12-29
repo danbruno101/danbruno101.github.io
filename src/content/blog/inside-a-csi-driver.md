@@ -1,7 +1,7 @@
 ---
 title: "Inside a CSI driver"
 description: "How a CSI driver gives upstream Kubernetes cloud disks: the three gRPC services, the sidecars that call them, the API objects a driver registers, one volume from claim to mount, zone topology, resize, snapshots, credentials, and what to check when a claim stays Pending or a volume will not attach."
-pubDate: 2026-12-24T06:00:00Z
+pubDate: 2026-10-22
 updatedDate: 2026-12-26
 series: "Upstream Kubernetes on a cloud"
 seriesOrder: 6
