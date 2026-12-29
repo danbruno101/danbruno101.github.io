@@ -100,7 +100,8 @@ The owner explains it. Every other post keeps one clause and, where the owner ex
 1. Frontmatter: `title`, `description` (one sentence listing what the post covers), `pubDate`,
    `series`, `seriesOrder`. No `updatedDate`, no `heroImage`.
 2. Intro, no heading. The concrete failure or the concrete event first: what a person sees on a
-   node or in `kubectl` when this tool acts or is missing. Then the tool in two sentences. Then
+   node or in `kubectl` when this tool acts or is missing, and why that matters to them: an event
+   without a consequence is a cold start. Then the tool in two sentences. Then
    its status against the curriculum, with the link to the overview. Then "for three readers:" and
    the three bold-led bullets. Then one line: "Everything below was read from ..." with the tags.
 3. `## Where the CKS puts it`: the domain and its weight, the curriculum line quoted exactly, what

@@ -16,13 +16,14 @@ reports. The reading and writing is done by agents that five saved workflows sta
 
 | Phase | Workflow | Agents for N posts | Edits posts | What comes back |
 |---|---|---|---|---|
-| 1. Audit | `series-desk-audit` | N + 1 | no | errors, depth gaps and prose problems per post, each with evidence; contradictions between posts |
+| 1. Audit | `series-desk-audit` | N + 2 | no | errors, depth gaps and prose problems per post, each with evidence; how much each opening pulls; contradictions between posts |
 | 2. Revise | `series-desk-revise` | 2N + 1 | yes | each post revised by a writer, then checked claim by claim by a reviewer; one continuity pass |
 | 3. Evaluate | `series-desk-evaluate` | N + 1 | no | blind A/B scores, sampled claims verified in source, what each version lost |
 | 4. Polish | `series-desk-polish` | N | yes | imprecise claims fixed, named losses restored, dense passages split, inside a hard word limit |
-| 5. Re-check | `series-desk-recheck` | N + 1 | no | blind check that the polish reads better and lost nothing; contradictions left in the set |
+| 5. Re-check | `series-desk-recheck` | N + 2 | no | blind check that the polish reads better and lost nothing; how much each final opening pulls; contradictions left in the set |
 
-A set of one post drops the "+ 1" agent in each phase.
+A set of one post drops the agent that compares posts in each phase. The reader of the openings
+stays.
 
 ## Cost, and what counts as permission
 
@@ -92,6 +93,7 @@ on the session's model. The same object can go to all five workflows. An unknown
 run before any agent starts.
 
 - `audit`: the auditors of phase 1.
+- `openings`: the reader of the openings in phases 1 and 5.
 - `write`, `review`: the writers and the claim-by-claim reviewers of phase 2.
 - `continuity`: the continuity agent of phases 1 and 2.
 - `judge`: the judges of phase 3.
@@ -118,6 +120,8 @@ python3 .claude/skills/series-desk/scripts/desk.py split-audit --output <output-
 
 That writes one work order per post to `<work>/orders/<slug>.json` and the continuity findings to
 `<work>/orders/_continuity.json`.
+
+An order also carries `opening`: what a reader who saw only the first screen of the post said.
 
 The desk reads all of it and writes `<work>/orders/series.md` from `templates/series.md`: which
 post owns each topic the posts share, how each contradiction is resolved, the terms, and the
@@ -212,6 +216,14 @@ python3 .claude/skills/series-desk/scripts/desk.py prepare-eval \
   --repo "$PWD" --work <work> --before <revise-ref> --out eval2 --text-only <slug>...
 ```
 
+Then print the openings and read them yourself, one after the other, as somebody who was sent a
+link. The accuracy checks do not cover this, and Daniel had to point out a cold opening after the
+2026-12-28 run. Fix an opening scored under 7 by hand, with the source open.
+
+```bash
+python3 .claude/skills/series-desk/scripts/desk.py openings --repo "$PWD" <slug>...
+```
+
 Run `series-desk-recheck` and decode it with `score-eval --key <work>/eval-key/eval2.json`. Here
 "before" means the revision and "after" the polished text. Fix the contradictions and broken
 promises the series reader reports by hand, with the source open. Report the soft findings that
@@ -238,7 +250,7 @@ to open the evidence.
 
 ## Files in this skill
 
-- `briefs/audit.md`, `briefs/revise.md`, `briefs/evaluate.md`, `briefs/polish.md`: the standing
+- `briefs/audit.md`, `briefs/revise.md`, `briefs/evaluate.md`, `briefs/polish.md`, `briefs/openings.md`: the standing
   rules each agent reads first. They hold no series-specific text.
 - `templates/context.md`, `templates/series.md`: the two files the desk fills in per run.
 - `series/<series-slug>/`: saved context and decisions for a series the desk has already run on.
@@ -261,3 +273,8 @@ version has since run from start to finish twice, on 2026-12-28: on three posts 
 `models` was added after those runs. It has been checked with `dryRun: true` and with a stand-in
 for `agent()`, not with real agents. Whether a set keeps its quality with one model writing and
 another reviewing has not been measured: try it on two posts first.
+
+The openings reader was added on 2026-12-29. Its brief was tried with two single agents outside the
+workflows: on the seventeen CKS posts it ranked the opening Daniel had called cold last, at 3 out
+of 10, and it gave the rewritten one a 9. Inside the workflows it has only run with a stand-in for
+`agent()`.

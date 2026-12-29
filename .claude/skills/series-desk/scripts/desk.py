@@ -2,6 +2,7 @@
 """Helpers for the series desk. Each subcommand does one mechanical step between two workflows.
 
   split-audit    workflow output -> one work order per post in <work>/orders/
+  openings       print each post's title, description and text before the first heading
   snapshot       copy the base version of each post to <work>/before/
   prepare-eval   build blind A/B copies of two versions of each post in <work>/<out>/
   score-eval     decode an evaluation result with its key and print the scores
@@ -53,22 +54,36 @@ def cmd_split_audit(a):
     out = os.path.join(a.work, 'orders')
     os.makedirs(out, exist_ok=True)
     json.dump(d, open(os.path.join(out, '_all.json'), 'w'), indent=1)
+    openings = {o['slug']: o for o in (d.get('openings') or {}).get('posts', [])}
     totals = {'high': 0, 'medium': 0, 'low': 0}
     for audit in d['audits']:
         if not audit:
             continue
+        opening = openings.get(audit['slug'])
+        if opening:
+            audit = {**audit, 'opening': opening}
         json.dump(audit, open(os.path.join(out, audit['slug'] + '.json'), 'w'), indent=1)
         sev = [e.get('severity', 'low') for e in audit.get('errors', [])]
         for s in sev:
             totals[s] = totals.get(s, 0) + 1
         print(f"{audit['slug']}: {len(sev)} errors ({sev.count('high')} high), "
-              f"{len(audit.get('depth', []))} depth, {len(audit.get('writing', []))} writing")
+              f"{len(audit.get('depth', []))} depth, {len(audit.get('writing', []))} writing, "
+              f"opening {opening['pull'] if opening else 'not read'}")
     if d.get('continuity'):
         json.dump(d['continuity'], open(os.path.join(out, '_continuity.json'), 'w'), indent=1)
         c = d['continuity']
         print('continuity:', ', '.join(f"{len(v)} {k}" for k, v in c.items() if isinstance(v, list)))
     print('errors by severity:', totals)
     print('work orders in', out)
+
+
+def cmd_openings(a):
+    """Print the title, description and opening (all text before the first heading) of each post."""
+    for n, slug in numbered(a.slugs):
+        with open(os.path.join(a.repo, a.posts_dir, slug + '.md')) as f:
+            _, front, body = f.read().split('---\n', 2)
+        keep = [l for l in front.splitlines() if l.startswith(('title:', 'description:'))]
+        print(f'===== {n}. {slug}', *keep, '', re.split(r'^## ', body, maxsplit=1, flags=re.M)[0].strip(), '', sep='\n')
 
 
 def cmd_snapshot(a):
@@ -224,6 +239,12 @@ def main():
     s.add_argument('--output', required=True, help='audit workflow output file')
     s.add_argument('--work', required=True)
     s.set_defaults(fn=cmd_split_audit)
+
+    s = sub.add_parser('openings')
+    s.add_argument('--repo', required=True)
+    s.add_argument('--posts-dir', default='src/content/blog')
+    s.add_argument('slugs', nargs='+', metavar='slug', help='slug, or n:slug to set the order number')
+    s.set_defaults(fn=cmd_openings)
 
     s = sub.add_parser('snapshot')
     s.add_argument('--repo', required=True)

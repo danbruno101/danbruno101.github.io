@@ -27,6 +27,9 @@ Read first, in this order:
   checked against the corrected facts of the revision before it goes in: the published version
   had errors, and the audit fixed them.
 
+- Leaves the opening with at least the pull it had. Do not flatten the first two sentences to save
+  words.
+
 ## Limits
 
 - Length: the limit in your order is hard, by `wc -w` on the file. Every restore is paid for with

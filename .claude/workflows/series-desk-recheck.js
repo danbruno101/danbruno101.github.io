@@ -1,13 +1,13 @@
 export const meta = {
   name: 'series-desk-recheck',
-  description: 'Series desk, phase 5: short blind re-check after the polish pass. Per post, is the polished text clearer than the revision it replaced and did it lose anything; plus one read of the final set for contradictions. Read-only.',
+  description: 'Series desk, phase 5: short blind re-check after the polish pass. Per post, is the polished text clearer than the revision it replaced and did it lose anything; one read of the final openings, and one read of the final set for contradictions. Read-only.',
   whenToUse: 'Started by the series-desk skill after `desk.py prepare-eval --text-only` has built the second set of blind copies. Needs args: repo, work, posts.',
   phases: [
-    { title: 'Re-check', detail: 'one text-only A/B reader per post and one reader for the whole set' },
+    { title: 'Re-check', detail: 'one text-only A/B reader per post, one reader of the openings and one reader for the whole set' },
   ],
 }
 
-// args: { repo, work, posts: [{ n, slug, note? }], postsDir?, evalDir?, context?, models?, dryRun? }
+// args: { repo, work, posts: [{ n, slug, note? }], postsDir?, skill?, evalDir?, context?, models?, dryRun? }
 const A = args || {}
 const need = (k) => {
   if (A[k] === undefined || A[k] === null) throw new Error(`series-desk-recheck: args.${k} is required`)
@@ -19,9 +19,11 @@ const POSTS = need('posts')
 const DIR = A.postsDir || 'src/content/blog'
 const CONTEXT = A.context || `${WORK}/context.md`
 const EVAL = A.evalDir || `${WORK}/eval2`
+const SKILL = A.skill || `${REPO}/.claude/skills/series-desk`
+const OPENINGS_BRIEF = `${SKILL}/briefs/openings.md`
 // args.models picks a model per step, keyed by the word before the colon in an agent's label.
 // A step that is not named runs on the session's model.
-const STEPS = ['audit', 'continuity', 'write', 'review', 'judge', 'polish', 'recheck']
+const STEPS = ['audit', 'continuity', 'openings', 'write', 'review', 'judge', 'polish', 'recheck']
 const MODELS = A.models || {}
 for (const k of Object.keys(MODELS)) {
   if (!STEPS.includes(k)) throw new Error(`series-desk-recheck: args.models.${k} is not a step (${STEPS.join(', ')})`)
@@ -72,6 +74,35 @@ Do not read anything else under ${REPO} or ${WORK}, do not run git, do not edit 
 sub-agents. You do not check facts against source: other reviewers did. Judge the text as a reader.
 Length is not a merit. Use the whole 1 to 10 scale and be hard on both.`
 
+const OPENINGS = {
+  type: 'object',
+  properties: {
+    posts: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          slug: { type: 'string' },
+          pull: { type: 'integer', description: '1 to 10: how much the opening alone makes a reader go on.' },
+          stops_at: { type: 'string', description: 'The exact sentence where a busy reader would stop, or "reads on".' },
+          why: { type: 'string', description: 'One or two sentences.' },
+          hook: { type: 'string', description: 'Under 7 only: the situation, surprise or consequence that should come first, and any fact the writer has to confirm.' },
+        },
+        required: ['slug', 'pull', 'stops_at', 'why'],
+      },
+    },
+    repeated_patterns: { type: 'array', items: { type: 'string' }, description: 'The same way of opening used by several posts. Name them.' },
+  },
+  required: ['posts', 'repeated_patterns'],
+}
+
+const openingsPrompt = `Read ${OPENINGS_BRIEF} first and follow it. Then run this one command and read what it prints:
+
+python3 ${SKILL}/scripts/desk.py openings --repo ${REPO} --posts-dir ${DIR} ${POSTS.map((p) => `${p.n}:${p.slug}`).join(' ')}
+
+It prints the title, the description and the opening of ${POSTS.length} post(s). Judge those and nothing else.
+Return the structured result, one entry per post.`
+
 phase('Re-check')
 const jobs = POSTS.map((p) => () => run(`Two versions of the same blog post are at ${EVAL}/${p.n}-${p.slug}/A.md and
 ${EVAL}/${p.n}-${p.slug}/B.md. One is an edit of the other; you are not told which. ${p.note || ''}
@@ -92,6 +123,7 @@ Read both in full, then:
 
 Return the structured result with slug "${p.slug}".`, { label: `recheck:${p.n}-${p.slug}`, phase: 'Re-check', schema: SCHEMA }))
 
+jobs.push(() => run(openingsPrompt, { label: 'openings', phase: 'Re-check', schema: OPENINGS }))
 if (POSTS.length > 1) {
   jobs.push(() => run(`The ${POSTS.length} posts of one set are in ${REPO}/${DIR}/ as:
 ${POSTS.map((p) => `${p.n}. ${p.slug}.md`).join('\n')}
@@ -115,5 +147,6 @@ Report:
 const out = await parallel(jobs)
 return {
   posts: out.slice(0, POSTS.length).map((r, i) => r || { slug: POSTS[i].slug, failed: true }),
-  series: POSTS.length > 1 ? (out[POSTS.length] || { failed: true }) : null,
+  openings: out[POSTS.length] || { failed: true },
+  series: POSTS.length > 1 ? (out[POSTS.length + 1] || { failed: true }) : null,
 }

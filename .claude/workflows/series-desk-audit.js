@@ -1,9 +1,10 @@
 export const meta = {
   name: 'series-desk-audit',
-  description: 'Series desk, phase 1: audit a set of blog posts against their sources. One auditor per post, plus one continuity reader when there is more than one post. Read-only.',
+  description: 'Series desk, phase 1: audit a set of blog posts against their sources. One auditor per post, plus one reader of the openings, plus one continuity reader when there is more than one post. Read-only.',
   whenToUse: 'Started by the series-desk skill. Needs args: repo, work, posts.',
   phases: [
     { title: 'Audit', detail: 'one auditor per post: facts, depth, readers, prose' },
+    { title: 'Openings', detail: 'one reader sees only the first screen of every post' },
     { title: 'Continuity', detail: 'one reader checks the posts against each other' },
   ],
 }
@@ -21,9 +22,10 @@ const DIR = A.postsDir || 'src/content/blog'
 const SKILL = A.skill || `${REPO}/.claude/skills/series-desk`
 const CONTEXT = A.context || `${WORK}/context.md`
 const BRIEF = `${SKILL}/briefs/audit.md`
+const OPENINGS_BRIEF = `${SKILL}/briefs/openings.md`
 // args.models picks a model per step, keyed by the word before the colon in an agent's label.
 // A step that is not named runs on the session's model.
-const STEPS = ['audit', 'continuity', 'write', 'review', 'judge', 'polish', 'recheck']
+const STEPS = ['audit', 'continuity', 'openings', 'write', 'review', 'judge', 'polish', 'recheck']
 const MODELS = A.models || {}
 for (const k of Object.keys(MODELS)) {
   if (!STEPS.includes(k)) throw new Error(`series-desk-audit: args.models.${k} is not a step (${STEPS.join(', ')})`)
@@ -180,14 +182,46 @@ Find:
 
 Be specific: slug, heading, exact quote. Do not edit anything. Return the structured result.`
 
+const OPENINGS = {
+  type: 'object',
+  properties: {
+    posts: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          slug: { type: 'string' },
+          pull: { type: 'integer', description: '1 to 10: how much the opening alone makes a reader go on.' },
+          stops_at: { type: 'string', description: 'The exact sentence where a busy reader would stop, or "reads on".' },
+          why: { type: 'string', description: 'One or two sentences.' },
+          hook: { type: 'string', description: 'Under 7 only: the situation, surprise or consequence that should come first, and any fact the writer has to confirm.' },
+        },
+        required: ['slug', 'pull', 'stops_at', 'why'],
+      },
+    },
+    repeated_patterns: { type: 'array', items: { type: 'string' }, description: 'The same way of opening used by several posts. Name them.' },
+  },
+  required: ['posts', 'repeated_patterns'],
+}
+
+const openingsPrompt = `Read ${OPENINGS_BRIEF} first and follow it. Then run this one command and read what it prints:
+
+python3 ${SKILL}/scripts/desk.py openings --repo ${REPO} --posts-dir ${DIR} ${POSTS.map((p) => `${p.n}:${p.slug}`).join(' ')}
+
+It prints the title, the description and the opening of ${POSTS.length} post(s). Judge those and nothing else.
+Return the structured result, one entry per post.`
+
 phase('Audit')
 const audits = pipeline(POSTS, (p) => run(auditPrompt(p), { label: `audit:${p.slug}`, phase: 'Audit', schema: FINDINGS }))
+
+phase('Openings')
+const openings = run(openingsPrompt, { label: 'openings', phase: 'Openings', schema: OPENINGS })
 
 phase('Continuity')
 const continuity = POSTS.length > 1
   ? run(continuityPrompt, { label: 'continuity', phase: 'Continuity', schema: CONTINUITY })
   : Promise.resolve(null)
 
-const [a, c] = await Promise.all([audits, continuity])
+const [a, o, c] = await Promise.all([audits, openings, continuity])
 log(`Audit done for ${a.filter(Boolean).length} of ${POSTS.length} posts`)
-return { audits: a, continuity: c }
+return { audits: a, openings: o, continuity: c }

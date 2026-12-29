@@ -53,6 +53,19 @@ grep -c "—" <file>                                   # must print 0
 grep -n -w -i "we\|our\|ours\|us\|let's" <file>      # nothing outside URLs and code
 ```
 
+## The opening
+
+The text before the first heading decides whether the rest is read. Being correct is not enough.
+
+- The first two sentences give the reader a stake: what goes wrong, what is exposed, what does not
+  add up. A command somebody runs is a stake only when the consequence follows at once.
+- Keep flags, defaults, documentation quotes and links out of the first two sentences unless one of
+  them is the surprise.
+- The tool comes in as the answer to that situation. Curriculum status, readers and versions follow.
+- No two posts of a series open the same way.
+- Every fact in the opening is still checked in source. No hype, no rhetorical question, no invented
+  incident presented as real.
+
 ## Shape (this site)
 
 - Frontmatter: do not change `title`, `pubDate`, `series`, `seriesOrder`. Set `updatedDate` to the
