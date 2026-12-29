@@ -1,7 +1,7 @@
 ---
 title: "Inside the service load balancer controller"
 description: "How the cloud controller manager's service-lb-controller turns a Service of type LoadBalancer into a cloud load balancer: the LoadBalancer interface, one sync step by step, the two work queues, which Nodes become backends, how the AWS, Azure, GCP and OCI providers differ, what a new provider has to get right, and what to check when EXTERNAL-IP stays pending."
-pubDate: 2026-12-24T09:00:00Z
+pubDate: 2026-10-12
 updatedDate: 2026-12-26
 series: "Upstream Kubernetes on a cloud"
 seriesOrder: 3

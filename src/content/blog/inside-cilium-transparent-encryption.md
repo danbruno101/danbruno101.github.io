@@ -1,7 +1,7 @@
 ---
 title: "Inside Cilium transparent encryption"
 description: "How Cilium encrypts pod traffic between nodes: the three modes behind one Helm value, what WireGuard and IPsec cover and what they leave in plain text, where the keys live and how an IPsec key rotates, the bytes each mode takes from the MTU, the commands that turn it on and show it working, and the kernel counters to read when packets drop."
-pubDate: 2026-12-28T14:00:00Z
+pubDate: 2026-11-23
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 6
 ---

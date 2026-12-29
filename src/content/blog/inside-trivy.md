@@ -1,7 +1,7 @@
 ---
 title: "Inside Trivy"
 description: "How Trivy turns a container image into a list of CVEs: where it finds the image, the package files it reads, the vulnerability database, how a package becomes a finding, the filters and the exit code, Trivy Operator in a cluster, and what to check when a scan says nothing."
-pubDate: 2026-12-28T08:00:00Z
+pubDate: 2026-12-14
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 12
 ---

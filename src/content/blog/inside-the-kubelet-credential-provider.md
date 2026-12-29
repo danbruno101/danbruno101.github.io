@@ -1,7 +1,7 @@
 ---
 title: "Inside the kubelet credential provider"
 description: "How the kubelet gets credentials for a cloud's private registry: the two flags, the config file, the exec protocol and its cache, the order credentials are tried in, what the AWS, Azure and GCP plugins do, service account tokens for image pulls, and what to check when pods sit in ImagePullBackOff."
-pubDate: 2026-12-24T05:00:00Z
+pubDate: 2026-10-26
 updatedDate: 2026-12-26
 series: "Upstream Kubernetes on a cloud"
 seriesOrder: 7

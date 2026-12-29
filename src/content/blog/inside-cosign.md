@@ -1,7 +1,7 @@
 ---
 title: "Inside cosign"
 description: "How cosign v3 signs an image digest and stores the result as an OCI referrer, key-pair and keyless signing, attestations, verifying Kubernetes release artifacts, and what the Sigstore policy-controller checks at admission."
-pubDate: 2026-12-28T06:00:00Z
+pubDate: 2026-12-21
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 14
 ---

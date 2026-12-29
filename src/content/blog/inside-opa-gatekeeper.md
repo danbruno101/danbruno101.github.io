@@ -1,7 +1,7 @@
 ---
 title: "Inside OPA Gatekeeper"
 description: "How OPA Gatekeeper decides on a write to the Kubernetes API: how the API server calls an admission webhook and what failurePolicy does, the three webhooks Gatekeeper registers, ConstraintTemplates and constraints, Rego, the CEL engine and the ValidatingAdmissionPolicy objects it generates, audit, mutation, gator, and what to check when a constraint does not fire."
-pubDate: 2026-12-28T12:00:00Z
+pubDate: 2026-11-30
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 8
 ---

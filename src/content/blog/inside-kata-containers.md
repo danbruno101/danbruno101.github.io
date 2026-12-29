@@ -1,7 +1,7 @@
 ---
 title: "Inside Kata Containers"
 description: "How Kata Containers 4.5.0 runs each pod in its own virtual machine: the shim, the hypervisors, the guest kernel and the agent, how the virtual machine is sized, the RuntimeClass objects and overhead the Helm chart creates, what a node needs, how it compares with gVisor, and what to check when a pod does not start."
-pubDate: 2026-12-28T15:00:00Z
+pubDate: 2026-11-19
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 5
 ---

@@ -1,7 +1,7 @@
 ---
 title: "Upstream Kubernetes doesn't know which cloud it runs on"
 description: "A map of every component a builder adds to connect upstream Kubernetes to a cloud: machines, the cloud controller manager, pod networking, the API server network proxy, CSI drivers, credential providers and autoscalers, with the SIG that owns each, what fills each one on four clouds and the order they come up in."
-pubDate: 2026-12-24T12:00:00Z
+pubDate: 2026-10-01
 updatedDate: 2026-12-26
 series: "Upstream Kubernetes on a cloud"
 seriesOrder: 0

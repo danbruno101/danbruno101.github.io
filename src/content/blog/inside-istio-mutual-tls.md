@@ -1,7 +1,7 @@
 ---
 title: "Inside Istio mutual TLS"
 description: "How Istio gives pod-to-pod traffic mutual TLS: the sidecar and ambient data planes, how a workload gets its certificate from istiod, what PeerAuthentication and auto mutual TLS decide, AuthorizationPolicy on the peer identity, how to check a connection, and what to look at when STRICT breaks a client."
-pubDate: 2026-12-28T13:00:00Z
+pubDate: 2026-11-26
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 7
 ---
