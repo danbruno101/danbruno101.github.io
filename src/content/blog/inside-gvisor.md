@@ -2,23 +2,25 @@
 title: "Inside gVisor"
 description: "How gVisor puts a kernel written in Go between a pod and the host: the Sentry and the Gofer, the 385 entries of the syscall table, the host syscalls the Sentry itself may make, what a pod's seccomp and AppArmor settings do under runsc, RuntimeClass and the containerd handler behind it, and what to check when a sandboxed pod does not start."
 pubDate: 2026-11-16
-updatedDate: 2026-12-28
+updatedDate: 2026-12-30
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 4
 ---
 
-A pod with `runtimeClassName: gvisor` lands on a node whose containerd has no handler named `runsc`, gVisor's runtime. Its containers stay in `ContainerCreating`, and the kubelet repeats one event with the reason `FailedCreatePodSandBox`. The message, put together here from the format strings in the kubelet, gRPC and containerd:
+A team installs gVisor to run code it does not trust. One manifest leaves out `runtimeClassName`. The pod starts, no event mentions it, and the host kernel runs every syscall that code makes, as if gVisor were not there.
+
+gVisor is "an application kernel" written in Go that runs in user space ([README](https://github.com/gvisor/gvisor/blob/release-20261228.0/README.md)). Its low-level runtime, `runsc`, starts one such kernel per pod, and that kernel answers the pod's syscalls in place of the host's. It does so only for a pod that asks. Any other pod gets the container runtime's default handler, `runc` in containerd's default configuration.
+
+The opposite mistake is hard to miss: a pod asks for the class `gvisor`, whose handler is `runsc`, on a node where containerd has no such handler. Its containers stay in `ContainerCreating`, and the kubelet repeats one event with the reason `FailedCreatePodSandBox`:
 
 ```text
 Failed to create pod sandbox: rpc error: code = Unknown desc = unable to get
 OCI runtime for sandbox "<id>": no runtime for "runsc" is configured
 ```
 
-A pod that sets no `runtimeClassName` raises no event at all. It gets the container runtime's default handler, `runc` in containerd's default configuration, and the host kernel runs every syscall the pod makes.
+That message is put together from the format strings in the kubelet, gRPC and containerd.
 
-gVisor is "an application kernel" written in Go that runs in user space ([README](https://github.com/gvisor/gvisor/blob/release-20261228.0/README.md)). Its low-level runtime, `runsc`, starts one such kernel per pod, and that kernel answers the pod's syscalls in place of the host's.
-
-gVisor is implied by the curriculum of the Certified Kubernetes Security Specialist (CKS) exam, under "sandboxed containers". [The overview](/blog/kubernetes-security-tools-and-the-cks/) places it among the sixteen tools of this series. Three of them work on syscalls: seccomp filters them ([Inside seccomp on Kubernetes](/blog/inside-seccomp-on-kubernetes/)), gVisor intercepts them and Falco observes them ([Inside Falco](/blog/inside-falco/)). This post follows a syscall that the host kernel never runs, and the path from a pod's `runtimeClassName` to the process that answers it, for three readers:
+gVisor is implied by the curriculum of the Certified Kubernetes Security Specialist (CKS) exam, under "sandboxed containers". [The overview](/blog/kubernetes-security-tools-and-the-cks/) maps the series. In it, [seccomp](/blog/inside-seccomp-on-kubernetes/) filters syscalls and [Falco](/blog/inside-falco/) observes them. This post follows a syscall that the host kernel never runs, and the path from a pod's `runtimeClassName` to the process that answers it, for three readers:
 
 - **Platform teams** who install `runsc` on a node pool, wire it into containerd and decide which workloads pay for a sandbox.
 - **CKS candidates** who have to create a `RuntimeClass` and make a pod use it, with `kubernetes.io` open.

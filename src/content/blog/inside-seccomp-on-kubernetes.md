@@ -2,23 +2,25 @@
 title: "Inside seccomp on Kubernetes"
 description: "How a pod's seccompProfile becomes a syscall filter in the kernel: what a filter sees and returns, the path through the kubelet, containerd and runc, what RuntimeDefault allows in containerd, a Localhost profile from file to pod, recording syscalls with the log action, the Pod Security Standards, the Security Profiles Operator, and what to check when a container does not start."
 pubDate: 2026-11-12
-updatedDate: 2026-12-28
+updatedDate: 2026-12-30
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 3
 ---
 
-A Deployment that names a `Localhost` seccomp profile starts on the nodes that have the profile file and stays in `CreateContainerError` on the nodes that do not. The pod's event has the reason `Failed`. Its message, put together here from the format strings in the kubelet and containerd, ends in the operating system's read error:
+On a cluster with default kubelet settings, a container runs with no syscall filter unless its manifest asks for one. The container runtime has a filter ready, and the status of a pod without it says nothing.
+
+That leaves open what the filter would have closed. In 2023 Google reported that 60% of a year's submissions to its Linux kernel exploit bounty went through one kernel component, `io_uring` ([kCTF VRP](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)). containerd's default filter refuses it.
+
+That filter is a seccomp profile. seccomp is a feature of the Linux kernel: a small program attached to a process decides, for each syscall, whether the kernel runs it. Kubernetes filters nothing itself. It carries a profile from the pod spec to the container runtime, and the low-level runtime loads it into the kernel.
+
+A pod can also name a profile of its own, a file on the node. On a node without that file the container stays in `CreateContainerError`, with an event like this one, put together from the format strings in the kubelet and containerd:
 
 ```text
 Error: failed to create containerd container: cannot load seccomp profile
 "/var/lib/kubelet/seccomp/profiles/http-echo.json": <read error>
 ```
 
-The opposite failure makes no noise. A pod that sets no seccomp profile, on a kubelet with default settings, runs with no syscall filter.
-
-seccomp is the Linux kernel's syscall filter: a small program attached to a process that decides, for each syscall, whether the kernel runs it. Kubernetes filters nothing itself. It carries a profile from the pod spec to the container runtime, and the low-level runtime loads it into the kernel.
-
-seccomp is named in the curriculum of the Certified Kubernetes Security Specialist (CKS) exam. [The overview](/blog/kubernetes-security-tools-and-the-cks/) places it among the sixteen tools of this series. Three of them work on syscalls: seccomp filters them, gVisor intercepts them ([Inside gVisor](/blog/inside-gvisor/)) and Falco observes them ([Inside Falco](/blog/inside-falco/)). This post follows one profile from the manifest to the kernel, for three readers:
+The Certified Kubernetes Security Specialist (CKS) curriculum names seccomp ([the overview](/blog/kubernetes-security-tools-and-the-cks/)). Two other tools of this series work on syscalls: [gVisor](/blog/inside-gvisor/) intercepts them and [Falco](/blog/inside-falco/) observes them. This post follows one profile from the manifest to the kernel, for three readers:
 
 - **Platform teams** who decide what every node's default is and have to get profile files onto the nodes.
 - **CKS candidates** who have to put a profile on a node and reference it from a pod, with `kubernetes.io` open.

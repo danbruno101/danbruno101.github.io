@@ -2,23 +2,25 @@
 title: "Inside AppArmor on Kubernetes"
 description: "How a pod's appArmorProfile becomes confinement in the kernel: AppArmor as a Linux Security Module, the profile language on one profile, loading profiles on a node, the path through the kubelet, containerd and runc, the 29 rules of containerd's default profile, the Pod Security Standards, and what to check when a container does not start or a denial leaves no record."
 pubDate: 2026-11-09
-updatedDate: 2026-12-28
+updatedDate: 2026-12-30
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 2
 ---
 
-The [kubernetes.io tutorial](https://v1-37.docs.kubernetes.io/docs/tutorials/security/apparmor/) loads a profile with the rule `deny /** w,`, starts a pod under it and tries to write a file:
+A process running as root in a container tries to create a file in `/tmp` and gets `Permission denied`. The pod is `Running`, and its status gives no reason. The node's log has no record of a refusal.
+
+The node's kernel refused it, on the word of an AppArmor profile. The [kubernetes.io tutorial](https://v1-37.docs.kubernetes.io/docs/tutorials/security/apparmor/) produces this on purpose, with a profile that has the rule `deny /** w,`:
 
 ```text
 $ kubectl exec hello-apparmor -- touch /tmp/test
 touch: /tmp/test: Permission denied
 ```
 
-Nothing in the pod's status says why. The refusal happens in the node's kernel, not in Kubernetes. The node's log has no record either: a rule written with `deny` refuses the access, and by default the kernel logs nothing when it does.
+The missing record is by design. A rule written with `deny` refuses the access, and by default the kernel logs nothing when it does.
 
 AppArmor is a Linux Security Module: the kernel checks what a confined process does with files, capabilities and sockets against a profile, a set of rules loaded into the kernel under a name. Kubernetes loads no profile and checks no access. A pod names a profile that is already in the node's kernel, the kubelet hands the name to the container runtime, and the low-level runtime asks the kernel to apply it.
 
-AppArmor is named in the curriculum of the Certified Kubernetes Security Specialist (CKS) exam. [The overview](/blog/kubernetes-security-tools-and-the-cks/) places it among the sixteen tools of this series. The same curriculum line names seccomp, which filters syscalls by number and cannot tell one path from another ([Inside seccomp on Kubernetes](/blog/inside-seccomp-on-kubernetes/)). This post follows one profile from a file on a node to a confined process, for three readers:
+The Certified Kubernetes Security Specialist (CKS) curriculum names AppArmor ([the overview](/blog/kubernetes-security-tools-and-the-cks/)). The same line names [seccomp](/blog/inside-seccomp-on-kubernetes/), which filters syscalls by number and cannot tell one path from another. This post follows one profile from a file on a node to a confined process, for three readers:
 
 - **Platform teams** who have to get the same profiles loaded on every node, and loaded again after a reboot.
 - **CKS candidates** who have to load a profile on a node, name it in a pod and show that it applies, with `kubernetes.io` open.

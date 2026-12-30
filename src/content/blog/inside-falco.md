@@ -2,7 +2,7 @@
 title: "Inside Falco"
 description: "How Falco turns syscalls on a node into alerts: the driver in the kernel, the container plugin, the rule language and the 25 default rules, falco.yaml and its outputs, Kubernetes audit events, Falcosidekick, the Helm chart, and what to check when an alert does not arrive."
 pubDate: 2026-12-24
-updatedDate: 2026-12-29
+updatedDate: 2026-12-30
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 15
 ---
@@ -11,13 +11,13 @@ Someone has a shell in a production container. The image was scanned and signed,
 
 The audit log may not say so either. It records a `kubectl exec` only if an [audit policy](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/audit/) covers it, and an attacker who came in through a bug in the application never made that request. What the shell does next is a series of syscalls on the node. The API server sees none of them.
 
-Falco does. It runs on every node, reads syscall events from the kernel and evaluates each one against a set of rules. If the shell came from `kubectl exec -it`, the default rule `Terminal shell in container` matches the `execve` that starts it. The alert begins:
+Falco does. It runs on every node, reads syscall events from the kernel and evaluates each one against a set of rules. If the shell came from `kubectl exec -it`, the default rule `Terminal shell in container` matches the `execve` that starts it. If a server on the rule's list started it, such as `nginx`, the rule is `Run shell untrusted`. The alert for the `kubectl exec` case begins:
 
 ```text
 A shell was spawned in a container with an attached terminal
 ```
 
-A `cat /etc/shadow` that succeeds matches a second one, `Read sensitive file untrusted`. Falco stops neither command. What it leaves is an alert for each, outside the container.
+A `cat /etc/shadow` that succeeds matches another rule, `Read sensitive file untrusted`. Falco stops none of this. What it leaves is a line for each match, outside the container.
 
 The Certified Kubernetes Security Specialist (CKS) curriculum does not name Falco, but Falco's documentation is on the [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list). Two other tools in [this series](/blog/kubernetes-security-tools-and-the-cks/) work on syscalls: [seccomp](/blog/inside-seccomp-on-kubernetes/) filters them and [gVisor](/blog/inside-gvisor/) intercepts them. This post follows one syscall from the kernel to an alert, for three readers:
 

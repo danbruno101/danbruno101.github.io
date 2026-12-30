@@ -2,20 +2,20 @@
 title: "Inside Cilium transparent encryption"
 description: "How Cilium encrypts pod traffic between nodes: the three modes behind one Helm value, what WireGuard and IPsec cover and what they leave in plain text, where the keys live and how an IPsec key rotates, the bytes each mode takes from the MTU, the commands that turn it on and show it working, and the kernel counters to read when packets drop."
 pubDate: 2026-11-23
-updatedDate: 2026-12-28
+updatedDate: 2026-12-30
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 6
 ---
 
-A packet capture on a node's `eth0` shows what leaves the node. With Cilium's default settings, a request from a pod to a pod on another node is readable there: `encryption.enabled` is `false` in the Helm chart. With IPsec on, the Cilium documentation's own capture of a ping between two pods shows this on the wire:
+A cluster's owner turns on Cilium's encryption, and the status command confirms it. Traffic between two pods on the same node is still not encrypted. Neither is traffic from a pod to an address outside the cluster. In the WireGuard and IPsec modes both are by design, and the status output lists neither.
+
+Those modes cover pod traffic between nodes, and only once they are turned on: `encryption.enabled` is `false` in the Helm chart. Until then, a packet capture on a node's `eth0` shows a request as the application sent it. With IPsec on, the Cilium documentation's own capture of a ping between two pods shows this instead:
 
 ```text
 09:22:16.379908 IP 10.244.2.92 > 10.244.1.148: ESP(spi=0x00000003,seq=0x8), length 120
 ```
 
-Both addresses are nodes. ESP (Encapsulating Security Payload) is the IPsec packet format, and `spi` tells the receiver which key to use. The pods' addresses and the ICMP payload are inside the packet.
-
-With WireGuard or IPsec on, some traffic still travels in plain text: between two pods on the same node, and from a pod to an address outside the cluster. Both are by design, and the status commands list neither.
+Both addresses belong to the nodes, not to the pods. ESP (Encapsulating Security Payload) is the IPsec packet format, and `spi` tells the receiver which key to use. The pods' addresses and the ICMP payload are inside the packet.
 
 Cilium transparent encryption encrypts pod traffic in the kernel as it leaves a node, and decrypts it on the node that receives it. The application changes nothing. In the WireGuard and IPsec modes the keys belong to nodes: no workload gets an identity. The ztunnel mode, beta at `v1.20.6`, gives each workload a certificate.
 
