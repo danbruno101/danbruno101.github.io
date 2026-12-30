@@ -129,8 +129,7 @@ the main part, and its diagram stays as it is.
 
 1. Frontmatter as above, `seriesOrder: 0`. The title does not name the CKS.
 2. Intro: what a default cluster leaves open, then the five places, then the audience: platform
-   teams and application teams, each with where to start. No CKS candidates bullet. One sentence
-   says that the CKS covers most of this ground.
+   teams, application teams and CKS candidates, in that order, each with where to start.
 3. Where each tool acts: the diagram first, then the five places. Each place says what is open by
    default, what the tools there do, and in a bold-led last paragraph what that place cannot see.
    A tool's entry does not state its CKS status.
