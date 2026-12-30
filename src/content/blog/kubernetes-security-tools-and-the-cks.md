@@ -15,11 +15,12 @@ A workload can be checked in five places: at the build, at admission, on the nod
 
 Few clusters need all sixteen. gVisor and Kata Containers are two answers to one question, and Cilium and Istio overlap. The Kubernetes security checklist says the same of its own items: security is not "one size fits all" ([security checklist](https://v1-37.docs.kubernetes.io/docs/concepts/security/security-checklist/)).
 
-This is the first post in a series of seventeen. The other sixteen take one tool each, and each entry below links its post. This one is written for three readers:
+This is the first post in a series of seventeen. The other sixteen take one tool each, and each entry below links its post. This one is written for two kinds of reader, and each has a different place to start:
 
-- **Platform teams** who install, tune and debug these tools in production: the map shows which gap each tool closes, and which ones Kubernetes closes itself.
-- **Application teams** whose workload one of these tools blocks or flags: the place where a tool acts tells you what it read and what its refusal looks like.
-- **Candidates for the Certified Kubernetes Security Specialist (CKS) exam**, which covers most of this ground: [the last part](#where-the-cks-fits) maps the curriculum to the tools.
+- **Platform teams** install, tune and debug these tools in production. The map shows which gap each tool closes, and which ones Kubernetes closes itself. After it, start with the tool that observes and blocks nothing: [Inside Falco](/blog/inside-falco/).
+- **Application teams** own a workload that one of these tools blocks or flags. The place where a tool acts tells you what it read and what its refusal looks like. After the map, check what a container gets when its pod sets no seccomp profile: [What a pod gets](/blog/inside-seccomp-on-kubernetes/#what-a-pod-gets).
+
+The Certified Kubernetes Security Specialist (CKS) exam covers most of this ground, and [Where the CKS fits](#where-the-cks-fits) maps its curriculum to the tools.
 
 ## Where each tool acts
 
@@ -200,35 +201,3 @@ Twelve of the sixteen tools have no entry on the list. For five of them a page u
 - **AppArmor and seccomp**: the [AppArmor tutorial](https://v1-37.docs.kubernetes.io/docs/tutorials/security/apparmor/), the [seccomp tutorial](https://v1-37.docs.kubernetes.io/docs/tutorials/security/seccomp/) and the reference [Seccomp and Kubernetes](https://v1-37.docs.kubernetes.io/docs/reference/node/seccomp/).
 - **gVisor and Kata Containers**: [Runtime Class](https://v1-37.docs.kubernetes.io/docs/concepts/containers/runtime-class/), for `handler` and `runtimeClassName`, and "Sandboxing containers" in [Multi-tenancy](https://v1-37.docs.kubernetes.io/docs/concepts/security/multi-tenancy/).
 - **cosign**: [Verify Signed Kubernetes Artifacts](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/), which verifies release binaries and images with `cosign` and names the Sigstore `policy-controller`.
-
-### What changed since v1.29
-
-Study material written for v1.29 or earlier describes a different curriculum. The weights of two domains swapped: Cluster Setup went from 10% to 15% and System Hardening from 15% to 10%. The competencies went from 28 to 26: fourteen of the 28 were reworded or dropped, and one line is new.
-
-![Seven pairs of curriculum lines, v1.29 on the left and v1.37 on the right. One: Use container runtime sandboxes in multi-tenant environments (e.g. gvisor, kata containers) became Understand and implement isolation techniques (multi-tenancy, sandboxed containers, etc.), so gVisor and Kata Containers went from named to implied. Two: Implement pod to pod encryption by use of mTLS became Implement Pod-to-Pod encryption (Cilium, Istio). Three: Use static analysis of user workloads (e.g. kubernetes resources, docker files) became Perform static analysis of user workloads and container images (e.g. Kubesec, KubeLinter), which names two tools and adds container images. Four: Scan images for known vulnerabilities has no line of its own in v1.37. Five: Understand your supply chain (e.g. SBOM, CI/CD, artifact repositories) is new in v1.37. Six: Secure your supply chain: whitelist allowed image registries, sign and validate images became Secure your supply chain (permitted registries, sign and validate artifacts, etc.). Seven: Perform behavioral analytics of syscall process and file activities at the host and container level to detect malicious activities became Perform behavioral analytics to detect malicious activities.](./images/cks-tools-curriculum-v1-29-to-v1-37.svg)
-
-*The seven changes that matter for these tools. Pairing an old line with a new one is my reading.*
-
-The competencies have not changed since the file kept as v1.33 in the repo's `old-versions/`.
-
-### What is not in the curriculum
-
-Four of the sixteen tools have no line in the curriculum v1.37 and no entry on the allowed docs list. Three of them are in the book:
-
-- **OPA Gatekeeper.** OPA was once named. The files kept as v1.19 to v1.24 read "Setup appropriate OS level security domains e.g. using PSP, OPA, security contexts", and the v1.26 file dropped the examples.
-- **Hadolint.** The v1.29 static analysis line gave "docker files" as an example, and the v1.37 line does not.
-- **Trivy.** "Scan images for known vulnerabilities" was a line of its own in v1.29. The v1.37 static analysis line says "user workloads and container images", and the two tools it names read manifests. Of the sixteen, only Trivy scans an image for vulnerabilities.
-
-A production cluster still has the gaps they close. The security checklist asks that "Container images are regularly scanned during creation and in deployment", and that pod security is enforced by Pod Security Admission "or/and a webhook admission controller".
-
-SPIFFE and SPIRE are my addition, for secretless authentication. The curriculum's line is "Manage kubernetes secrets", and SPIRE's README describes the other route: with an identity SPIRE issued, a workload can "securely authenticate to a secret store, a database, or a cloud provider service".
-
-## Where each reader goes next
-
-Each reader has a different place to start:
-
-- **Platform teams.** Start with the tool that observes and blocks nothing: [Inside Falco](/blog/inside-falco/).
-- **Application teams.** Check what a container gets when its pod sets no seccomp profile: [What a pod gets](/blog/inside-seccomp-on-kubernetes/#what-a-pod-gets).
-- **CKS candidates.** Follow the series in order, which is the order of the domains. It starts at Cluster Setup: [Inside kube-bench](/blog/inside-kube-bench/).
-
-On 2026-12-28 I read the CKS curriculum v1.37 and its earlier versions at commit `1e0dae4` of `cncf/curriculum`, the Resources Allowed page, the candidate instructions and the FAQ. Kubernetes statements come from the v1.37 documentation and the `v1.37.4` source. Each tool's description was read at the tag in its link: Hadolint `v2.18.0`, Kubesec `v2.15.0`, KubeLinter `v0.8.3`, Trivy `v0.77.0`, bom `v0.8.0`, cosign `v3.1.7`, `policy-controller` `v0.15.1`, OPA Gatekeeper `v3.24.0`, AppArmor `v5.0.2`, gVisor `release-20261228.0`, Kata Containers `4.5.0`, Cilium `v1.20.6`, Istio `1.32.2`, Falco `0.45.2`, kube-bench `v0.17.0` and SPIRE `v1.17.0`, with SPIFFE at commit `14c9d4f`. Nothing here was run on a Kubernetes cluster for this post. The only commands run were `sha256sum`, `pdftotext`, `pdfinfo`, `diff`, `comm` and text filters on the curriculum PDFs and their text. An error in the curriculum itself goes to the `cncf/curriculum` issue tracker, as its README asks. If a status here is out of date, I'd like to hear about it in `#sig-security` on Kubernetes Slack.

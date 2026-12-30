@@ -32,7 +32,7 @@ Everything below was read from Hadolint `v2.18.0` and `language-docker` `v16.0.2
 
 ## Where the CKS puts it
 
-The v1.37 curriculum never mentions a Dockerfile. The nearest domain is Supply Chain Security, 20% of the exam ([the overview](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) has the rest). Its closest line reads "Perform static analysis of user workloads and container images (e.g. Kubesec, KubeLinter)". Both tools the line names read manifests, not Dockerfiles ([Inside Kubesec](/blog/inside-kubesec/), [Inside KubeLinter](/blog/inside-kubelinter/)). The v1.29 line gave "docker files" as an example, and the v1.37 line does not ([What changed since v1.29](/blog/kubernetes-security-tools-and-the-cks/#what-changed-since-v129)). The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no entry for Hadolint, ShellCheck or the Dockerfile reference.
+The v1.37 curriculum never mentions a Dockerfile. The nearest domain is Supply Chain Security, 20% of the exam ([the overview](/blog/kubernetes-security-tools-and-the-cks/#the-curriculum-as-it-is) has the rest). Its closest line reads "Perform static analysis of user workloads and container images (e.g. Kubesec, KubeLinter)". Both tools the line names read manifests, not Dockerfiles ([Inside Kubesec](/blog/inside-kubesec/), [Inside KubeLinter](/blog/inside-kubelinter/)). The v1.29 line gave "docker files" as an example, and the v1.37 line does not ([v1.29 curriculum](https://github.com/cncf/curriculum/blob/1e0dae4/old-versions/CKS_Curriculum_v1.29.pdf)). The [allowed docs list](/blog/kubernetes-security-tools-and-the-cks/#the-allowed-docs-list) has no entry for Hadolint, ShellCheck or the Dockerfile reference.
 
 ## From text to findings
 
