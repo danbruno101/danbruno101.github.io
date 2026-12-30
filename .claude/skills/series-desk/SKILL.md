@@ -278,3 +278,6 @@ The openings reader was added on 2026-12-29. Its brief was tried with two single
 workflows: on the seventeen CKS posts it ranked the opening Daniel had called cold last, at 3 out
 of 10, and it gave the rewritten one a 9. Inside the workflows it has only run with a stand-in for
 `agent()`.
+
+The score is a way to sort, not a measurement. Two readers scored the same unchanged opening up to
+two points apart (kube-bench 8 and 6, cosign 7 and 5). Read the reason, not only the number.
