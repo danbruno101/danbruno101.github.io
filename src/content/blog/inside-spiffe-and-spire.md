@@ -2,7 +2,7 @@
 title: "Inside SPIFFE and SPIRE"
 description: "How a workload gets an identity without a secret: what a pod has already, SPIFFE IDs, SVIDs, trust bundles and the Workload API, SPIRE's server and agent, node and workload attestation on Kubernetes, entries from ClusterSPIFFEID objects, the CSI driver, default lifetimes and rotation, and what to check when a workload gets no identity."
 pubDate: 2026-12-28
-series: "Kubernetes security tools and the CKS"
+series: "Securing Kubernetes end to end"
 seriesOrder: 16
 ---
 

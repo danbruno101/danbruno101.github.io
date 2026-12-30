@@ -1,4 +1,4 @@
-# Run context: Kubernetes security tools and the CKS
+# Run context: Securing Kubernetes end to end
 
 Run of 2026-12-28 on the fourteen deep dives that complete the series. Every agent reads this.
 

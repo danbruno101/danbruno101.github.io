@@ -3,7 +3,7 @@ title: "Inside AppArmor on Kubernetes"
 description: "How a pod's appArmorProfile becomes confinement in the kernel: AppArmor as a Linux Security Module, the profile language on one profile, loading profiles on a node, the path through the kubelet, containerd and runc, the 29 rules of containerd's default profile, the Pod Security Standards, and what to check when a container does not start or a denial leaves no record."
 pubDate: 2026-11-09
 updatedDate: 2026-12-30
-series: "Kubernetes security tools and the CKS"
+series: "Securing Kubernetes end to end"
 seriesOrder: 2
 ---
 

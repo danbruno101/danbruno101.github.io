@@ -1,6 +1,6 @@
-# Series plan: Kubernetes security tools and the CKS
+# Series plan: Securing Kubernetes end to end
 
-Frontmatter `series` value, exactly: `Kubernetes security tools and the CKS`
+Frontmatter `series` value, exactly: `Securing Kubernetes end to end`
 
 The series is about the tools that sit around Kubernetes, not the ones built into it. Built-ins
 (NetworkPolicy, RBAC, ServiceAccounts, Pod Security Admission, audit logs, `securityContext`,

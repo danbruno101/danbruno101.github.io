@@ -3,7 +3,7 @@ title: "What it takes to secure Kubernetes, from the Dockerfile to the running p
 description: "Kubernetes ships the hooks for security and leaves most of them empty. This is a map of what fills them end to end: sixteen tools in five places, from the build to the running pod, what each place cannot see, and what Kubernetes covers by itself. A section at the end maps it to the CKS curriculum."
 pubDate: 2026-11-02
 updatedDate: 2026-12-30
-series: "Kubernetes security tools and the CKS"
+series: "Securing Kubernetes end to end"
 seriesOrder: 0
 ---
 

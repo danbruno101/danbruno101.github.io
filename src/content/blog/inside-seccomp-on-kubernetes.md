@@ -3,7 +3,7 @@ title: "Inside seccomp on Kubernetes"
 description: "How a pod's seccompProfile becomes a syscall filter in the kernel: what a filter sees and returns, the path through the kubelet, containerd and runc, what RuntimeDefault allows in containerd, a Localhost profile from file to pod, recording syscalls with the log action, the Pod Security Standards, the Security Profiles Operator, and what to check when a container does not start."
 pubDate: 2026-11-12
 updatedDate: 2026-12-30
-series: "Kubernetes security tools and the CKS"
+series: "Securing Kubernetes end to end"
 seriesOrder: 3
 ---
 

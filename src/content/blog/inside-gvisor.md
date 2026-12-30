@@ -3,7 +3,7 @@ title: "Inside gVisor"
 description: "How gVisor puts a kernel written in Go between a pod and the host: the Sentry and the Gofer, the 385 entries of the syscall table, the host syscalls the Sentry itself may make, what a pod's seccomp and AppArmor settings do under runsc, RuntimeClass and the containerd handler behind it, and what to check when a sandboxed pod does not start."
 pubDate: 2026-11-16
 updatedDate: 2026-12-30
-series: "Kubernetes security tools and the CKS"
+series: "Securing Kubernetes end to end"
 seriesOrder: 4
 ---
 
