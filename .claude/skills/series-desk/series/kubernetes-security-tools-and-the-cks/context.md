@@ -49,7 +49,8 @@ Hardest to satisfy first.
    manifest or an image).
 
 Deep dives are 400 level: mechanisms, real identifiers, defaults with values, failure modes. The
-overview is a map: what each tool does, where it acts, and its status against the curriculum.
+overview is a map of what it takes to secure a cluster end to end: what each tool does, where it
+acts and what that place cannot see. The CKS mapping is its last part.
 
 ## Evidence
 
