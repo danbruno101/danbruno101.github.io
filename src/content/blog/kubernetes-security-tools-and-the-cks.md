@@ -15,12 +15,11 @@ A workload can be checked in five places: at the build, at admission, on the nod
 
 Few clusters need all sixteen. gVisor and Kata Containers are two answers to one question, and Cilium and Istio overlap. The Kubernetes security checklist says the same of its own items: security is not "one size fits all" ([security checklist](https://v1-37.docs.kubernetes.io/docs/concepts/security/security-checklist/)).
 
-This is the first post in a series of seventeen. The other sixteen take one tool each, and each entry below links its post. This one is written for two kinds of reader, and each has a different place to start:
+This is the first post in a series of seventeen. The other sixteen take one tool each, and each entry below links its post. This one is written for three kinds of reader, and each has a different place to start:
 
 - **Platform teams** install, tune and debug these tools in production. The map shows which gap each tool closes, and which ones Kubernetes closes itself. After it, start with the tool that observes and blocks nothing: [Inside Falco](/blog/inside-falco/).
 - **Application teams** own a workload that one of these tools blocks or flags. The place where a tool acts tells you what it read and what its refusal looks like. After the map, check what a container gets when its pod sets no seccomp profile: [What a pod gets](/blog/inside-seccomp-on-kubernetes/#what-a-pod-gets).
-
-The Certified Kubernetes Security Specialist (CKS) exam covers most of this ground, and [Where the CKS fits](#where-the-cks-fits) maps its curriculum to the tools.
+- **CKS candidates** are preparing for the Certified Kubernetes Security Specialist exam, which covers most of this ground. [Where the CKS fits](#where-the-cks-fits) maps each line of its curriculum to what answers it. After that, follow the series in order, which is the order of the exam's domains: it starts at [Inside kube-bench](/blog/inside-kube-bench/).
 
 ## Where each tool acts
 
