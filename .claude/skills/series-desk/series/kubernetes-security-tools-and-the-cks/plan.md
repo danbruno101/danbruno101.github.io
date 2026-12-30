@@ -128,16 +128,16 @@ the real world. The CKS is mentioned, and it is not the point. The map of where 
 the main part, and its diagram stays as it is.
 
 1. Frontmatter as above, `seriesOrder: 0`. The title does not name the CKS.
-2. Intro: what a default cluster leaves open, then the five places a workload passes. The CKS
-   appears once, in the third reader bullet.
+2. Intro: what a default cluster leaves open, then the five places, then the audience: platform
+   teams and application teams, each with where to start. No CKS candidates bullet. One sentence
+   says that the CKS covers most of this ground.
 3. Where each tool acts: the diagram first, then the five places. Each place says what is open by
    default, what the tools there do, and in a bold-led last paragraph what that place cannot see.
    A tool's entry does not state its CKS status.
 4. What Kubernetes ships itself, grouped by what it protects and not by curriculum domain.
-5. `## Where the CKS fits`, after everything else: the status of every tool, then the curriculum
-   with its 26 lines, the allowed docs list, what changed since v1.29 and what is not in the
-   curriculum, under the headings the deep dives link to.
-6. `## Where each reader goes next` and the closing paragraph, as in a deep dive.
+5. `## Where the CKS fits` is the last section: the status of every tool, the curriculum with its
+   26 lines, and the allowed docs list. Daniel removed "What changed since v1.29", "What is not in
+   the curriculum", "Where each reader goes next" and the closing sources paragraph on 2026-12-30.
 
 ## Status wording
 
@@ -169,7 +169,7 @@ sentence before the link says why that post is next.
 - 12 Trivy: 13 bom / 13 bom / 9 Hadolint
 - 13 bom: 14 cosign / 14 cosign / 12 Trivy
 - 14 cosign: 8 OPA Gatekeeper / 13 bom / 12 Trivy
-- 16 SPIFFE and SPIRE: 7 Istio / the overview's "What is not in the curriculum" / 6 Cilium
+- 16 SPIFFE and SPIRE: 7 Istio / the overview's "Where the CKS fits" / 6 Cilium
 
 ## Starting word limits for the posts still to write
 

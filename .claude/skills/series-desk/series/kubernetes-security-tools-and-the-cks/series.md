@@ -69,8 +69,8 @@ The owner explains it. Every other post keeps one clause and a link.
 
 - Section order of a deep dive, as in `plan.md`. Headings another post links to keep these exact
   names:
-  - post 0: "The curriculum as it is", "The allowed docs list", "What changed since v1.29",
-    "Where each tool acts", "What Kubernetes ships itself", "What is not in the curriculum"
+  - post 0: "The curriculum as it is", "The allowed docs list", "Where the CKS fits",
+    "Where each tool acts", "What Kubernetes ships itself"
   - post 3: "What the kernel does with a filter", "What a pod gets", "What the Pod Security
     Standards require"
   - post 15: "From a syscall to an alert", "The rule language", "Kubernetes audit events"
