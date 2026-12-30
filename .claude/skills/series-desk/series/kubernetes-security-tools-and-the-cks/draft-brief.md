@@ -1,6 +1,6 @@
 <!-- voice-lint: ignore (this file lists the tells on purpose) -->
 
-# Drafting brief: Kubernetes security tools and the CKS
+# Drafting brief: Securing Kubernetes end to end
 
 You are writing the first draft of one post for danielbruno.dev. It goes out under Daniel Bruno's
 name. Other writers are drafting sibling posts at the same time, so stay inside your own files.

@@ -1,4 +1,4 @@
-# Series decisions: Kubernetes security tools and the CKS
+# Series decisions: Securing Kubernetes end to end
 
 Written by the desk on 2026-12-28, and updated when the run ended. All seventeen posts have been
 through the desk. The first half is what the pilot run settled for posts 0, 3

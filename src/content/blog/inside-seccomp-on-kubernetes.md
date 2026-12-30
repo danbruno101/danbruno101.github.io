@@ -3,22 +3,21 @@ title: "Inside seccomp on Kubernetes"
 description: "How a pod's seccompProfile becomes a syscall filter in the kernel: what a filter sees and returns, the path through the kubelet, containerd and runc, what RuntimeDefault allows in containerd, a Localhost profile from file to pod, recording syscalls with the log action, the Pod Security Standards, the Security Profiles Operator, and what to check when a container does not start."
 pubDate: 2026-11-12
 updatedDate: 2026-12-30
-series: "Kubernetes security tools and the CKS"
+series: "Securing Kubernetes end to end"
 seriesOrder: 3
 ---
 
-On a cluster with default kubelet settings, a container runs with no syscall filter unless its manifest asks for one. The container runtime has a filter ready, and the status of a pod without it says nothing.
+Start an image with `docker run`, and its process gets a syscall filter by default. Start the same image in a pod, on a cluster with default kubelet settings, and the filter is gone. The pod runs, the application works, and nothing in the pod's status says so.
 
-That leaves open what the filter would have closed. In 2023 Google reported that 60% of a year's submissions to its Linux kernel exploit bounty went through one kernel component, `io_uring` ([kCTF VRP](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)). containerd's default filter refuses it.
+One thing that filter refuses is `io_uring`, a component of the Linux kernel. Docker's documentation gives the reason: "security vulnerabilities that can be exploited to break out of containers" ([Docker](https://docs.docker.com/engine/security/seccomp/)). In 2023 Google reported that 60% of the exploits sent to its Linux kernel bounty over the past year used `io_uring` ([kCTF VRP](https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html)). containerd ships with a filter that refuses it too. A pod has to ask for that filter, in three lines:
 
-That filter is a seccomp profile. seccomp is a feature of the Linux kernel: a small program attached to a process decides, for each syscall, whether the kernel runs it. Kubernetes filters nothing itself. It carries a profile from the pod spec to the container runtime, and the low-level runtime loads it into the kernel.
-
-A pod can also name a profile of its own, a file on the node. On a node without that file the container stays in `CreateContainerError`, with an event like this one, put together from the format strings in the kubelet and containerd:
-
-```text
-Error: failed to create containerd container: cannot load seccomp profile
-"/var/lib/kubelet/seccomp/profiles/http-echo.json": <read error>
+```yaml
+securityContext:
+  seccompProfile:
+    type: RuntimeDefault
 ```
+
+The filter is a seccomp profile. seccomp is a feature of the Linux kernel: a small program attached to a process decides, for each syscall, whether the kernel runs it. Kubernetes filters nothing itself. It carries a profile from the pod spec to the container runtime, and the low-level runtime loads it into the kernel.
 
 The Certified Kubernetes Security Specialist (CKS) curriculum names seccomp ([the overview](/blog/kubernetes-security-tools-and-the-cks/)). Two other tools of this series work on syscalls: [gVisor](/blog/inside-gvisor/) intercepts them and [Falco](/blog/inside-falco/) observes them. This post follows one profile from the manifest to the kernel, for three readers:
 

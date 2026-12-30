@@ -1,6 +1,6 @@
-# Series plan: Kubernetes security tools and the CKS
+# Series plan: Securing Kubernetes end to end
 
-Frontmatter `series` value, exactly: `Kubernetes security tools and the CKS`
+Frontmatter `series` value, exactly: `Securing Kubernetes end to end`
 
 The series is about the tools that sit around Kubernetes, not the ones built into it. Built-ins
 (NetworkPolicy, RBAC, ServiceAccounts, Pod Security Admission, audit logs, `securityContext`,
@@ -17,7 +17,7 @@ section of this file.
 
 | n | slug | title | CKS domain | status | written |
 |---|------|-------|------------|--------|-------|
-| 0 | `kubernetes-security-tools-and-the-cks` | Sixteen security tools around Kubernetes, and where the CKS exam puts them | all | overview | yes |
+| 0 | `kubernetes-security-tools-and-the-cks` | What it takes to secure Kubernetes, from the Dockerfile to the running pod | all | overview | yes |
 | 1 | `inside-kube-bench` | Inside kube-bench | Cluster Setup, 15% | implied ("Use CIS benchmark to review the security configuration of Kubernetes components") | this run |
 | 2 | `inside-apparmor-on-kubernetes` | Inside AppArmor on Kubernetes | System Hardening, 10% | named | this run |
 | 3 | `inside-seccomp-on-kubernetes` | Inside seccomp on Kubernetes | System Hardening, 10% | named | yes |
@@ -123,20 +123,21 @@ The owner explains it. Every other post keeps one clause and, where the owner ex
 
 ## Shape of the overview
 
-1. Frontmatter as above, `seriesOrder: 0`.
-2. Intro: the gap between what Kubernetes ships and what a hardened cluster runs, shown with
-   something concrete. The curriculum names few tools; say which. The three reader bullets. The
-   sentence that this is the first post of a series of seventeen, and that the deep dives are
-   being published one at a time.
-3. The curriculum as it is: version, six domains with weights (a chart), the allowed docs list,
-   what changed since v1.29.
-4. Where each tool acts: at build time, at admission, on the node's kernel, on the network, at
-   run time. One diagram that places all sixteen. One short entry per tool: what it does, its
-   status. The entry for a tool whose post exists ends on the link.
-5. What Kubernetes ships itself: the built-ins, one line each, so a reader knows what the series
-   leaves out and why.
-6. What is in the book and not in the curriculum, and Daniel's one addition, each said plainly.
-7. `## Where each reader goes next` and the closing paragraph, as in a deep dive.
+Daniel's direction, 2026-12-30: the post is about what it takes to secure Kubernetes end to end in
+the real world. The CKS is mentioned, and it is not the point. The map of where each tool acts is
+the main part, and its diagram stays as it is.
+
+1. Frontmatter as above, `seriesOrder: 0`. The title does not name the CKS.
+2. Intro: what a default cluster leaves open, then the five places a workload passes. The CKS
+   appears once, in the third reader bullet.
+3. Where each tool acts: the diagram first, then the five places. Each place says what is open by
+   default, what the tools there do, and in a bold-led last paragraph what that place cannot see.
+   A tool's entry does not state its CKS status.
+4. What Kubernetes ships itself, grouped by what it protects and not by curriculum domain.
+5. `## Where the CKS fits`, after everything else: the status of every tool, then the curriculum
+   with its 26 lines, the allowed docs list, what changed since v1.29 and what is not in the
+   curriculum, under the headings the deep dives link to.
+6. `## Where each reader goes next` and the closing paragraph, as in a deep dive.
 
 ## Status wording
 

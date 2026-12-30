@@ -3,7 +3,7 @@ title: "Inside Falco"
 description: "How Falco turns syscalls on a node into alerts: the driver in the kernel, the container plugin, the rule language and the 25 default rules, falco.yaml and its outputs, Kubernetes audit events, Falcosidekick, the Helm chart, and what to check when an alert does not arrive."
 pubDate: 2026-12-24
 updatedDate: 2026-12-30
-series: "Kubernetes security tools and the CKS"
+series: "Securing Kubernetes end to end"
 seriesOrder: 15
 ---
 
