@@ -26,7 +26,7 @@ const BRIEF = `${SKILL}/briefs/revise.md`
 const SERIES = `${WORK}/orders/series.md`
 // args.models picks a model per step, keyed by the word before the colon in an agent's label.
 // A step that is not named runs on the session's model.
-const STEPS = ['audit', 'continuity', 'write', 'review', 'judge', 'polish', 'recheck']
+const STEPS = ['audit', 'continuity', 'openings', 'write', 'review', 'judge', 'polish', 'recheck']
 const MODELS = A.models || {}
 for (const k of Object.keys(MODELS)) {
   if (!STEPS.includes(k)) throw new Error(`series-desk-revise: args.models.${k} is not a step (${STEPS.join(', ')})`)
@@ -97,7 +97,7 @@ Your post: \`${DIR}/${p.slug}.md\` (order ${p.n}). ${p.note || ''}
 Your work order: \`${WORK}/orders/${p.slug}.json\`. It holds an independent audit of the post: \`errors\`
 (wrong, stale or unsupported statements, each with evidence and a fix), \`depth\` (researched additions,
 each with evidence and a value rating), \`writing\` (prose and structure problems with fixes), \`cuts\`,
-\`diagrams\` and \`cross_post\` notes. If \`${WORK}/orders/_continuity.json\` exists, read the entries that
+\`diagrams\` and \`cross_post\` notes, and \`opening\` (what a reader who saw only the opening said). If \`${WORK}/orders/_continuity.json\` exists, read the entries that
 name your post. Put anything you download in \`${WORK}/sources/rev-${p.slug}/\`.
 
 Do the work in this order:
@@ -110,7 +110,9 @@ Do the work in this order:
    properly, even if it means restructuring a section. Write each addition as mechanism, not as a list of
    facts: what happens, in what order, what the reader sees. Skip what the series decisions give to a
    sibling post, and link the sibling.
-4. WRITING. Apply the \`high\` and \`medium\` writing fixes, and the \`low\` ones that cost nothing.
+4. WRITING. Apply the \`high\` and \`medium\` writing fixes, and the \`low\` ones that cost nothing. If
+   \`opening.pull\` is under 7, rewrite the opening as the brief's section on openings says. Do it even
+   when nothing in the opening is wrong.
 5. CUTS. Use the audit's cuts, and your own, to pay for what you added.
 6. SERIES DECISIONS. Apply the ownership, terms and shape rules to your post.
 7. Read the whole post once more from the top as a reader who has not seen the audit. Fix anything that

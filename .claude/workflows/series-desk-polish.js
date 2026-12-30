@@ -21,7 +21,7 @@ const SKILL = A.skill || `${REPO}/.claude/skills/series-desk`
 const CONTEXT = A.context || `${WORK}/context.md`
 // args.models picks a model per step, keyed by the word before the colon in an agent's label.
 // A step that is not named runs on the session's model.
-const STEPS = ['audit', 'continuity', 'write', 'review', 'judge', 'polish', 'recheck']
+const STEPS = ['audit', 'continuity', 'openings', 'write', 'review', 'judge', 'polish', 'recheck']
 const MODELS = A.models || {}
 for (const k of Object.keys(MODELS)) {
   if (!STEPS.includes(k)) throw new Error(`series-desk-polish: args.models.${k} is not a step (${STEPS.join(', ')})`)

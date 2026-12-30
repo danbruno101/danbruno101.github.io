@@ -2,18 +2,18 @@
 title: "Inside Kata Containers"
 description: "How Kata Containers 4.5.0 runs each pod in its own virtual machine: the shim, the hypervisors, the guest kernel and the agent, how the virtual machine is sized, the RuntimeClass objects and overhead the Helm chart creates, what a node needs, how it compares with gVisor, and what to check when a pod does not start."
 pubDate: 2026-11-19
-updatedDate: 2026-12-28
+updatedDate: 2026-12-30
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 5
 ---
 
-Every container that `runc` starts on a node makes its syscalls to that node's kernel: "containers are processes running on a shared kernel" ([Multi-tenancy](https://v1-37.docs.kubernetes.io/docs/concepts/security/multi-tenancy/#sandboxing-containers)). `uname -r` prints the same version in every pod on the node. A kernel bug one container can reach is in the kernel all of them use.
+An attacker runs code in one container and exploits a bug in the node's kernel. Every other container that `runc` started on that node runs on the same kernel ([Multi-tenancy](https://v1-37.docs.kubernetes.io/docs/concepts/security/multi-tenancy/#sandboxing-containers)), so the attacker is now underneath all of them.
 
-A pod with `runtimeClassName: kata-qemu-runtime-rs` prints a different version. The project's test pod runs `uname -r`, and "The kernel version printed is the Kata guest kernel, normally different from the host kernel" ([installation](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/installation.md)).
+Kata Containers gives each pod a kernel of its own. It is a low-level runtime that starts one virtual machine (VM) for each pod and runs the pod's containers inside it, on a guest kernel. The same bug then gives the attacker one pod's guest, and the hypervisor still stands between that guest and the node ([threat model](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/threat-model/threat-model.md)).
 
-Kata Containers is a low-level runtime that starts one virtual machine (VM) for each pod and runs the pod's containers inside it, on a guest kernel. To the kubelet and containerd it is a pod like any other.
+`uname -r` shows the difference. Under `runc` it prints the node's version in every pod. In a pod with `runtimeClassName: kata-qemu-runtime-rs`, "The kernel version printed is the Kata guest kernel, normally different from the host kernel" ([installation](https://github.com/kata-containers/kata-containers/blob/4.5.0/docs/installation.md)).
 
-The Certified Kubernetes Security Specialist (CKS) curriculum named Kata Containers until v1.29. Today it is implied by the curriculum, under "sandboxed containers". [The overview](/blog/kubernetes-security-tools-and-the-cks/) places it among the sixteen tools of this series. Where [seccomp](/blog/inside-seccomp-on-kubernetes/) filters a container's syscalls at the host kernel and [gVisor](/blog/inside-gvisor/) answers them in user space, Kata hands them to a second Linux kernel. This post follows a pod from its `RuntimeClass` to a process in a guest, for three readers:
+The Certified Kubernetes Security Specialist (CKS) curriculum named Kata Containers until v1.29. Today it is implied by the curriculum, under "sandboxed containers". [The overview](/blog/kubernetes-security-tools-and-the-cks/) maps the series. Where [seccomp](/blog/inside-seccomp-on-kubernetes/) filters a container's syscalls at the host kernel and [gVisor](/blog/inside-gvisor/) answers them in user space, Kata hands them to a second Linux kernel. This post follows a pod from its `RuntimeClass` to a process in a guest, for three readers:
 
 - **Platform teams** who have to decide which nodes can run it, which hypervisor to use and what each pod costs.
 - **CKS candidates** who need to recognize a VM-based sandbox, read its `RuntimeClass` and find out why a pod does not start.

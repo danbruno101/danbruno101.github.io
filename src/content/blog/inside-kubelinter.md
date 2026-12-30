@@ -2,12 +2,18 @@
 title: "Inside KubeLinter"
 description: "How KubeLinter turns YAML files, Helm charts and Kustomize directories into findings: loading, the 63 built-in checks and the 31 on by default, one run read line by line, configuration, custom checks, ignore annotations, output formats, and the three ways a run exits 0."
 pubDate: 2026-12-10
-updatedDate: 2026-12-28
+updatedDate: 2026-12-30
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 11
 ---
 
-A CI job runs `kube-linter lint` on a Deployment and its Service, and fails with exit code 1. The end of its log, run for this post and wrapped with `fold`:
+A Helm chart asks for a privileged container. A CI job runs `kube-linter lint` on the chart and passes, with exit code 0. The whole log is one line:
+
+```text
+Warning: no valid objects found.
+```
+
+The chart's template does not render, so there was nothing to check, and by default that is a pass. Given a Deployment and a Service that it can read, the same command reports seven findings and exits 1. The end of that log:
 
 ```text
 <standard input>: (object: shop/web /v1, Kind=Service) no pods found matching service 
@@ -17,15 +23,11 @@ service's selector correctly matches the labels on one of your deployments.)
 Error: found 7 lint errors
 ```
 
-A passing run proves less. The same command on a Helm chart whose template does not render exits 0. The chart in this run has a privileged container, and the whole log is one line:
-
-```text
-Warning: no valid objects found.
-```
+Both runs were made for this post, and the second log is wrapped with `fold`.
 
 KubeLinter is a command-line tool that reads Kubernetes manifests from files and runs a set of checks on every object. It contacts no cluster: a finding is a block of text and a non-zero exit code.
 
-KubeLinter is named in the curriculum of the Certified Kubernetes Security Specialist (CKS) exam, in the same line as Kubesec. [The overview](/blog/kubernetes-security-tools-and-the-cks/) places both among the sixteen tools of this series. [Kubesec](/blog/inside-kubesec/) turns a manifest into a score. KubeLinter fails on any finding. This post follows a manifest from the file to the exit code, for three readers:
+The Certified Kubernetes Security Specialist (CKS) curriculum names KubeLinter in the same line as Kubesec ([the overview](/blog/kubernetes-security-tools-and-the-cks/)). [Kubesec](/blog/inside-kubesec/) turns a manifest into a score. KubeLinter fails on any finding. This post follows a manifest from the file to the exit code, for three readers:
 
 - **Platform teams** who put it in CI and have to decide which checks run and what a passing job proves.
 - **CKS candidates** who have to run it on a manifest, read each finding and change the field it names.

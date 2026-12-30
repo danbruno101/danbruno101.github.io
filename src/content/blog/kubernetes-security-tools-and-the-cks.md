@@ -2,23 +2,25 @@
 title: "Sixteen security tools around Kubernetes, and where the CKS exam puts them"
 description: "A map of sixteen security tools that sit around Kubernetes: what each one does, where it acts between a Dockerfile and a running pod, and its status against the Certified Kubernetes Security Specialist (CKS) curriculum v1.37, the list of documentation allowed in the exam and what changed since v1.29."
 pubDate: 2026-11-02
-updatedDate: 2026-12-28
+updatedDate: 2026-12-30
 series: "Kubernetes security tools and the CKS"
 seriesOrder: 0
 ---
 
-Install Kubernetes v1.37 with `kubeadm`, add a CNI plugin and create a Deployment from a public image. The pod runs. Four things show how little was checked on the way:
+Install Kubernetes v1.37 with `kubeadm`, add a CNI plugin and create a Deployment from a public image. The pod runs. Nobody checked who built the image. No filter limits which syscalls its process can make. What it sends to a pod on another node may cross the network in plain text, and if the process starts doing something else tomorrow, nothing records it.
 
-- The container has no syscall filter. A pod that sets no seccomp profile runs as `Unconfined` unless the kubelet's `seccompDefault` setting is on ([seccomp tutorial](https://v1-37.docs.kubernetes.io/docs/tutorials/security/seccomp/)).
-- Nothing looked at where the image came from. The built-in admission plugin for that, `ImagePolicyWebhook`, "is disabled by default" and hands the decision to a backend webhook that the cluster's owner has to run ([admission controllers](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/admission-controllers/)).
-- Traffic to a pod on another node is encrypted only if the application, the CNI plugin or a service mesh does it. The Kubernetes [security checklist](https://v1-37.docs.kubernetes.io/docs/concepts/security/security-checklist/) says "Not all CNI plugins provide encryption in transit", and offers a service mesh as "an alternative solution".
-- Nothing records what the process does next. The audit log covers requests to `kube-apiserver`, and only with `--audit-policy-file`: "If the flag is omitted, no events are logged" ([auditing](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/audit/)).
-
-None of that is a bug. Kubernetes ships the hooks: a field for a seccomp profile, an admission chain, a CNI interface, an audit policy. A kernel feature or a separate project fills each one.
+None of that is a bug. Kubernetes ships the hooks: a field for a seccomp profile, an admission chain, a CNI interface, an audit policy. A setting, a kernel feature or a separate project fills each one.
 
 The Certified Kubernetes Security Specialist (CKS) curriculum is a list of those gaps, and it names few of the tools that close them. It names AppArmor, seccomp, Cilium, Istio, Kubesec and KubeLinter, and it uses the terms "CIS benchmark" and "SBOM". Falco and bom are not in the curriculum, and both are on the list of documentation a candidate may open during the exam (the allowed docs list).
 
-This is the first post in a series of seventeen. The other sixteen take one tool each, in the order of the curriculum's domains with my addition last, and each entry below links its post. The series started from a book, "Certified Kubernetes Security Specialist (CKS) Study Guide" by Benjamin Muschko (O'Reilly, 2023).
+The four gaps in that first paragraph are defaults:
+
+- **The image.** The built-in admission plugin that could ask about it, `ImagePolicyWebhook`, "is disabled by default" and needs a backend webhook that the cluster's owner runs ([admission controllers](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/admission-controllers/)).
+- **Syscalls.** A pod that sets no seccomp profile runs as `Unconfined` unless the kubelet's `seccompDefault` setting is on ([seccomp tutorial](https://v1-37.docs.kubernetes.io/docs/tutorials/security/seccomp/)).
+- **Traffic between nodes.** It is encrypted only if the application, the CNI plugin or a service mesh does it. "Not all CNI plugins provide encryption in transit" ([security checklist](https://v1-37.docs.kubernetes.io/docs/concepts/security/security-checklist/)).
+- **What the process does.** The audit log covers only requests to `kube-apiserver`, and without `--audit-policy-file` "no events are logged" ([auditing](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/audit/)).
+
+This is the first post in a series of seventeen. The other sixteen take one tool each, in the order of the curriculum's domains. SPIFFE and SPIRE, my addition, come last. Each entry below links its post. The series started from a book, "Certified Kubernetes Security Specialist (CKS) Study Guide" by Benjamin Muschko (O'Reilly, 2023).
 
 This post is written for three readers:
 
